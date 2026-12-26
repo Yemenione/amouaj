@@ -455,7 +455,8 @@ function MawjLiveApp() {
           return Array.from(map.values());
         });
       }
-    // keep default
+    } catch {
+      // keep default
     }
 
     try {
