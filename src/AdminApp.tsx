@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   auth,
   onAuthStateChanged,
-  signInWithGoogleAccount,
   signOutAccount,
   type AppAuthUser as User,
 } from './lib/supabase';
@@ -40,12 +39,14 @@ import {
   VirtualGift,
 } from './types';
 import { AdminPortal } from './components/AdminPortal';
+import { AuthModal } from './components/AuthModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
 function StandaloneAdminShell() {
   const [authReady, setAuthReady] = useState(false);
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const [persistedRooms, setPersistedRooms] = useState<LiveRoom[]>([]);
   const [demoRooms, setDemoRooms] = useState<LiveRoom[]>(INITIAL_LIVE_ROOMS);
@@ -176,11 +177,7 @@ function StandaloneAdminShell() {
   }, [authReady, loadData]);
 
   const handleSignIn = async () => {
-    try {
-      await signInWithGoogleAccount();
-    } catch {
-      showToast('تعذر فتح نافذة تسجيل الدخول.', 'error');
-    }
+    setAuthModalOpen(true);
   };
 
   const handleSignOut = async () => {
@@ -349,6 +346,15 @@ function StandaloneAdminShell() {
           {toast.text}
         </div>
       )}
+      <AuthModal
+        open={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        title="بوابة إدارة موج لايف"
+        subtitle="سجّل الدخول بحساب المشرف بالبريد الإلكتروني أو Google"
+        onSuccess={(msg) => {
+          if (msg) showToast(msg);
+        }}
+      />
       <AdminPortal
         userProfile={userProfile}
         rooms={[...persistedRooms, ...demoRooms]}

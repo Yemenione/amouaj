@@ -144,7 +144,42 @@ export async function signUpWithEmailAccount(email: string, password: string, di
   return data;
 }
 
+export async function resetPasswordByEmail(email: string) {
+  const redirectTo =
+    typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}` : undefined;
+  const { data, error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+  if (error) throw error;
+  return data;
+}
+
 export async function signOutAccount() {
   const { error } = await supabase.auth.signOut();
   if (error) throw error;
+}
+
+export function translateAuthError(error: unknown): string {
+  const msg = error instanceof Error ? error.message : String(error || '');
+  const lower = msg.toLowerCase();
+  if (lower.includes('invalid login credentials')) {
+    return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+  }
+  if (lower.includes('email not confirmed')) {
+    return 'يرجى تأكيد بريدك الإلكتروني أولاً عبر الرابط المرسل إليك.';
+  }
+  if (lower.includes('user already registered') || lower.includes('already been registered')) {
+    return 'هذا البريد الإلكتروني مسجّل مسبقاً. جرّب تسجيل الدخول.';
+  }
+  if (lower.includes('password should be at least')) {
+    return 'كلمة المرور يجب أن تتكون من 6 أحرف على الأقل.';
+  }
+  if (lower.includes('rate limit') || lower.includes('too many requests')) {
+    return 'محاولات كثيرة متتالية. انتظر قليلاً ثم أعد المحاولة.';
+  }
+  if (lower.includes('invalid email') || lower.includes('unable to validate email')) {
+    return 'صيغة البريد الإلكتروني غير صالحة.';
+  }
+  if (lower.includes('provider is not enabled') || lower.includes('unsupported provider')) {
+    return 'مزوّد تسجيل الدخول هذا غير مفعّل حالياً في لوحة Supabase. استخدم البريد الإلكتروني وكلمة المرور.';
+  }
+  return msg || 'تعذر إتمام العملية. حاول مرة أخرى.';
 }

@@ -110,7 +110,7 @@ create table if not exists public.live_rooms (
   host_avatar text default '',
   cover_url text default '',
   category text not null default 'talk',
-  room_type text not null default 'voice' check (room_type in ('video', 'voice')),
+  room_type text not null default 'voice' check (room_type in ('live', 'video', 'voice')),
   theme_id text default 'royal',
   notice text default '',
   is_live boolean not null default true,

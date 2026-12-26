@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   auth,
   onAuthStateChanged,
-  signInWithGoogleAccount,
   signOutAccount,
   type AppAuthUser as User,
 } from './lib/supabase';
@@ -102,6 +101,7 @@ import { ProfileView } from './components/ProfileView';
 import { ProfileModalTarget } from './components/PublicProfileModal';
 import { RankingsView } from './components/RankingsView';
 import { TopNav } from './components/TopNav';
+import { AuthModal } from './components/AuthModal';
 import { VoiceRoomStage } from './components/VoiceRoomStage';
 import { WalletVipView } from './components/WalletVipView';
 
@@ -124,6 +124,7 @@ function MawjLiveApp() {
 
   const [activeRoomId, setActiveRoomId] = useState<string | null>(null);
   const [goLiveOpen, setGoLiveOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [goLiveInitialType, setGoLiveInitialType] = useState<RoomType>('voice');
   const [momentCreateTick, setMomentCreateTick] = useState(0);
   const [toast, setToast] = useState<{ text: string; tone: 'success' | 'error' } | null>(null);
@@ -844,11 +845,7 @@ function MawjLiveApp() {
   );
 
   const handleSignIn = async () => {
-    try {
-      await signInWithGoogleAccount();
-    } catch {
-      showToast('تم إلغاء تسجيل الدخول أو تعذر فتح النافذة.', 'error');
-    }
+    setAuthModalOpen(true);
   };
 
   const handleSignOut = async () => {
@@ -2271,6 +2268,14 @@ function MawjLiveApp() {
           </div>
         </div>
       )}
+
+      <AuthModal
+        open={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        onSuccess={(msg) => {
+          if (msg) showToast(msg);
+        }}
+      />
 
       {activeCall && (
         <CallOverlay
