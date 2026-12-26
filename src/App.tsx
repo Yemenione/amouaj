@@ -33,6 +33,7 @@ import {
   Diamond,
   Lock,
   LogOut,
+  Maximize2,
   Megaphone,
   Mic,
   Search,
@@ -118,7 +119,11 @@ function MawjLiveApp() {
   );
   const [announcement, setAnnouncement] = useState<AnnouncementBanner | null>(null);
 
-  const [activeRoomId, setActiveRoomId] = useState<string | null>(null);
+  const [activeRoomId, setActiveRoomId] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return new URLSearchParams(window.location.search).get('room');
+  });
+  const [roomMinimized, setRoomMinimized] = useState(false);
   const [goLiveOpen, setGoLiveOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [momentCreateTick, setMomentCreateTick] = useState(0);
@@ -922,6 +927,7 @@ function MawjLiveApp() {
 
   const handleEnterRoom = useCallback(
     (room: LiveRoom) => {
+      setRoomMinimized(false);
       const isHost = Boolean(userProfile && room.hostId === userProfile.uid);
       const isMod = Boolean(userProfile && (room.moderatorUids || []).includes(userProfile.uid));
 
@@ -1979,22 +1985,95 @@ function MawjLiveApp() {
       </footer>
 
       {activeRoom && (
-        <VoiceRoomStage
-          room={activeRoom}
-          giftCatalog={giftCatalog}
-          userProfile={userProfile}
-          followedUids={followedUids}
-          onToggleFollow={(uid) => void handleToggleFollow(uid)}
-          onDirectCall={handleDirectCallFromProfile}
-          onClose={(notice) => {
-            setActiveRoomId(null);
-            if (notice) showToast(notice, 'error');
-          }}
-          onRequireAuth={() => void handleSignIn()}
-          onUpdateSeats={handleUpdateSeats}
-          onSendGift={(room, gift, options) => handleSendGift(room, gift, 'host', options)}
-          onSubmitReport={handleSubmitReport}
-        />
+        <div className={roomMinimized ? 'hidden' : 'contents'}>
+          <VoiceRoomStage
+            room={activeRoom}
+            giftCatalog={giftCatalog}
+            userProfile={userProfile}
+            followedUids={followedUids}
+            onToggleFollow={(uid) => void handleToggleFollow(uid)}
+            onDirectCall={(target) => {
+              setRoomMinimized(true);
+              handleDirectCallFromProfile(target);
+            }}
+            onMinimize={() => {
+              setRoomMinimized(true);
+              showToast('تم تصغير الغرفة — ما زلت متصلاً بالصوت والدردشة.');
+            }}
+            onClose={(notice) => {
+              setActiveRoomId(null);
+              setRoomMinimized(false);
+              if (notice) showToast(notice, 'error');
+            }}
+            onRequireAuth={() => {
+              setRoomMinimized(true);
+              void handleSignIn();
+            }}
+            onUpdateSeats={handleUpdateSeats}
+            onSendGift={(room, gift, options) => handleSendGift(room, gift, 'host', options)}
+            onSubmitReport={handleSubmitReport}
+          />
+        </div>
+      )}
+
+      {/* Floating Mini-Room Player (keeps voice & chat live while browsing profile, DMs, or notifications) */}
+      {activeRoom && roomMinimized && (
+        <div
+          dir="rtl"
+          className="fixed bottom-[72px] md:bottom-5 left-3 right-3 md:left-5 md:right-auto md:w-[340px] z-[60] rounded-2xl bg-[#11131B]/95 backdrop-blur-xl border border-[#F59E0B]/40 shadow-2xl p-2.5 flex items-center gap-3"
+        >
+          <button
+            type="button"
+            onClick={() => setRoomMinimized(false)}
+            className="flex-1 min-w-0 flex items-center gap-3 text-right cursor-pointer"
+            aria-label="العودة إلى الغرفة الصوتية"
+          >
+            <div className="relative shrink-0">
+              <div className="w-11 h-11 rounded-xl overflow-hidden bg-black border border-white/10">
+                <MediaImage
+                  src={activeRoom.coverUrl}
+                  alt={activeRoom.title}
+                  fallbackTitle={activeRoom.hostName}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#11131B] animate-pulse absolute -top-0.5 -right-0.5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-bold text-white truncate">{activeRoom.title}</p>
+              <p className="text-[11px] text-[#FCD34D] truncate inline-flex items-center gap-1.5 mt-0.5">
+                <Mic className="w-3 h-3 shrink-0" />
+                <span className="truncate">{activeRoom.hostName}</span>
+                <span className="text-slate-400 tabular-nums">
+                  · {activeRoom.viewerCount.toLocaleString('en-US')}
+                </span>
+              </p>
+            </div>
+          </button>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setRoomMinimized(false)}
+              aria-label="تكبير الغرفة"
+              className="w-9 h-9 rounded-xl bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 text-[#FCD34D] flex items-center justify-center cursor-pointer"
+            >
+              <Maximize2 className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveRoomId(null);
+                setRoomMinimized(false);
+                showToast('تم مغادرة الغرفة الصوتية.');
+              }}
+              aria-label="إغلاق الغرفة"
+              className="w-9 h-9 rounded-xl bg-white/[0.06] hover:bg-rose-500/20 text-slate-300 hover:text-rose-200 flex items-center justify-center cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
       )}
 
       <GoLiveModal

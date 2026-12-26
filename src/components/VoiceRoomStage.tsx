@@ -17,6 +17,7 @@ import {
   MessageCircle,
   Mic,
   MicOff,
+  Minimize2,
   MoreHorizontal,
   Palette,
   Power,
@@ -103,6 +104,7 @@ interface VoiceRoomStageProps {
   followedUids: Set<string>;
   onToggleFollow: (targetUid: string) => void;
   onDirectCall?: (target: ProfileModalTarget) => void;
+  onMinimize?: () => void;
   onClose: (notice?: string) => void;
   onRequireAuth: () => void;
   onUpdateSeats: (room: LiveRoom, seats: VoiceSeat[]) => Promise<void>;
@@ -223,6 +225,7 @@ export function VoiceRoomStage({
   followedUids,
   onToggleFollow,
   onDirectCall,
+  onMinimize,
   onClose,
   onRequireAuth,
   onUpdateSeats,
@@ -1941,6 +1944,17 @@ export function VoiceRoomStage({
               >
                 <Flag className="w-4 h-4" />
               </button>
+              {onMinimize && (
+                <button
+                  type="button"
+                  onClick={onMinimize}
+                  aria-label="تصغير الغرفة مع البقاء متصلاً"
+                  title="تصغير الغرفة مع البقاء متصلاً"
+                  className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-white/90 cursor-pointer transition-colors"
+                >
+                  <Minimize2 className="w-4 h-4" />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
