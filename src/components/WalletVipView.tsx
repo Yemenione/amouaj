@@ -13,6 +13,7 @@ import {
 import { COIN_PACKAGES, VIP_LABELS, VIP_TIERS } from '../data/catalog';
 import { VIP_STYLES } from '../lib/royalThemes';
 import {
+  AvatarFrameId,
   CoinPackage,
   PublicProfile,
   UserProfile,
@@ -20,6 +21,7 @@ import {
   VipTierConfig,
   WalletTransaction,
 } from '../types';
+import { StoreSection } from './StoreSection';
 
 interface WalletVipViewProps {
   userProfile: UserProfile | null;
@@ -35,6 +37,14 @@ interface WalletVipViewProps {
   onConvertDiamonds?: (diamondsAmount: number) => Promise<void>;
   onTransferCoins?: (recipientUid: string, amount: number, note: string) => Promise<void>;
   onClaimDailyReward?: () => Promise<void>;
+  ownedInventoryKeys?: Set<string>;
+  onBuyStoreItem?: (payload: {
+    itemType: 'frame' | 'vehicle';
+    itemId: string;
+    priceCoins: number;
+    label: string;
+  }) => Promise<void>;
+  onEquipFrame?: (frameId: AvatarFrameId) => Promise<void>;
 }
 
 export function WalletVipView({
@@ -47,6 +57,9 @@ export function WalletVipView({
   onConvertDiamonds,
   onTransferCoins,
   onClaimDailyReward,
+  ownedInventoryKeys = new Set(),
+  onBuyStoreItem,
+  onEquipFrame,
 }: WalletVipViewProps) {
   const [previewVehicle, setPreviewVehicle] = useState<{
     name: string;
@@ -284,6 +297,21 @@ export function WalletVipView({
           ))}
         </div>
       </div>
+
+      {/* Store / Market (Frames, Entry Vehicles, Gifts) */}
+      {onBuyStoreItem && (
+        <StoreSection
+          userProfile={userProfile}
+          ownedKeys={ownedInventoryKeys}
+          onRequireAuth={onRequireAuth}
+          onBuyItem={onBuyStoreItem}
+          onEquipFrame={onEquipFrame}
+          onPreviewVehicle={(v) => {
+            setPreviewVehicle({ name: v.name, tierId: v.styleTier, tierName: 'دخولية ملكية' });
+            window.setTimeout(() => setPreviewVehicle(null), 4000);
+          }}
+        />
+      )}
 
       {/* VIP Tiers */}
       <div className="space-y-4">

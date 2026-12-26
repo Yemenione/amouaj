@@ -129,6 +129,7 @@ function MawjLiveApp() {
   const [momentCreateTick, setMomentCreateTick] = useState(0);
   const [toast, setToast] = useState<{ text: string; tone: 'success' | 'error' } | null>(null);
   const [followedUids, setFollowedUids] = useState<Set<string>>(() => new Set());
+  const [ownedInventoryKeys, setOwnedInventoryKeys] = useState<Set<string>>(() => new Set());
 
   // Friends, DM Chat, Public Profiles Directory
   const [allProfiles, setAllProfiles] = useState<PublicProfile[]>([]);
@@ -252,6 +253,20 @@ function MawjLiveApp() {
         }
 
         void syncPublicProfile(activeProfile);
+
+        try {
+          const { data: invRows } = await supabase
+            .from('user_inventory')
+            .select('item_type,item_id')
+            .eq('uid', user.uid);
+          if (invRows) {
+            setOwnedInventoryKeys(
+              new Set(invRows.map((r: { item_type: string; item_id: string }) => `${r.item_type}:${r.item_id}`)),
+            );
+          }
+        } catch {
+          // non-fatal inventory load
+        }
 
         try {
           const fSnap = await getDocs(
@@ -1725,6 +1740,84 @@ function MawjLiveApp() {
     }
   };
 
+  const handleBuyStoreItem = async (payload: {
+    itemType: 'frame' | 'vehicle';
+    itemId: string;
+    priceCoins: number;
+    label: string;
+  }) => {
+    if (!userProfile) return;
+    if (userProfile.coins < payload.priceCoins) {
+      showToast('رصيد العملات غير كافٍ لشراء هذا العنصر.', 'error');
+      return;
+    }
+    try {
+      const { data: rpcData, error: rpcError } = await supabase.rpc('buy_store_item_tx', {
+        p_item_type: payload.itemType,
+        p_item_id: payload.itemId,
+        p_price_coins: payload.priceCoins,
+        p_label: payload.label,
+      });
+      if (rpcError) throw rpcError;
+      const result = (rpcData || {}) as {
+        alreadyOwned?: boolean;
+        coins?: number;
+        spentCoins?: number;
+        txId?: string;
+      };
+      const key = `${payload.itemType}:${payload.itemId}`;
+      setOwnedInventoryKeys((prev) => new Set(prev).add(key));
+      if (result.alreadyOwned) {
+        showToast('أنت تملك هذا العنصر بالفعل في شنطتك.');
+        return;
+      }
+      const nextCoins = typeof result.coins === 'number' ? result.coins : userProfile.coins - payload.priceCoins;
+      const nextSpent = typeof result.spentCoins === 'number' ? result.spentCoins : (userProfile.spentCoins || 0) + payload.priceCoins;
+      setUserProfile((prev) =>
+        prev
+          ? {
+              ...prev,
+              coins: nextCoins,
+              spentCoins: nextSpent,
+              avatarFrame: payload.itemType === 'frame' ? (payload.itemId as AvatarFrameId) : prev.avatarFrame,
+            }
+          : prev,
+      );
+      setTransactions((prev) => [
+        {
+          id: result.txId || safeId('store'),
+          ownerId: userProfile.uid,
+          ownerName: userProfile.displayName,
+          type: 'vip',
+          amountCoins: -payload.priceCoins,
+          amountUsd: Number((payload.priceCoins * 0.01).toFixed(2)),
+          description: `شراء من السوق: ${payload.label}`,
+          status: 'completed',
+        },
+        ...prev,
+      ]);
+      showToast(`مبروك! تم شراء «${payload.label}» وإضافته إلى شنطتك!`);
+    } catch {
+      showToast('تعذر إتمام الشراء الآن. تحقق من رصيدك.', 'error');
+    }
+  };
+
+  const handleEquipFrame = async (frameId: AvatarFrameId) => {
+    if (!userProfile) return;
+    try {
+      await updateDoc(doc(db, 'users', userProfile.uid), {
+        avatarFrame: frameId,
+        updatedAt: serverTimestamp(),
+      });
+      const nextProfile: UserProfile = { ...userProfile, avatarFrame: frameId };
+      setUserProfile(nextProfile);
+      void syncPublicProfile(nextProfile);
+      showToast('تم تجهيز الإطار الجديد على صورتك الشخصية!');
+    } catch {
+      showToast('تعذر تجهيز الإطار.', 'error');
+    }
+  };
+
   const handleSubmitReport = async (
     targetType: 'room' | 'moment' | 'user',
     targetId: string,
@@ -2091,6 +2184,9 @@ function MawjLiveApp() {
             onConvertDiamonds={handleConvertDiamonds}
             onTransferCoins={handleTransferCoins}
             onClaimDailyReward={handleClaimDailyReward}
+            ownedInventoryKeys={ownedInventoryKeys}
+            onBuyStoreItem={handleBuyStoreItem}
+            onEquipFrame={handleEquipFrame}
           />
         )}
       </main>
