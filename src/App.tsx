@@ -1166,8 +1166,8 @@ function MawjLiveApp() {
 
       showToast(
         qty > 1
-          ? `تم إرسال ×${qty} ${gift.name} إلى ${recipientLabel} (ربح المستلم +${earnedTotal} ماسة = 20%).`
-          : `تم إرسال ${gift.name} إلى ${recipientLabel} (ربح المستلم +${earnedTotal} ماسة = 20%).`,
+          ? `تم إرسال ×${qty} ${gift.name} إلى ${recipientLabel} ✨`
+          : `تم إرسال ${gift.name} إلى ${recipientLabel} ✨`,
       );
       return true;
     } catch (error) {
@@ -1253,7 +1253,7 @@ function MawjLiveApp() {
       }
       const patch = (m: MomentItem) => (m.id === moment.id ? { ...m, giftsCount: m.giftsCount + 1 } : m);
       setPersistedMoments((prev) => prev.map(patch));
-      showToast(`تم إرسال وردة حمراء إلى ${moment.authorName} (ربح +${earnedDiamonds} ماسة = 20%).`);
+      showToast(`تم إرسال وردة حمراء إلى ${moment.authorName} 🌹`);
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, 'moments');
     }
@@ -2250,7 +2250,6 @@ function MawjLiveApp() {
             onTopUp={handleTopUp}
             onPurchaseVip={handlePurchaseVip}
             onRequestPayout={handleRequestPayout}
-            onConvertDiamonds={handleConvertDiamonds}
             onClaimDailyReward={handleClaimDailyReward}
             ownedInventoryKeys={ownedInventoryKeys}
             onBuyStoreItem={handleBuyStoreItem}

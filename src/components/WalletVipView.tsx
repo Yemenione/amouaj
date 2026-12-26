@@ -223,15 +223,14 @@ export function WalletVipView({
 
           <div className="p-5 rounded-2xl bg-[#11131B] border border-white/[0.08] space-y-2">
             <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>أرباح الماسات</span>
+              <span>الماسات</span>
               <Diamond className="w-4 h-4 text-sky-400" />
             </div>
             <p className="text-3xl font-bold font-display text-white tabular-nums">
               {userProfile ? userProfile.diamonds.toLocaleString('en-US') : '0'}
             </p>
             <p className="text-xs text-slate-400">
-              تربح <strong className="text-emerald-300">20%</strong> من قيمة كل هدية تستلمها · تعادل تقريباً $
-              {userProfile ? (userProfile.diamonds * 0.005).toFixed(2) : '0.00'}
+              مجموع الماسات من الهدايا التي استلمتها.
             </p>
           </div>
 

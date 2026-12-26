@@ -3301,19 +3301,6 @@ export function VoiceRoomStage({
               })}
             </div>
 
-            {/* 20% Creator Earning Note */}
-            {selectedGift && (
-              <div className="px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-between text-[11px] shrink-0">
-                <span className="text-emerald-200">
-                  يربح المستلم 20% من قيمة الهدية
-                </span>
-                <span className="inline-flex items-center gap-1 font-mono font-bold text-emerald-300 tabular-nums">
-                  <Diamond className="w-3 h-3" />
-                  +{calcGiftEarning(selectedGift.coins * giftQuantity, GIFT_EARNING_RATE).toLocaleString('en-US')} ماسة لكل مستلم
-                </span>
-              </div>
-            )}
-
             {/* Quantity Chips + Confirm Send Button */}
             <div className="pt-2 border-t border-white/[0.08] flex items-center justify-between gap-2 shrink-0 flex-wrap sm:flex-nowrap">
               <div className="flex items-center gap-1.5">
