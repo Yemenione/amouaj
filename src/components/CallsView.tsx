@@ -92,32 +92,62 @@ export function CallsView({
   return (
     <section className="space-y-8">
       {/* Header & availability toggle */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/[0.08] pb-5">
-        <div className="space-y-1">
-          <h1 className="text-2xl md:text-3xl font-bold font-display text-white">
+      <div className="rounded-3xl bg-gradient-to-l from-[#171A24] via-[#11131B] to-[#0E131D] border border-white/[0.08] p-5 md:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-300">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span>صوت مباشر عالي الدقة · WebRTC</span>
+          </div>
+          <h1 className="text-xl md:text-2xl font-bold font-display text-white">
             المكالمات الصوتية المباشرة
           </h1>
-          <p className="text-sm text-slate-400">
-            اتصال صوتي مباشر من مستخدم إلى آخر بجودة عالية مع تحكم كامل في الميكروفون ومستوى السماعة.
+          <p className="text-xs md:text-sm text-slate-400">
+            اتصل بأصدقائك والمتصلين الآن بضغطة زر مع تحكم كامل في المايك والسماعة.
           </p>
         </div>
 
         <button
           type="button"
           onClick={onToggleAvailability}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 min-h-[42px] rounded-lg text-sm font-medium border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+          className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-bold border transition-all cursor-pointer whitespace-nowrap shrink-0 ${
             myStatus === 'busy'
-              ? 'bg-[#11131B] border-white/15 text-slate-300 hover:border-white/30'
-              : 'bg-emerald-500/10 border-emerald-500/35 text-emerald-300 hover:bg-emerald-500/15'
+              ? 'bg-black/30 border-white/15 text-slate-300 hover:border-white/30'
+              : 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/20 shadow-lg shadow-emerald-500/10'
           }`}
         >
           <span
             className={`w-2.5 h-2.5 rounded-full ${
-              myStatus === 'busy' ? 'bg-slate-400' : 'bg-emerald-400'
+              myStatus === 'busy' ? 'bg-slate-400' : 'bg-emerald-400 animate-pulse'
             }`}
           />
           <span>{myStatus === 'busy' ? 'حالتك: مشغول' : 'حالتك: متاح للمكالمات'}</span>
         </button>
+      </div>
+
+      {/* Quick live counters */}
+      <div className="grid grid-cols-2 gap-3">
+        <div className="rounded-2xl bg-[#11131B] border border-white/[0.08] p-4 flex items-center justify-between">
+          <div>
+            <p className="text-xs text-slate-400">متصلون الآن</p>
+            <p className="text-2xl font-bold font-display text-emerald-300 tabular-nums mt-0.5">
+              {availablePeers.length}
+            </p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+            <Users className="w-5 h-5" />
+          </div>
+        </div>
+        <div className="rounded-2xl bg-[#11131B] border border-white/[0.08] p-4 flex items-center justify-between">
+          <div>
+            <p className="text-xs text-slate-400">سجل المكالمات</p>
+            <p className="text-2xl font-bold font-display text-[#F59E0B] tabular-nums mt-0.5">
+              {callHistory.length}
+            </p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-[#F59E0B]/10 text-[#F59E0B] flex items-center justify-center">
+            <Clock className="w-5 h-5" />
+          </div>
+        </div>
       </div>
 
       {/* Online peers discovery */}

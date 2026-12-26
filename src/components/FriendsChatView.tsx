@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowRight,
   BadgeCheck,
   Check,
   Clock,
   Copy,
+  Crown,
   ImagePlus,
   Lock,
   MessageCircle,
@@ -107,6 +109,7 @@ export function FriendsChatView({
   const [sending, setSending] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [chatError, setChatError] = useState('');
+  const [threadSearch, setThreadSearch] = useState('');
   const [peerLiveProfile, setPeerLiveProfile] = useState<PublicProfile | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -451,30 +454,36 @@ export function FriendsChatView({
         </div>
       </div>
 
-      {/* Sub-navigation tabs */}
-      <div className="flex items-center gap-1.5 p-1 bg-[#11131B] rounded-xl border border-white/[0.08] overflow-x-auto w-fit max-w-full">
+      {/* Sub-navigation tabs (mobile-friendly full-width grid) */}
+      <div className="grid grid-cols-4 sm:inline-flex items-center gap-1 p-1 bg-[#11131B] rounded-2xl border border-white/[0.08] w-full sm:w-fit">
         <button
           type="button"
           onClick={() => setSubTab('chats')}
-          className={`inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
-            subTab === 'chats' ? 'bg-[#F43F5E] text-white' : 'text-slate-400 hover:text-white'
+          className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-4 py-2.5 min-h-[42px] rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer transition-all ${
+            subTab === 'chats'
+              ? 'bg-gradient-to-l from-[#F43F5E] to-[#E11D48] text-white shadow-md shadow-[#F43F5E]/20'
+              : 'text-slate-400 hover:text-white'
           }`}
         >
-          <MessageCircle className="w-3.5 h-3.5" />
-          <span>الدردشة الخاصة</span>
-          {dmThreads.length > 0 && <span className="tabular-nums opacity-80">({dmThreads.length})</span>}
+          <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+          <span>الدردشة</span>
+          {dmThreads.length > 0 && (
+            <span className="hidden sm:inline tabular-nums opacity-85">({dmThreads.length})</span>
+          )}
         </button>
         <button
           type="button"
           onClick={() => setSubTab('friends')}
-          className={`inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
-            subTab === 'friends' ? 'bg-[#F43F5E] text-white' : 'text-slate-400 hover:text-white'
+          className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-4 py-2.5 min-h-[42px] rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer transition-all ${
+            subTab === 'friends'
+              ? 'bg-gradient-to-l from-[#F43F5E] to-[#E11D48] text-white shadow-md shadow-[#F43F5E]/20'
+              : 'text-slate-400 hover:text-white'
           }`}
         >
-          <Users className="w-3.5 h-3.5" />
-          <span>الأصدقاء والطلبات</span>
+          <Users className="w-3.5 h-3.5 shrink-0" />
+          <span>الأصدقاء</span>
           {incomingRequests.length > 0 && (
-            <span className="px-1.5 py-0.5 rounded-full bg-[#F59E0B] text-slate-950 text-[10px] font-bold tabular-nums">
+            <span className="px-1.5 py-0.5 rounded-full bg-[#F59E0B] text-slate-950 text-[10px] font-bold tabular-nums leading-none">
               {incomingRequests.length}
             </span>
           )}
@@ -482,138 +491,209 @@ export function FriendsChatView({
         <button
           type="button"
           onClick={() => setSubTab('search')}
-          className={`inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
-            subTab === 'search' ? 'bg-[#F43F5E] text-white' : 'text-slate-400 hover:text-white'
+          className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-4 py-2.5 min-h-[42px] rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer transition-all ${
+            subTab === 'search'
+              ? 'bg-gradient-to-l from-[#F43F5E] to-[#E11D48] text-white shadow-md shadow-[#F43F5E]/20'
+              : 'text-slate-400 hover:text-white'
           }`}
         >
-          <Search className="w-3.5 h-3.5" />
-          <span>البحث عن أشخاص</span>
+          <Search className="w-3.5 h-3.5 shrink-0" />
+          <span>بحث</span>
         </button>
         <button
           type="button"
           onClick={() => setSubTab('calls')}
-          className={`inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
-            subTab === 'calls' ? 'bg-[#F43F5E] text-white' : 'text-slate-400 hover:text-white'
+          className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-4 py-2.5 min-h-[42px] rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer transition-all ${
+            subTab === 'calls'
+              ? 'bg-gradient-to-l from-[#F43F5E] to-[#E11D48] text-white shadow-md shadow-[#F43F5E]/20'
+              : 'text-slate-400 hover:text-white'
           }`}
         >
-          <Phone className="w-3.5 h-3.5" />
+          <Phone className="w-3.5 h-3.5 shrink-0" />
           <span>المكالمات</span>
         </button>
       </div>
 
-      {/* TAB 1: PRIVATE DM CHATS */}
+      {/* TAB 1: PRIVATE DM CHATS (single-pane mobile navigation) */}
       {subTab === 'chats' && (
-        <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-4 min-h-[520px]">
+        <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-4">
           {/* Threads list */}
-          <aside className="rounded-2xl bg-[#11131B] border border-white/[0.08] overflow-hidden flex flex-col max-h-[560px]">
-            <div className="px-4 py-3 border-b border-white/[0.08] flex items-center justify-between">
-              <h2 className="text-sm font-bold text-white">المحادثات</h2>
-              <button
-                type="button"
-                onClick={() => setSubTab('search')}
-                className="text-xs text-[#FCD34D] hover:underline cursor-pointer"
-              >
-                + محادثة جديدة
-              </button>
+          <aside
+            className={`rounded-2xl bg-[#11131B] border border-white/[0.08] overflow-hidden flex-col h-[calc(100dvh-260px)] min-h-[420px] max-h-[620px] ${
+              selectedPeer ? 'hidden lg:flex' : 'flex'
+            }`}
+          >
+            <div className="p-3.5 border-b border-white/[0.08] space-y-2.5 bg-black/20">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold text-white">المحادثات</h2>
+                <button
+                  type="button"
+                  onClick={() => setSubTab('search')}
+                  className="text-xs font-semibold text-[#FCD34D] hover:underline cursor-pointer"
+                >
+                  + محادثة جديدة
+                </button>
+              </div>
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={threadSearch}
+                  onChange={(e) => setThreadSearch(e.target.value)}
+                  placeholder="ابحث في محادثاتك..."
+                  className="w-full pr-8 pl-3 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-[#F59E0B]/60"
+                />
+              </div>
             </div>
             <div className="flex-1 overflow-y-auto divide-y divide-white/[0.05]">
               {dmThreads.length === 0 ? (
-                <div className="p-6 text-center space-y-2">
-                  <MessageCircle className="w-6 h-6 text-slate-500 mx-auto" />
+                <div className="p-8 text-center space-y-2.5">
+                  <div className="w-12 h-12 rounded-2xl bg-[#F59E0B]/10 text-[#F59E0B] flex items-center justify-center mx-auto">
+                    <MessageCircle className="w-6 h-6" />
+                  </div>
+                  <p className="text-sm font-semibold text-white">لا توجد محادثات بعد</p>
                   <p className="text-xs text-slate-400">
-                    لا توجد محادثات بعد. ابحث عن صديق واضغط مراسلة للبدء.
+                    ابحث عن صديق واضغط مراسلة لبدء أول محادثة.
                   </p>
                 </div>
               ) : (
-                dmThreads.map((thread) => {
-                  const otherUid = thread.participantUids.find((id) => id !== myUid) || '';
-                  const info = thread.participantMap?.[otherUid];
-                  const profile = profilesByUid.get(otherUid);
-                  const name = profile?.displayName || info?.displayName || 'عضو';
-                  const avatar = profile?.photoURL || info?.photoURL || '';
-                  const isActive = selectedPeer?.uid === otherUid;
-                  return (
-                    <button
-                      key={thread.id}
-                      type="button"
-                      onClick={() =>
-                        setSelectedPeer(
-                          profile || {
-                            uid: otherUid,
-                            displayName: name,
-                            photoURL: avatar,
-                            username: info?.username,
-                            vipTier: 'none',
-                            dmPrivacy: 'friends',
-                          },
-                        )
-                      }
-                      className={`w-full flex items-center gap-3 px-4 py-3 text-right transition-colors cursor-pointer ${
-                        isActive ? 'bg-[#F59E0B]/15' : 'hover:bg-white/[0.04]'
-                      }`}
-                    >
-                      <div className="w-10 h-10 rounded-full overflow-hidden bg-white/10 shrink-0 flex items-center justify-center">
-                        {avatar ? (
-                          <MediaImage src={avatar} alt={name} className="w-full h-full object-cover" />
-                        ) : (
-                          <span className="text-sm font-bold text-white">{name.slice(0, 1)}</span>
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-white truncate inline-flex items-center gap-1 max-w-full">
-                          <span className="truncate">{name}</span>
-                          {profile?.isVerified && (
-                            <BadgeCheck className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-label="حساب موثق" />
+                dmThreads
+                  .filter((thread) => {
+                    const q = threadSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    const otherUid = thread.participantUids.find((id) => id !== myUid) || '';
+                    const info = thread.participantMap?.[otherUid];
+                    const profile = profilesByUid.get(otherUid);
+                    const name = (profile?.displayName || info?.displayName || '').toLowerCase();
+                    return name.includes(q) || (thread.lastMessage || '').toLowerCase().includes(q);
+                  })
+                  .map((thread) => {
+                    const otherUid = thread.participantUids.find((id) => id !== myUid) || '';
+                    const info = thread.participantMap?.[otherUid];
+                    const profile = profilesByUid.get(otherUid);
+                    const name = profile?.displayName || info?.displayName || 'عضو';
+                    const avatar = profile?.photoURL || info?.photoURL || '';
+                    const isActive = selectedPeer?.uid === otherUid;
+                    const isOnline = onlineUsers.some((u) => u.uid === otherUid);
+                    return (
+                      <button
+                        key={thread.id}
+                        type="button"
+                        onClick={() =>
+                          setSelectedPeer(
+                            profile || {
+                              uid: otherUid,
+                              displayName: name,
+                              photoURL: avatar,
+                              username: info?.username,
+                              vipTier: 'none',
+                              dmPrivacy: 'friends',
+                            },
+                          )
+                        }
+                        className={`w-full flex items-center gap-3 px-4 py-3 text-right transition-colors cursor-pointer ${
+                          isActive
+                            ? 'bg-gradient-to-l from-[#F59E0B]/18 to-transparent border-r-2 border-[#F59E0B]'
+                            : 'hover:bg-white/[0.04]'
+                        }`}
+                      >
+                        <div className="relative shrink-0">
+                          <div className="w-11 h-11 rounded-full overflow-hidden bg-white/10 flex items-center justify-center border border-white/10">
+                            {avatar ? (
+                              <MediaImage src={avatar} alt={name} className="w-full h-full object-cover" />
+                            ) : (
+                              <span className="text-sm font-bold text-white">{name.slice(0, 1)}</span>
+                            )}
+                          </div>
+                          {isOnline && (
+                            <span
+                              aria-label="متصل الآن"
+                              className="w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#11131B] absolute bottom-0 left-0"
+                            />
                           )}
-                        </p>
-                        <p className="text-xs text-slate-400 truncate">
-                          {thread.lastMessage || 'ابدأ المحادثة...'}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-white truncate inline-flex items-center gap-1 max-w-full">
+                            <span className="truncate">{name}</span>
+                            {profile?.isVerified && (
+                              <BadgeCheck className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-label="حساب موثق" />
+                            )}
+                            {profile?.vipTier && profile.vipTier !== 'none' && (
+                              <Crown className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
+                            )}
+                          </p>
+                          <p className="text-xs text-slate-400 truncate mt-0.5">
+                            {thread.lastMessage || 'ابدأ المحادثة...'}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })
               )}
             </div>
           </aside>
 
           {/* Active Conversation */}
-          <div className="rounded-2xl bg-[#11131B] border border-white/[0.08] overflow-hidden flex flex-col max-h-[560px]">
+          <div
+            className={`rounded-2xl bg-[#11131B] border border-white/[0.08] overflow-hidden flex-col h-[calc(100dvh-260px)] min-h-[420px] max-h-[620px] ${
+              selectedPeer ? 'flex' : 'hidden lg:flex'
+            }`}
+          >
             {!selectedPeer ? (
               <div className="flex-1 flex flex-col items-center justify-center p-8 text-center gap-3">
-                <MessageCircle className="w-10 h-10 text-[#F59E0B]/50" />
-                <p className="text-sm font-semibold text-white">اختر محادثة أو ابحث عن عضو</p>
-                <p className="text-xs text-slate-400 max-w-sm">
-                  يمكنك مراسلة أصدقائك بحرية، أو مراسلة أي عضو فعّل خيار استقبال الرسائل من الجميع.
+                <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-[#F59E0B]/20 to-[#F43F5E]/20 border border-white/10 flex items-center justify-center">
+                  <MessageCircle className="w-8 h-8 text-[#F59E0B]" />
+                </div>
+                <p className="text-base font-bold text-white">اختر محادثة أو ابحث عن عضو</p>
+                <p className="text-xs text-slate-400 max-w-sm leading-relaxed">
+                  يمكنك مراسلة أصدقائك بحرية مع الصور والردود، أو إجراء مكالمة صوتية مباشرة بضغطة زر.
                 </p>
                 <button
                   type="button"
                   onClick={() => setSubTab('search')}
-                  className="mt-1 px-4 py-2 rounded-xl bg-[#F59E0B]/15 border border-[#F59E0B]/35 text-[#FCD34D] text-xs font-semibold cursor-pointer"
+                  className="mt-1 px-5 py-2.5 rounded-xl bg-gradient-to-l from-[#F59E0B] to-[#D97706] text-slate-950 text-xs font-bold cursor-pointer"
                 >
                   البحث عن أشخاص الآن
                 </button>
               </div>
             ) : (
               <>
-                <div className="px-4 py-3 border-b border-white/[0.08] flex items-center justify-between gap-3 bg-black/25">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-full overflow-hidden bg-white/10 shrink-0 flex items-center justify-center">
-                      {peerLiveProfile?.photoURL || selectedPeer.photoURL ? (
-                        <MediaImage
-                          src={peerLiveProfile?.photoURL || selectedPeer.photoURL || ''}
-                          alt={selectedPeer.displayName}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <span className="text-sm font-bold text-white">
-                          {selectedPeer.displayName.slice(0, 1)}
-                        </span>
+                <div className="px-3.5 sm:px-4 py-3 border-b border-white/[0.08] flex items-center justify-between gap-2.5 bg-gradient-to-l from-black/40 to-black/20">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPeer(null)}
+                      aria-label="العودة للمحادثات"
+                      className="lg:hidden w-9 h-9 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 flex items-center justify-center shrink-0 cursor-pointer"
+                    >
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                    <div className="relative shrink-0">
+                      <div className="w-10 h-10 rounded-full overflow-hidden bg-white/10 flex items-center justify-center border border-white/10">
+                        {peerLiveProfile?.photoURL || selectedPeer.photoURL ? (
+                          <MediaImage
+                            src={peerLiveProfile?.photoURL || selectedPeer.photoURL || ''}
+                            alt={selectedPeer.displayName}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <span className="text-sm font-bold text-white">
+                            {selectedPeer.displayName.slice(0, 1)}
+                          </span>
+                        )}
+                      </div>
+                      {onlineUsers.some((u) => u.uid === selectedPeer.uid) && (
+                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#11131B] absolute bottom-0 left-0" />
                       )}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-white truncate">
-                        {peerLiveProfile?.displayName || selectedPeer.displayName}
+                      <p className="text-sm font-bold text-white truncate inline-flex items-center gap-1 max-w-full">
+                        <span className="truncate">
+                          {peerLiveProfile?.displayName || selectedPeer.displayName}
+                        </span>
+                        {(peerLiveProfile?.isVerified || selectedPeer.isVerified) && (
+                          <BadgeCheck className="w-4 h-4 text-sky-400 shrink-0" aria-label="حساب موثق" />
+                        )}
                       </p>
                       <p className="text-[11px] text-slate-400 inline-flex items-center gap-1.5">
                         {isSelectedFriend ? (
