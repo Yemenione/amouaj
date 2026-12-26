@@ -6,6 +6,7 @@ import { AvatarFrameId, UserProfile, VipTier, VirtualGift } from '../types';
 import { FramedAvatar } from './FramedAvatar';
 import { ActiveGiftAnimation, GiftAnimationOverlay } from './GiftAnimationOverlay';
 import { GiftIcon } from './GiftIcon';
+import { ActiveVipEntrance, VipEntranceOverlay } from './VipEntranceOverlay';
 
 export interface StoreFrameItem {
   id: AvatarFrameId;
@@ -40,10 +41,10 @@ export const STORE_FRAMES: StoreFrameItem[] = [
 ];
 
 export const STORE_VEHICLES: StoreVehicleItem[] = [
-  { id: 'veh_night', name: 'دراجة الليل الكلاسيكية', priceCoins: 500, styleTier: 'knight', tagline: 'دخول سماوي متألق' },
-  { id: 'veh_coupe', name: 'سيارة كوبيه ذهبية', priceCoins: 1500, styleTier: 'prince', tagline: 'دخول ملكي بنفسجي' },
-  { id: 'veh_limo', name: 'موكب ليموزين ملكي', priceCoins: 3000, styleTier: 'king', tagline: 'موكب ذهبي مهيب' },
-  { id: 'veh_yacht', name: 'يخت الخليج الإمبراطوري', priceCoins: 5000, styleTier: 'emperor', tagline: 'أفخم دخولية بالمنصة' },
+  { id: 'veh_bmw', name: 'BMW M8 Competition', priceCoins: 900, styleTier: 'knight', tagline: 'دخولية رياضية بصوت التيربو وأضواء ليزر' },
+  { id: 'veh_maybach', name: 'Mercedes-Maybach S680', priceCoins: 2200, styleTier: 'prince', tagline: 'فخامة بنفسجية بصوت محرك هادئ' },
+  { id: 'veh_rolls', name: 'Rolls-Royce Phantom', priceCoins: 4500, styleTier: 'king', tagline: 'رولز رويس ذهبية مهيبة مع تحية ملكية' },
+  { id: 'veh_yacht', name: 'يخت الخليج الإمبراطوري', priceCoins: 7500, styleTier: 'emperor', tagline: 'أفخم دخولية بالمنصة مع صافرة اليخت' },
 ];
 
 export const STORE_EXTRAS: StoreExtraItem[] = [
@@ -114,8 +115,10 @@ export function StoreSection({
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [tab, setTab] = useState<'frames' | 'vehicles' | 'gifts' | 'extras'>('frames');
   const [previewAnim, setPreviewAnim] = useState<ActiveGiftAnimation | null>(null);
+  const [previewVehicle, setPreviewVehicle] = useState<ActiveVipEntrance | null>(null);
 
   const clearPreview = useCallback(() => setPreviewAnim(null), []);
+  const clearVehiclePreview = useCallback(() => setPreviewVehicle(null), []);
 
   const handleBuy = async (
     itemType: 'frame' | 'vehicle' | 'badge',
@@ -149,6 +152,7 @@ export function StoreSection({
   return (
     <div className="space-y-5">
       <GiftAnimationOverlay animation={previewAnim} onDone={clearPreview} fixed />
+      <VipEntranceOverlay entrance={previewVehicle} onDone={clearVehiclePreview} fixed />
 
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div className="space-y-1">
@@ -267,11 +271,19 @@ export function StoreSection({
                 <div className="space-y-2">
                   <button
                     type="button"
-                    onClick={() => onPreviewVehicle?.(v)}
+                    onClick={() => {
+                      setPreviewVehicle({
+                        id: `veh-preview-${v.id}-${Date.now()}`,
+                        vipTier: v.styleTier,
+                        userName: userProfile?.displayName || 'أنت',
+                        vehicleLabel: v.name,
+                      });
+                      onPreviewVehicle?.(v);
+                    }}
                     className="w-full py-2 rounded-xl bg-black/30 border border-white/15 hover:bg-white/10 text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Sparkles className="w-3.5 h-3.5 text-[#FCD34D]" />
-                    <span>معاينة الدخول</span>
+                    <span>معاينة الدخول بالصوت</span>
                   </button>
                   {owned ? (
                     <div className="w-full py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold flex items-center justify-center gap-1">

@@ -48,6 +48,240 @@ export function playGiftChime(coins: number, volume = 0.6): void {
   });
 }
 
+function playEngineRevSound(ctx: AudioContext, baseHz: number, peakHz: number, duration: number, volume: number): void {
+  const now = ctx.currentTime;
+  const osc1 = ctx.createOscillator();
+  const osc2 = ctx.createOscillator();
+  const filter = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+
+  osc1.type = 'sawtooth';
+  osc2.type = 'triangle';
+  osc1.frequency.setValueAtTime(baseHz, now);
+  osc1.frequency.exponentialRampToValueAtTime(peakHz, now + duration * 0.35);
+  osc1.frequency.exponentialRampToValueAtTime(baseHz * 1.15, now + duration * 0.72);
+  osc1.frequency.exponentialRampToValueAtTime(baseHz * 0.85, now + duration);
+
+  osc2.frequency.setValueAtTime(baseHz * 0.5, now);
+  osc2.frequency.exponentialRampToValueAtTime(peakHz * 0.5, now + duration * 0.35);
+  osc2.frequency.exponentialRampToValueAtTime(baseHz * 0.55, now + duration);
+
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(340, now);
+  filter.frequency.exponentialRampToValueAtTime(1100, now + duration * 0.38);
+  filter.frequency.exponentialRampToValueAtTime(280, now + duration);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(0.14 * volume, now + 0.14);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+  osc1.connect(filter);
+  osc2.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc1.start(now);
+  osc2.start(now);
+  osc1.stop(now + duration + 0.05);
+  osc2.stop(now + duration + 0.05);
+}
+
+export function playGiftAnimationSound(
+  iconKey: 'rose' | 'gem' | 'car' | 'crown' | 'plane' | 'castle',
+  volume = 0.65,
+): void {
+  if (volume <= 0) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  if (iconKey === 'plane') {
+    // Jet turbine flyby whoosh + Doppler shimmer
+    const dur = 2.4;
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 1.6;
+    filter.frequency.setValueAtTime(240, now);
+    filter.frequency.exponentialRampToValueAtTime(1450, now + dur * 0.45);
+    filter.frequency.exponentialRampToValueAtTime(210, now + dur);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.28 * volume, now + dur * 0.4);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start(now);
+    noise.stop(now + dur + 0.05);
+
+    // Golden sparkle chord as plane flies past
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const og = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + 0.45 + idx * 0.09);
+      og.gain.setValueAtTime(0.0001, now + 0.45 + idx * 0.09);
+      og.gain.exponentialRampToValueAtTime(0.11 * volume, now + 0.48 + idx * 0.09);
+      og.gain.exponentialRampToValueAtTime(0.0001, now + 1.2 + idx * 0.09);
+      osc.connect(og);
+      og.connect(ctx.destination);
+      osc.start(now + 0.45 + idx * 0.09);
+      osc.stop(now + 1.25 + idx * 0.09);
+    });
+    return;
+  }
+
+  if (iconKey === 'car') {
+    playEngineRevSound(ctx, 72, 195, 1.9, volume);
+    return;
+  }
+
+  if (iconKey === 'castle') {
+    // Fireworks booms + grand royal fanfare
+    [0, 0.38, 0.8].forEach((offset, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(160 - idx * 15, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(36, now + offset + 0.35);
+      g.gain.setValueAtTime(0.24 * volume, now + offset);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.38);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.4);
+    });
+    [392, 523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + 0.18 + idx * 0.1);
+      g.gain.setValueAtTime(0.0001, now + 0.18 + idx * 0.1);
+      g.gain.exponentialRampToValueAtTime(0.13 * volume, now + 0.22 + idx * 0.1);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 1.05 + idx * 0.1);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now + 0.18 + idx * 0.1);
+      osc.stop(now + 1.1 + idx * 0.1);
+    });
+    return;
+  }
+
+  if (iconKey === 'crown') {
+    // Regal brass-like fanfare triad
+    [440, 554.37, 659.25, 880].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+      g.gain.setValueAtTime(0.0001, now + idx * 0.08);
+      g.gain.exponentialRampToValueAtTime(0.14 * volume, now + idx * 0.08 + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.72);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now + idx * 0.08);
+      osc.stop(now + idx * 0.08 + 0.75);
+    });
+    return;
+  }
+
+  if (iconKey === 'gem') {
+    // Sparkling high crystal arpeggio
+    [783.99, 1046.5, 1318.5, 1567.98].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+      g.gain.setValueAtTime(0.0001, now + idx * 0.06);
+      g.gain.exponentialRampToValueAtTime(0.1 * volume, now + idx * 0.06 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.06 + 0.5);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now + idx * 0.06);
+      osc.stop(now + idx * 0.06 + 0.54);
+    });
+    return;
+  }
+
+  // Rose: gentle romantic harp glissando
+  [523.25, 659.25, 783.99, 987.77].forEach((freq, idx) => {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+    g.gain.setValueAtTime(0.0001, now + idx * 0.09);
+    g.gain.exponentialRampToValueAtTime(0.09 * volume, now + idx * 0.09 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + 0.55);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(now + idx * 0.09);
+    osc.stop(now + idx * 0.09 + 0.58);
+  });
+}
+
+export function playVipEntranceSound(
+  tier: 'knight' | 'prince' | 'king' | 'emperor',
+  volume = 0.65,
+): void {
+  if (volume <= 0) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  if (tier === 'knight') {
+    // BMW M8 sport rev + crisp chime
+    playEngineRevSound(ctx, 82, 230, 1.45, volume);
+  } else if (tier === 'prince') {
+    // Maybach smooth luxury glide
+    playEngineRevSound(ctx, 64, 150, 1.65, volume * 0.9);
+  } else if (tier === 'king') {
+    // Rolls-Royce Phantom stately V12 + royal chord
+    playEngineRevSound(ctx, 56, 130, 1.75, volume * 0.9);
+    [523.25, 659.25, 783.99].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + 0.35 + idx * 0.1);
+      g.gain.setValueAtTime(0.0001, now + 0.35 + idx * 0.1);
+      g.gain.exponentialRampToValueAtTime(0.11 * volume, now + 0.4 + idx * 0.1);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 1.2 + idx * 0.1);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now + 0.35 + idx * 0.1);
+      osc.stop(now + 1.25 + idx * 0.1);
+    });
+  } else {
+    // Emperor Imperial Yacht: deep majestic horn + fireworks shimmer
+    const horn = ctx.createOscillator();
+    const hGain = ctx.createGain();
+    horn.type = 'sawtooth';
+    horn.frequency.setValueAtTime(110, now);
+    const hf = ctx.createBiquadFilter();
+    hf.type = 'lowpass';
+    hf.frequency.value = 320;
+    hGain.gain.setValueAtTime(0.0001, now);
+    hGain.gain.linearRampToValueAtTime(0.16 * volume, now + 0.18);
+    hGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.6);
+    horn.connect(hf);
+    hf.connect(hGain);
+    hGain.connect(ctx.destination);
+    horn.start(now);
+    horn.stop(now + 1.65);
+    playGiftAnimationSound('crown', volume * 0.85);
+  }
+}
+
 export function playSeatTone(kind: 'join' | 'leave', volume = 0.5): void {
   if (volume <= 0) return;
   const ctx = getAudioContext();

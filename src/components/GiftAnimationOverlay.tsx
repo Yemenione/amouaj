@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Sparkles } from 'lucide-react';
+import { playGiftAnimationSound } from '../lib/audioEngine';
 import { VirtualGift } from '../types';
 
 export interface ActiveGiftAnimation {
@@ -33,6 +34,7 @@ export function GiftAnimationOverlay({
 }: GiftAnimationOverlayProps) {
   useEffect(() => {
     if (!animation) return undefined;
+    playGiftAnimationSound(animation.gift.iconKey, 0.65);
     const ms = DURATION_MAP[animation.gift.iconKey] || 3200;
     const timer = window.setTimeout(onDone, ms);
     return () => window.clearTimeout(timer);

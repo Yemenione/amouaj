@@ -98,6 +98,7 @@ import { ActiveGiftAnimation, GiftAnimationOverlay } from './GiftAnimationOverla
 import { GiftIcon } from './GiftIcon';
 import { MediaImage } from './MediaImage';
 import { ProfileModalTarget, PublicProfileModal } from './PublicProfileModal';
+import { VIP_VEHICLE_LABELS, VipEntranceOverlay } from './VipEntranceOverlay';
 
 interface VoiceRoomStageProps {
   room: LiveRoom;
@@ -2074,17 +2075,22 @@ export function VoiceRoomStage({
             </div>
           )}
 
-          {/* VIP Entrance Notification Banner (distinct royal styling per tier) */}
-          {vipEntranceBanner && (
-            <div
-              className={`pointer-events-none relative z-30 mx-auto mt-1.5 px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold font-display flex items-center gap-2.5 animate-entrance-banner max-w-[92vw] ${VIP_STYLES[vipEntranceBanner.vipTier].bannerClass}`}
-            >
-              <span className="w-7 h-7 rounded-full bg-black/25 flex items-center justify-center shrink-0">
-                <Crown className="w-4 h-4" />
-              </span>
-              <span className="truncate">{vipEntranceBanner.text}</span>
-            </div>
-          )}
+          {/* Full-Stage VIP Vehicle Entrance Animation (BMW, Maybach, Rolls-Royce, Yacht + Sound) */}
+          <VipEntranceOverlay
+            entrance={
+              vipEntranceBanner
+                ? {
+                    id: vipEntranceBanner.id,
+                    vipTier: vipEntranceBanner.vipTier,
+                    userName: '',
+                    vehicleLabel: VIP_VEHICLE_LABELS[vipEntranceBanner.vipTier],
+                    message: vipEntranceBanner.text,
+                  }
+                : null
+            }
+            volume={speakerVolume / 100}
+            onDone={() => setVipEntranceBanner(null)}
+          />
 
           {/* Main Scrollable Stage */}
           <div className="relative z-10 flex-1 overflow-y-auto px-4 md:px-8 pb-2 flex flex-col">
