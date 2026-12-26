@@ -912,17 +912,24 @@ function MawjLiveApp() {
 
   const voiceRooms = useMemo(() => {
     const q = roomSearch.trim().toLowerCase();
-    return allRooms.filter((r) => {
-      const catOk =
-        categoryFilter === 'all'
-          ? true
-          : categoryFilter === 'pk'
-            ? r.isPk || r.category === 'pk'
-            : r.category === categoryFilter;
-      if (!catOk) return false;
-      if (!q) return true;
-      return r.title.toLowerCase().includes(q) || r.hostName.toLowerCase().includes(q);
-    });
+    return allRooms
+      .filter((r) => {
+        const catOk =
+          categoryFilter === 'all'
+            ? true
+            : categoryFilter === 'pk'
+              ? r.isPk || r.category === 'pk'
+              : r.category === categoryFilter;
+        if (!catOk) return false;
+        if (!q) return true;
+        return r.title.toLowerCase().includes(q) || r.hostName.toLowerCase().includes(q);
+      })
+      .sort((a, b) => {
+        if ((b.diamondsEarned || 0) !== (a.diamondsEarned || 0)) {
+          return (b.diamondsEarned || 0) - (a.diamondsEarned || 0);
+        }
+        return (b.viewerCount || 0) - (a.viewerCount || 0);
+      });
   }, [allRooms, categoryFilter, roomSearch]);
 
   const allMoments = useMemo(() => persistedMoments, [persistedMoments]);
@@ -2054,8 +2061,17 @@ function MawjLiveApp() {
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-                {voiceRooms.map((room) => {
+                {voiceRooms.map((room, roomIdx) => {
                   const occupied = room.seats.filter((s) => Boolean(s.occupiedByUid));
+                  const rank = roomIdx + 1;
+                  const rankBadgeClass =
+                    rank === 1
+                      ? 'bg-gradient-to-l from-amber-400 to-yellow-300 text-slate-950 shadow-lg shadow-amber-500/35'
+                      : rank === 2
+                        ? 'bg-gradient-to-l from-slate-200 to-slate-400 text-slate-950'
+                        : rank === 3
+                          ? 'bg-gradient-to-l from-amber-700 to-orange-500 text-white'
+                          : '';
                   const hostProfile = allProfiles.find((p) => p.uid === room.hostId);
                   const hostVip: VipTier = hostProfile?.vipTier || 'none';
                   const vipStyle = hostVip !== 'none' ? VIP_STYLES[hostVip] : null;
@@ -2094,19 +2110,30 @@ function MawjLiveApp() {
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-[#090A0F] via-[#090A0F]/55 to-transparent" />
                         <div className="absolute top-3 right-3 left-3 flex items-center justify-between text-[11px] text-white">
-                          <span className="inline-flex items-center gap-1 bg-black/65 backdrop-blur-sm px-2.5 py-1 rounded-lg">
-                            {room.isPk ? (
-                              <>
-                                <Swords className="w-3.5 h-3.5 text-[#F43F5E]" />
-                                <span>PK صوتي</span>
-                              </>
-                            ) : (
-                              <>
-                                <Mic className="w-3.5 h-3.5 text-[#F59E0B]" />
-                                <span>{CATEGORY_LABELS[room.category] || 'صوتي'}</span>
-                              </>
+                          <div className="flex items-center gap-1.5">
+                            {rank <= 3 && (
+                              <span
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-extrabold tabular-nums ${rankBadgeClass}`}
+                                title="ترتيب الغرفة حسب الدعم"
+                              >
+                                <Trophy className="w-3 h-3" />
+                                #{rank}
+                              </span>
                             )}
-                          </span>
+                            <span className="inline-flex items-center gap-1 bg-black/65 backdrop-blur-sm px-2.5 py-1 rounded-lg">
+                              {room.isPk ? (
+                                <>
+                                  <Swords className="w-3.5 h-3.5 text-[#F43F5E]" />
+                                  <span>PK صوتي</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Mic className="w-3.5 h-3.5 text-[#F59E0B]" />
+                                  <span>{CATEGORY_LABELS[room.category] || 'صوتي'}</span>
+                                </>
+                              )}
+                            </span>
+                          </div>
                           <div className="flex items-center gap-1.5">
                             {vipStyle && (
                               <span

@@ -436,6 +436,28 @@ export function VoiceRoomStage({
     : undefined;
   const isForceMutedByHost = Boolean(mySeat?.hostMuted) || (roomMutedAll && !canModerate);
 
+  // Compute Top Supporter in this room from live gift messages
+  const topSupporter = useMemo(() => {
+    const totals = new Map<string, { uid: string; name: string; coins: number }>();
+    for (const m of messages) {
+      if (m.type !== 'gift' || !m.senderId) continue;
+      const amt = Number(m.giftCoins || 0);
+      if (amt <= 0) continue;
+      const prev = totals.get(m.senderId);
+      if (prev) {
+        prev.coins += amt;
+        prev.name = m.senderName || prev.name;
+      } else {
+        totals.set(m.senderId, { uid: m.senderId, name: m.senderName || 'داعم', coins: amt });
+      }
+    }
+    let best: { uid: string; name: string; coins: number } | null = null;
+    for (const entry of totals.values()) {
+      if (!best || entry.coins > best.coins) best = entry;
+    }
+    return best;
+  }, [messages]);
+
   // Enforce real-time kick/ban ejection
   useEffect(() => {
     if (!userProfile || room.isDemo || ejectedRef.current) return;
@@ -2106,6 +2128,27 @@ export function VoiceRoomStage({
                 <span className="px-2.5 py-1 rounded-full bg-black/25 text-white/85 font-mono tabular-nums">
                   {formatDuration(elapsedSec)}
                 </span>
+                {topSupporter && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedProfile({
+                        uid: topSupporter.uid,
+                        displayName: topSupporter.name,
+                        isHost: topSupporter.uid === liveRoom.hostId,
+                        isSeated: normalizedSeats.some((s) => s.occupiedByUid === topSupporter.uid),
+                      })
+                    }
+                    title="أكبر داعم في هذه الغرفة"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-l from-amber-500/25 to-yellow-400/20 border border-amber-300/50 text-[#FDE68A] text-[10px] sm:text-[11px] font-bold cursor-pointer hover:brightness-110 max-w-[175px]"
+                  >
+                    <Crown className="w-3 h-3 text-[#FCD34D] shrink-0" />
+                    <span className="truncate">{topSupporter.name}</span>
+                    <span className="font-mono tabular-nums text-amber-200/90 shrink-0">
+                      {topSupporter.coins.toLocaleString('en-US')}
+                    </span>
+                  </button>
+                )}
               </div>
 
               <div className="flex items-center gap-2.5 text-[11px] text-white/65 tabular-nums flex-wrap justify-end">
