@@ -12,6 +12,7 @@ import {
   Heart,
   Image as ImageIcon,
   ImagePlus,
+  LogOut,
   MapPin,
   Radio,
   Shield,
@@ -61,6 +62,7 @@ interface ProfileViewProps {
   onOpenFriends?: () => void;
   onUploadPhoto?: () => void;
   onStartBroadcast: () => void;
+  onSignOut?: () => void;
 }
 
 type ProfileTab = 'overview' | 'gifts' | 'moments';
@@ -84,6 +86,7 @@ export function ProfileView({
   onOpenFriends,
   onUploadPhoto,
   onStartBroadcast,
+  onSignOut,
 }: ProfileViewProps) {
   const [subTab, setSubTab] = useState<ProfileTab>('overview');
   const [editOpen, setEditOpen] = useState(false);
@@ -233,11 +236,22 @@ export function ProfileView({
             <button
               type="button"
               onClick={() => setEditOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-xl bg-black/55 backdrop-blur-md border border-white/15 text-xs font-semibold text-white hover:border-[#F59E0B]/60 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-black/55 backdrop-blur-md border border-white/15 text-xs font-semibold text-white hover:border-[#F59E0B]/60 transition-colors cursor-pointer"
             >
               <Edit3 className="w-3.5 h-3.5 text-[#FCD34D]" />
               <span>تعديل الملف</span>
             </button>
+            {onSignOut && (
+              <button
+                type="button"
+                onClick={onSignOut}
+                aria-label="تسجيل الخروج"
+                className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl bg-black/55 backdrop-blur-md border border-white/15 text-xs font-semibold text-slate-200 hover:border-rose-400/60 hover:text-rose-200 transition-colors cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">خروج</span>
+              </button>
+            )}
           </div>
         </div>
 

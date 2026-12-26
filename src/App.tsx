@@ -1687,56 +1687,7 @@ function MawjLiveApp() {
         </div>
       )}
 
-      <main className="flex-1 max-w-[1360px] w-full mx-auto px-4 md:px-6 pt-6 pb-24 md:pb-12 space-y-10">
-        {userProfile && (
-          <div className="flex flex-wrap items-center justify-between gap-3 py-3 border-b border-white/[0.06] text-xs text-slate-300">
-            <div className="flex items-center gap-3 flex-wrap">
-              <span className="font-semibold text-white">{userProfile.displayName}</span>
-              <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1 text-[#F59E0B] tabular-nums">
-                <Coins className="w-3.5 h-3.5" />
-                {userProfile.coins.toLocaleString('en-US')} عملة
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1 text-sky-400 tabular-nums">
-                <Diamond className="w-3.5 h-3.5" />
-                {userProfile.diamonds.toLocaleString('en-US')} ماسة
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1 text-slate-300">
-                <Crown className="w-3.5 h-3.5 text-[#F59E0B]" />
-                {VIP_LABELS[userProfile.vipTier]} · Lv.{userWealth.level}
-              </span>
-            </div>
-            <div className="flex items-center gap-4">
-              <button
-                type="button"
-                onClick={() => setActiveTab('wallet')}
-                className="inline-flex items-center gap-1.5 text-[#F59E0B] hover:text-[#FCD34D] transition-colors cursor-pointer"
-              >
-                <Wallet className="w-3.5 h-3.5" />
-                <span>المحفظة و VIP</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('profile')}
-                className="inline-flex items-center gap-1.5 text-slate-300 hover:text-white transition-colors cursor-pointer"
-              >
-                <UserIcon className="w-3.5 h-3.5" />
-                <span>ملفي</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="inline-flex items-center gap-1.5 text-slate-400 hover:text-white transition-colors cursor-pointer"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>خروج</span>
-              </button>
-            </div>
-          </div>
-        )}
-
+      <main className="flex-1 max-w-[1360px] w-full mx-auto px-4 md:px-6 pt-4 md:pt-6 pb-24 md:pb-12 space-y-8">
         {(activeTab === 'voice' || activeTab === 'live') && (
           <section className="space-y-6 md:space-y-8">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/[0.08] pb-5">
@@ -1956,6 +1907,7 @@ function MawjLiveApp() {
               setMomentCreateTick((t) => t + 1);
             }}
             onStartBroadcast={handlePrimaryAction}
+            onSignOut={() => void handleSignOut()}
           />
         )}
 

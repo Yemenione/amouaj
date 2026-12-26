@@ -94,19 +94,29 @@ export function TopNav({
             })}
           </nav>
 
-          {/* Zone 3: Quick Add / Create Menu (or Sign In for guests) */}
+          {/* Zone 3: Compact Quick Create (+) when signed in; Profile shortcut icon for guests (no duplicate login button) */}
           <div className="relative" ref={menuRef}>
-            <button
-              type="button"
-              onClick={handleAddButton}
-              aria-expanded={userProfile ? createMenuOpen : undefined}
-              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-lg bg-[#F43F5E] hover:bg-[#E11D48] text-white text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
-            >
-              {userProfile && (
+            {userProfile ? (
+              <button
+                type="button"
+                onClick={handleAddButton}
+                aria-expanded={createMenuOpen}
+                aria-label="إضافة جديد"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-full bg-gradient-to-l from-[#F43F5E] to-[#E11D48] hover:brightness-110 text-white text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer shadow-md shadow-[#F43F5E]/20"
+              >
                 <Plus className={`w-4 h-4 transition-transform ${createMenuOpen ? 'rotate-45' : ''}`} />
-              )}
-              <span>{userProfile ? 'إضافة' : 'تسجيل الدخول'}</span>
-            </button>
+                <span className="hidden sm:inline">إضافة</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onSelectTab('profile')}
+                aria-label="حسابي"
+                className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-slate-200 transition-colors cursor-pointer"
+              >
+                <User className="w-4 h-4" />
+              </button>
+            )}
 
             {userProfile && createMenuOpen && (
               <div className="absolute left-0 top-[calc(100%+8px)] w-64 rounded-2xl bg-[#11131B]/98 border border-white/15 backdrop-blur-md shadow-2xl p-2 space-y-1 z-50">
