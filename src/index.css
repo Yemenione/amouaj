@@ -193,6 +193,214 @@
   box-shadow: 0 0 28px rgba(245, 158, 11, 0.16), inset 0 1px 0 rgba(252, 211, 77, 0.18);
 }
 
+/* Gift Stage Animations (Airplane, Car, Castle, Crown, Gem, Rose) */
+@keyframes planeFlyAcross {
+  0% {
+    opacity: 0;
+    transform: translate(-115vw, 38vh) rotate(-14deg) scale(0.75);
+  }
+  12% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 1;
+    transform: translate(0vw, -4vh) rotate(-8deg) scale(1.12);
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(115vw, -34vh) rotate(-12deg) scale(0.85);
+  }
+}
+
+@keyframes carRaceAcross {
+  0% {
+    opacity: 0;
+    transform: translateX(115vw) scale(0.95);
+  }
+  14% {
+    opacity: 1;
+    transform: translateX(18vw) scale(1.05);
+  }
+  72% {
+    opacity: 1;
+    transform: translateX(-12vw) scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-120vw) scale(0.95);
+  }
+}
+
+@keyframes castleRise {
+  0% {
+    opacity: 0;
+    transform: translateY(80px) scale(0.7);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0) scale(1.05);
+  }
+  75% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-28px) scale(0.92);
+  }
+}
+
+@keyframes crownDrop {
+  0% {
+    opacity: 0;
+    transform: translateY(-90px) scale(0.6) rotate(-12deg);
+  }
+  24% {
+    opacity: 1;
+    transform: translateY(0) scale(1.18) rotate(4deg);
+  }
+  45% {
+    transform: translateY(-8px) scale(1.05) rotate(-2deg);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.9);
+  }
+}
+
+@keyframes giftIconFloat {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-3px) scale(1.06);
+  }
+}
+
+@keyframes giftIconPulseGlow {
+  0%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 6px currentColor);
+  }
+  50% {
+    transform: scale(1.14);
+    filter: drop-shadow(0 0 14px currentColor);
+  }
+}
+
+@keyframes contrailStretch {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.2);
+  }
+  25% {
+    opacity: 0.9;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1.3);
+  }
+}
+
+@keyframes petalFall {
+  0% {
+    opacity: 0;
+    transform: translateY(-20vh) translateX(0) rotate(0deg) scale(0.7);
+  }
+  20% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(65vh) translateX(40px) rotate(320deg) scale(1.1);
+  }
+}
+
+@keyframes fireworkBurst {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+@keyframes giftBannerPop {
+  0% {
+    opacity: 0;
+    transform: translateY(24px) scale(0.9);
+  }
+  14% {
+    opacity: 1;
+    transform: translateY(0) scale(1.03);
+  }
+  82% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.95);
+  }
+}
+
+.animate-plane-fly {
+  animation: planeFlyAcross 3.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-car-race {
+  animation: carRaceAcross 3.2s cubic-bezier(0.25, 0.9, 0.35, 1) forwards;
+}
+
+.animate-castle-rise {
+  animation: castleRise 3.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-crown-drop {
+  animation: crownDrop 3.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-gift-float {
+  animation: giftIconFloat 2.4s ease-in-out infinite;
+}
+
+.animate-gift-pulse {
+  animation: giftIconPulseGlow 2s ease-in-out infinite;
+}
+
+.animate-contrail {
+  animation: contrailStretch 1.4s ease-out infinite;
+}
+
+.animate-petal-fall {
+  animation: petalFall 3s ease-in-out forwards;
+}
+
+.animate-firework {
+  animation: fireworkBurst 1.8s ease-out infinite;
+}
+
+.animate-gift-banner-pop {
+  animation: giftBannerPop 3.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-float-gift,
   .animate-float-reaction,
@@ -200,7 +408,17 @@
   .animate-speaking-ring,
   .animate-sound-arc,
   .animate-sound-arc-delay-1,
-  .animate-sound-arc-delay-2 {
+  .animate-sound-arc-delay-2,
+  .animate-plane-fly,
+  .animate-car-race,
+  .animate-castle-rise,
+  .animate-crown-drop,
+  .animate-gift-float,
+  .animate-gift-pulse,
+  .animate-contrail,
+  .animate-petal-fall,
+  .animate-firework,
+  .animate-gift-banner-pop {
     animation: none;
   }
 }

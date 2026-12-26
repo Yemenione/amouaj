@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import { CarFront, Check, Coins, Crown, Gift, ShoppingBag, Sparkles } from 'lucide-react';
+import { useCallback, useState } from 'react';
+import { Award, CarFront, Check, Coins, Crown, Gift, MessageSquareHeart, Play, ShoppingBag, Sparkles } from 'lucide-react';
 import { GIFT_CATALOG } from '../data/catalog';
 import { AVATAR_FRAMES, VIP_STYLES } from '../lib/royalThemes';
-import { AvatarFrameId, UserProfile, VipTier } from '../types';
+import { AvatarFrameId, UserProfile, VipTier, VirtualGift } from '../types';
 import { FramedAvatar } from './FramedAvatar';
+import { ActiveGiftAnimation, GiftAnimationOverlay } from './GiftAnimationOverlay';
 import { GiftIcon } from './GiftIcon';
 
 export interface StoreFrameItem {
@@ -21,6 +22,15 @@ export interface StoreVehicleItem {
   tagline: string;
 }
 
+export interface StoreExtraItem {
+  id: string;
+  name: string;
+  priceCoins: number;
+  tagline: string;
+  kind: 'bubble' | 'badge';
+  gradientClass: string;
+}
+
 export const STORE_FRAMES: StoreFrameItem[] = [
   { id: 'silver', name: 'البلاتين اللامع', priceCoins: 200, tagline: 'بريق معدني أنيق' },
   { id: 'sapphire', name: 'الياقوت الملكي', priceCoins: 350, tagline: 'هالة زرقاء فاخرة' },
@@ -36,12 +46,55 @@ export const STORE_VEHICLES: StoreVehicleItem[] = [
   { id: 'veh_yacht', name: 'يخت الخليج الإمبراطوري', priceCoins: 5000, styleTier: 'emperor', tagline: 'أفخم دخولية بالمنصة' },
 ];
 
+export const STORE_EXTRAS: StoreExtraItem[] = [
+  {
+    id: 'bubble_gold',
+    name: 'فقاعة دردشة ذهبية',
+    priceCoins: 350,
+    tagline: 'رسائلك تلمع بالذهب داخل الغرف',
+    kind: 'bubble',
+    gradientClass: 'from-amber-500/30 via-yellow-500/20 to-amber-700/30 border-amber-300/60 text-amber-100',
+  },
+  {
+    id: 'bubble_neon',
+    name: 'فقاعة نيون بنفسجية',
+    priceCoins: 450,
+    tagline: 'توهج بنفسجي عصري يلفت الأنظار',
+    kind: 'bubble',
+    gradientClass: 'from-purple-600/35 via-fuchsia-500/25 to-indigo-600/30 border-fuchsia-300/60 text-purple-100',
+  },
+  {
+    id: 'bubble_crimson',
+    name: 'فقاعة قرمزية ملكية',
+    priceCoins: 600,
+    tagline: 'لون الملوك والسهرات الحصرية',
+    kind: 'bubble',
+    gradientClass: 'from-rose-600/35 via-rose-500/25 to-amber-500/25 border-rose-300/60 text-rose-100',
+  },
+  {
+    id: 'badge_legend',
+    name: 'شارة لقب: الأسطورة',
+    priceCoins: 900,
+    tagline: 'لقب فاخر يثبّت في شنطتك وملفك',
+    kind: 'badge',
+    gradientClass: 'from-sky-500/25 via-cyan-400/20 to-indigo-500/25 border-sky-300/55 text-sky-100',
+  },
+  {
+    id: 'badge_top',
+    name: 'شارة لقب: داعم القمة',
+    priceCoins: 1200,
+    tagline: 'أعلى شارة تقدير لكبار الداعمين',
+    kind: 'badge',
+    gradientClass: 'from-amber-500/30 via-rose-500/25 to-yellow-400/25 border-yellow-300/65 text-yellow-100',
+  },
+];
+
 interface StoreSectionProps {
   userProfile: UserProfile | null;
   ownedKeys: Set<string>;
   onRequireAuth: () => void;
   onBuyItem: (payload: {
-    itemType: 'frame' | 'vehicle';
+    itemType: 'frame' | 'vehicle' | 'badge';
     itemId: string;
     priceCoins: number;
     label: string;
@@ -59,10 +112,13 @@ export function StoreSection({
   onPreviewVehicle,
 }: StoreSectionProps) {
   const [busyKey, setBusyKey] = useState<string | null>(null);
-  const [tab, setTab] = useState<'frames' | 'vehicles' | 'gifts'>('frames');
+  const [tab, setTab] = useState<'frames' | 'vehicles' | 'gifts' | 'extras'>('frames');
+  const [previewAnim, setPreviewAnim] = useState<ActiveGiftAnimation | null>(null);
+
+  const clearPreview = useCallback(() => setPreviewAnim(null), []);
 
   const handleBuy = async (
-    itemType: 'frame' | 'vehicle',
+    itemType: 'frame' | 'vehicle' | 'badge',
     itemId: string,
     priceCoins: number,
     label: string,
@@ -80,32 +136,45 @@ export function StoreSection({
     }
   };
 
+  const handlePreviewGift = (gift: VirtualGift) => {
+    setPreviewAnim({
+      id: `preview-${gift.id}-${Date.now()}`,
+      gift,
+      senderName: userProfile?.displayName || 'أنت',
+      recipientLabel: 'نجم الغرفة',
+      quantity: 1,
+    });
+  };
+
   return (
     <div className="space-y-5">
+      <GiftAnimationOverlay animation={previewAnim} onDone={clearPreview} fixed />
+
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div className="space-y-1">
           <h2 className="text-xl font-bold font-display text-white inline-flex items-center gap-2">
             <ShoppingBag className="w-5 h-5 text-[#F59E0B]" />
-            <span>سوق موج لايف (الإطارات · الدخوليات · الهدايا)</span>
+            <span>سوق موج لايف (الإطارات · الدخوليات · الهدايا · المميزات)</span>
           </h2>
           <p className="text-xs text-slate-400">
-            اشترِ إطارات ومركبات دخول حصرية بعملاتك وتظهر مباشرة في ملفك والغرف الصوتية.
+            اشترِ إطارات ومركبات دخول وفقاعات دردشة وشارات حصرية، وجرّب حركة الهدايا (الطائرة، السيارة، القلعة) مباشرة.
           </p>
         </div>
 
-        <div className="grid grid-cols-3 sm:inline-flex gap-1 p-1 rounded-xl bg-[#11131B] border border-white/[0.08]">
+        <div className="grid grid-cols-2 sm:inline-flex gap-1 p-1 rounded-xl bg-[#11131B] border border-white/[0.08]">
           {(
             [
               { id: 'frames', label: 'الإطارات' },
               { id: 'vehicles', label: 'الدخوليات' },
-              { id: 'gifts', label: 'الهدايا' },
+              { id: 'gifts', label: 'الهدايا المتحركة' },
+              { id: 'extras', label: 'الفقاعات والألقاب' },
             ] as const
           ).map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer transition-colors whitespace-nowrap ${
+              className={`px-3 py-2 rounded-lg text-xs font-bold cursor-pointer transition-colors whitespace-nowrap ${
                 tab === t.id ? 'bg-[#F59E0B] text-slate-950' : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -229,23 +298,90 @@ export function StoreSection({
       )}
 
       {tab === 'gifts' && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {GIFT_CATALOG.map((g) => (
             <div
               key={g.id}
-              className="p-4 rounded-2xl bg-[#11131B] border border-white/[0.08] flex flex-col items-center text-center gap-2"
+              className="p-4 rounded-2xl bg-[#11131B] border border-white/[0.08] hover:border-white/20 flex flex-col items-center text-center gap-2.5 transition-all"
             >
-              <div className="w-12 h-12 rounded-2xl bg-black/40 border border-white/10 flex items-center justify-center">
-                <GiftIcon iconKey={g.iconKey} className="w-7 h-7" color={g.accent} />
+              <div
+                className="w-14 h-14 rounded-2xl bg-black/45 border flex items-center justify-center shadow-inner"
+                style={{ borderColor: `${g.accent}55` }}
+              >
+                <GiftIcon iconKey={g.iconKey} className="w-8 h-8" color={g.accent} animated />
               </div>
-              <p className="text-xs font-bold text-white">{g.name}</p>
-              <p className="text-[10px] text-slate-400">{g.tagline}</p>
+              <div className="space-y-0.5">
+                <p className="text-xs font-bold text-white">{g.name}</p>
+                <p className="text-[10px] text-slate-400">{g.tagline}</p>
+              </div>
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F59E0B]/15 text-[#FCD34D] text-[11px] font-bold tabular-nums">
                 <Gift className="w-3 h-3" />
                 {g.coins.toLocaleString('en-US')}
               </span>
+              <button
+                type="button"
+                onClick={() => handlePreviewGift(g)}
+                className="w-full py-1.5 rounded-lg bg-white/[0.07] hover:bg-white/[0.15] border border-white/10 text-[11px] font-bold text-white inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
+              >
+                <Play className="w-3 h-3 fill-current" style={{ color: g.accent }} />
+                <span>معاينة الحركة</span>
+              </button>
             </div>
           ))}
+        </div>
+      )}
+
+      {tab === 'extras' && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {STORE_EXTRAS.map((item) => {
+            const key = `badge:${item.id}`;
+            const owned = ownedKeys.has(key);
+            return (
+              <div
+                key={item.id}
+                className={`p-5 rounded-3xl border bg-gradient-to-br flex flex-col justify-between gap-4 ${item.gradientClass}`}
+              >
+                <div className="space-y-2.5">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/30 border border-white/15 text-[11px] font-bold">
+                    {item.kind === 'bubble' ? (
+                      <>
+                        <MessageSquareHeart className="w-3.5 h-3.5" />
+                        <span>فقاعة دردشة</span>
+                      </>
+                    ) : (
+                      <>
+                        <Award className="w-3.5 h-3.5" />
+                        <span>شارة لقب</span>
+                      </>
+                    )}
+                  </div>
+                  <h3 className="text-base font-extrabold font-display text-white">{item.name}</h3>
+                  <p className="text-xs text-white/80">{item.tagline}</p>
+                </div>
+
+                {owned ? (
+                  <div className="w-full py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-bold flex items-center justify-center gap-1">
+                    <Check className="w-3.5 h-3.5" />
+                    <span>مملوك في شنطتك ✓</span>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busyKey === key}
+                    onClick={() => void handleBuy('badge', item.id, item.priceCoins, item.name)}
+                    className="w-full py-2.5 rounded-xl bg-black/40 hover:bg-black/60 border border-white/25 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer tabular-nums"
+                  >
+                    <Coins className="w-3.5 h-3.5 text-[#FCD34D]" />
+                    <span>
+                      {busyKey === key
+                        ? 'جاري الشراء...'
+                        : `شراء الآن · ${item.priceCoins.toLocaleString('en-US')} عملة`}
+                    </span>
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

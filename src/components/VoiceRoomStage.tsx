@@ -94,6 +94,7 @@ import {
   VoiceSeat,
 } from '../types';
 import { FramedAvatar } from './FramedAvatar';
+import { ActiveGiftAnimation, GiftAnimationOverlay } from './GiftAnimationOverlay';
 import { GiftIcon } from './GiftIcon';
 import { MediaImage } from './MediaImage';
 import { ProfileModalTarget, PublicProfileModal } from './PublicProfileModal';
@@ -268,6 +269,7 @@ export function VoiceRoomStage({
   const [selectedRecipientKey, setSelectedRecipientKey] = useState('');
   const [giftQuantity, setGiftQuantity] = useState<1 | 5 | 10>(1);
   const [floatingGifts, setFloatingGifts] = useState<FloatingVoiceGift[]>([]);
+  const [activeGiftAnim, setActiveGiftAnim] = useState<ActiveGiftAnimation | null>(null);
   const [membersOpen, setMembersOpen] = useState(false);
   const [membersTab, setMembersTab] = useState<'active' | 'banned'>('active');
   const [themeOpen, setThemeOpen] = useState(false);
@@ -616,6 +618,18 @@ export function VoiceRoomStage({
               window.setTimeout(() => {
                 setVipEntranceBanner((cur) => (cur?.id === change.doc.id ? null : cur));
               }, 4500);
+            }
+            if (m.type === 'gift' && m.senderId !== userProfile?.uid && m.giftName) {
+              const matched = giftCatalog.find((g) => g.name === m.giftName);
+              if (matched) {
+                setActiveGiftAnim({
+                  id: `rx-${change.doc.id}`,
+                  gift: matched,
+                  senderName: m.senderName,
+                  recipientLabel: 'الجميع',
+                  quantity: Math.max(1, Math.round((m.giftCoins || matched.coins) / Math.max(1, matched.coins))),
+                });
+              }
             }
           }
         });
@@ -1488,6 +1502,13 @@ export function VoiceRoomStage({
             quantity: qty,
           },
         ]);
+        setActiveGiftAnim({
+          id: `tx-${animId}`,
+          gift: selectedGift,
+          senderName: userProfile.displayName,
+          recipientLabel,
+          quantity: qty,
+        });
         window.setTimeout(() => {
           setFloatingGifts((prev) => prev.filter((item) => item.id !== animId));
         }, 3200);
@@ -2015,6 +2036,12 @@ export function VoiceRoomStage({
               </span>
             ))}
           </div>
+
+          {/* Full-Stage Animated Gift Showcase (Airplane, Car, Castle, Crown, Gem, Rose) */}
+          <GiftAnimationOverlay
+            animation={activeGiftAnim}
+            onDone={() => setActiveGiftAnim(null)}
+          />
 
           {/* Floating Gift Banners */}
           {floatingGifts.length > 0 && (
@@ -3253,7 +3280,7 @@ export function VoiceRoomStage({
                         : 'bg-black/30 border-white/[0.08] hover:border-white/25'
                     }`}
                   >
-                    <GiftIcon iconKey={gift.iconKey} className="w-7 h-7" color={gift.accent} />
+                    <GiftIcon iconKey={gift.iconKey} className="w-7 h-7" color={gift.accent} animated />
                     <span className="text-xs font-medium text-white whitespace-nowrap">
                       {gift.name}
                     </span>

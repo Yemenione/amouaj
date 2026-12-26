@@ -1743,7 +1743,7 @@ function MawjLiveApp() {
   };
 
   const handleBuyStoreItem = async (payload: {
-    itemType: 'frame' | 'vehicle';
+    itemType: 'frame' | 'vehicle' | 'badge';
     itemId: string;
     priceCoins: number;
     label: string;

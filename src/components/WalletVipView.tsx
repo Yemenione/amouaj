@@ -39,7 +39,7 @@ interface WalletVipViewProps {
   onClaimDailyReward?: () => Promise<void>;
   ownedInventoryKeys?: Set<string>;
   onBuyStoreItem?: (payload: {
-    itemType: 'frame' | 'vehicle';
+    itemType: 'frame' | 'vehicle' | 'badge';
     itemId: string;
     priceCoins: number;
     label: string;
