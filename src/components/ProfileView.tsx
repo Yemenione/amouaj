@@ -255,9 +255,9 @@ export function ProfileView({
           </div>
         </div>
 
-        <div className="px-5 md:px-8 pb-7 -mt-14 relative space-y-6">
+        <div className="px-4 md:px-8 pb-6 md:pb-7 -mt-14 relative space-y-5">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
-            <div className="flex flex-col sm:flex-row sm:items-end gap-4">
+            <div className="flex flex-col items-center text-center sm:flex-row sm:items-end sm:text-right gap-3.5 sm:gap-4">
               <FramedAvatar
                 src={userProfile.photoURL}
                 name={userProfile.displayName}
@@ -266,42 +266,42 @@ export function ProfileView({
                 showCrown={userProfile.vipTier === 'king' || userProfile.vipTier === 'emperor'}
               />
               <div className="space-y-1.5 pb-1">
-                <h1 className="text-2xl md:text-3xl font-bold font-display text-white inline-flex items-center gap-2">
+                <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold font-display text-white inline-flex items-center justify-center sm:justify-start gap-2">
                   <span>{userProfile.displayName}</span>
                   {userProfile.isVerified && (
-                    <BadgeCheck className="w-6 h-6 text-sky-400 shrink-0" aria-label="حساب موثق" />
+                    <BadgeCheck className="w-5 h-5 sm:w-6 sm:h-6 text-sky-400 shrink-0" aria-label="حساب موثق" />
                   )}
                 </h1>
-                <div className="flex items-center gap-2 flex-wrap text-xs text-slate-300">
-                  <span className="text-[#FCD34D] font-semibold inline-flex items-center gap-1">
-                    <Crown className="w-3.5 h-3.5" />
+                <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap text-xs text-slate-300">
+                  <span className="px-2 py-0.5 rounded-full bg-[#F59E0B]/15 border border-[#F59E0B]/30 text-[#FCD34D] font-bold inline-flex items-center gap-1">
+                    <Crown className="w-3 h-3" />
                     {VIP_LABELS[userProfile.vipTier]}
                   </span>
-                  <span aria-hidden="true">·</span>
                   <span dir="ltr" className="font-mono text-sky-300">
                     {formatHandle(userProfile.username, userProfile.displayName, userProfile.uid)}
                   </span>
                   {userProfile.country && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="w-3 h-3 text-slate-400" />
-                        {userProfile.country}
-                      </span>
-                    </>
+                    <span className="inline-flex items-center gap-1 text-slate-400">
+                      <MapPin className="w-3 h-3" />
+                      {userProfile.country}
+                    </span>
                   )}
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.06] text-[11px] text-slate-300">
+                    <Shield className="w-3 h-3 text-emerald-400" />
+                    {userProfile.dmPrivacy === 'everyone' ? 'رسائل: الجميع' : 'رسائل: الأصدقاء فقط'}
+                  </span>
                 </div>
-                <p className="text-sm text-slate-300 max-w-xl leading-relaxed pt-1">
+                <p className="text-xs sm:text-sm text-slate-300/90 max-w-xl leading-relaxed pt-1">
                   {userProfile.bio || 'أضف نبذة شخصية عنك من زر تعديل الملف ليراها الزوار في الغرف والمكالمات.'}
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={onStartBroadcast}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl bg-[#F43F5E] hover:bg-[#E11D48] text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-2xl bg-gradient-to-l from-[#F59E0B] via-[#F43F5E] to-[#E11D48] hover:brightness-110 text-white text-xs font-bold cursor-pointer whitespace-nowrap shadow-md shadow-[#F43F5E]/20"
               >
                 <Radio className="w-4 h-4" />
                 <span>ابدأ غرفة</span>
@@ -309,25 +309,25 @@ export function ProfileView({
               <button
                 type="button"
                 onClick={onOpenWallet}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl bg-[#F59E0B]/15 border border-[#F59E0B]/35 text-[#FCD34D] hover:bg-[#F59E0B]/25 text-xs font-semibold cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-2xl bg-[#F59E0B]/15 border border-[#F59E0B]/35 text-[#FCD34D] hover:bg-[#F59E0B]/25 text-xs font-bold cursor-pointer whitespace-nowrap"
               >
                 <Wallet className="w-4 h-4" />
-                <span>المحفظة و VIP</span>
+                <span>المحفظة وVIP</span>
               </button>
               {onOpenFriends && (
                 <button
                   type="button"
                   onClick={onOpenFriends}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl bg-white/[0.05] border border-white/10 text-slate-200 hover:bg-white/10 text-xs font-medium cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-2xl bg-white/[0.05] border border-white/10 text-slate-200 hover:bg-white/10 text-xs font-semibold cursor-pointer whitespace-nowrap"
                 >
                   <Users className="w-4 h-4 text-emerald-400" />
-                  <span>الأصدقاء والدردشة</span>
+                  <span>الأصدقاء</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={onOpenRankings}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl bg-white/[0.05] border border-white/10 text-slate-200 hover:bg-white/10 text-xs font-medium cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-2xl bg-white/[0.05] border border-white/10 text-slate-200 hover:bg-white/10 text-xs font-semibold cursor-pointer whitespace-nowrap"
               >
                 <Trophy className="w-4 h-4 text-[#F59E0B]" />
                 <span>المتصدرون</span>
@@ -335,76 +335,94 @@ export function ProfileView({
             </div>
           </div>
 
-          {/* Unboxed Social & Balance Counters */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 pt-5 border-t border-white/[0.08]">
-            <div>
-              <p className="text-xs text-slate-400">متابعون</p>
-              <p className="text-xl font-bold font-display text-white tabular-nums">
+          {/* Clean Social Row */}
+          <div className="grid grid-cols-3 gap-2 pt-4 border-t border-white/[0.08] text-center">
+            <div className="py-2 rounded-2xl bg-white/[0.025]">
+              <p className="text-lg sm:text-xl font-extrabold font-display text-white tabular-nums">
                 {(userProfile.followersCount || 0).toLocaleString('en-US')}
               </p>
+              <p className="text-[11px] text-slate-400">متابعون</p>
             </div>
-            <div>
-              <p className="text-xs text-slate-400">يتابع</p>
-              <p className="text-xl font-bold font-display text-white tabular-nums">
+            <div className="py-2 rounded-2xl bg-white/[0.025]">
+              <p className="text-lg sm:text-xl font-extrabold font-display text-white tabular-nums">
                 {(userProfile.followingCount || 0).toLocaleString('en-US')}
               </p>
+              <p className="text-[11px] text-slate-400">يتابع</p>
             </div>
-            <div>
-              <p className="text-xs text-slate-400">الهدايا المستلمة</p>
-              <p className="text-xl font-bold font-display text-[#FDA4AF] tabular-nums">
+            <div className="py-2 rounded-2xl bg-white/[0.025]">
+              <p className="text-lg sm:text-xl font-extrabold font-display text-[#FDA4AF] tabular-nums">
                 {totalGiftsCount.toLocaleString('en-US')}
               </p>
+              <p className="text-[11px] text-slate-400">الهدايا</p>
             </div>
-            <div>
-              <p className="text-xs text-slate-400 inline-flex items-center gap-1">
-                <Coins className="w-3.5 h-3.5 text-[#F59E0B]" />
+          </div>
+
+          {/* Luxury Balance Spotlight Cards */}
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={onOpenWallet}
+              className="text-right p-4 rounded-2xl bg-gradient-to-l from-[#F59E0B]/18 via-[#15131A] to-[#11131B] border border-[#F59E0B]/30 hover:border-[#F59E0B]/60 transition-colors cursor-pointer space-y-1"
+            >
+              <p className="text-[11px] text-[#FCD34D] inline-flex items-center gap-1.5 font-semibold">
+                <Coins className="w-3.5 h-3.5" />
                 رصيد العملات
               </p>
-              <p className="text-xl font-bold font-display text-[#FCD34D] tabular-nums">
+              <p className="text-xl sm:text-2xl font-extrabold font-display text-white tabular-nums">
                 {userProfile.coins.toLocaleString('en-US')}
               </p>
-            </div>
-            <div>
-              <p className="text-xs text-slate-400 inline-flex items-center gap-1">
-                <Diamond className="w-3.5 h-3.5 text-sky-400" />
-                الماس
+            </button>
+            <button
+              type="button"
+              onClick={onOpenWallet}
+              className="text-right p-4 rounded-2xl bg-gradient-to-l from-sky-500/18 via-[#111520] to-[#11131B] border border-sky-400/30 hover:border-sky-400/60 transition-colors cursor-pointer space-y-1"
+            >
+              <p className="text-[11px] text-sky-300 inline-flex items-center gap-1.5 font-semibold">
+                <Diamond className="w-3.5 h-3.5" />
+                الماس (أرباحك)
               </p>
-              <p className="text-xl font-bold font-display text-sky-300 tabular-nums">
+              <p className="text-xl sm:text-2xl font-extrabold font-display text-white tabular-nums">
                 {userProfile.diamonds.toLocaleString('en-US')}
               </p>
-            </div>
+            </button>
           </div>
         </div>
       </div>
 
-      {/* Sub-navigation Tabs */}
-      <div className="flex items-center gap-1 p-1 bg-[#11131B] rounded-xl border border-white/[0.07] w-fit">
+      {/* Sub-navigation Tabs (full-width clean grid on mobile) */}
+      <div className="grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 bg-[#11131B] rounded-2xl border border-white/[0.08] w-full sm:w-fit">
         <button
           type="button"
           onClick={() => setSubTab('overview')}
-          className={`px-4 py-2 min-h-[38px] rounded-lg text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap ${
-            subTab === 'overview' ? 'bg-[#F59E0B] text-slate-950' : 'text-slate-400 hover:text-white'
+          className={`px-3 sm:px-5 py-2.5 min-h-[40px] rounded-xl text-xs font-bold cursor-pointer transition-all whitespace-nowrap ${
+            subTab === 'overview'
+              ? 'bg-gradient-to-l from-[#F59E0B] to-[#D97706] text-slate-950 shadow-sm'
+              : 'text-slate-400 hover:text-white'
           }`}
         >
-          المستويات والإنجازات
+          المستويات
         </button>
         <button
           type="button"
           onClick={() => setSubTab('gifts')}
-          className={`px-4 py-2 min-h-[38px] rounded-lg text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap ${
-            subTab === 'gifts' ? 'bg-[#F59E0B] text-slate-950' : 'text-slate-400 hover:text-white'
+          className={`px-3 sm:px-5 py-2.5 min-h-[40px] rounded-xl text-xs font-bold cursor-pointer transition-all whitespace-nowrap ${
+            subTab === 'gifts'
+              ? 'bg-gradient-to-l from-[#F59E0B] to-[#D97706] text-slate-950 shadow-sm'
+              : 'text-slate-400 hover:text-white'
           }`}
         >
-          معرض الهدايا
+          الهدايا ({totalGiftsCount})
         </button>
         <button
           type="button"
           onClick={() => setSubTab('moments')}
-          className={`px-4 py-2 min-h-[38px] rounded-lg text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap ${
-            subTab === 'moments' ? 'bg-[#F59E0B] text-slate-950' : 'text-slate-400 hover:text-white'
+          className={`px-3 sm:px-5 py-2.5 min-h-[40px] rounded-xl text-xs font-bold cursor-pointer transition-all whitespace-nowrap ${
+            subTab === 'moments'
+              ? 'bg-gradient-to-l from-[#F59E0B] to-[#D97706] text-slate-950 shadow-sm'
+              : 'text-slate-400 hover:text-white'
           }`}
         >
-          الصور المنشورة ({myMoments.length})
+          الصور ({myMoments.length})
         </button>
       </div>
 
