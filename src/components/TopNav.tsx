@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image as ImageIcon, Mic, Phone, Plus, User, Users, Wallet } from 'lucide-react';
+import { Bell, Image as ImageIcon, Mic, Phone, Plus, User, Users, Wallet } from 'lucide-react';
 import { NavTab, UserProfile } from '../types';
+
+export interface TopNotificationItem {
+  id: string;
+  text: string;
+  tab: NavTab;
+}
 
 interface TopNavProps {
   activeTab: NavTab;
@@ -11,6 +17,7 @@ interface TopNavProps {
   onQuickCreateMoment?: () => void;
   onQuickOpenCalls?: () => void;
   pendingFriendCount?: number;
+  notifications?: TopNotificationItem[];
 }
 
 const NAV_ITEMS: { id: NavTab; label: string; shortLabel: string; icon: typeof Mic }[] = [
@@ -30,20 +37,23 @@ export function TopNav({
   onQuickCreateMoment,
   onQuickOpenCalls,
   pendingFriendCount = 0,
+  notifications = [],
 }: TopNavProps) {
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!createMenuOpen) return undefined;
+    if (!createMenuOpen && !notifOpen) return undefined;
     const onOutside = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setCreateMenuOpen(false);
+        setNotifOpen(false);
       }
     };
     document.addEventListener('mousedown', onOutside);
     return () => document.removeEventListener('mousedown', onOutside);
-  }, [createMenuOpen]);
+  }, [createMenuOpen, notifOpen]);
 
   const handleAddButton = () => {
     if (!userProfile) {
@@ -94,19 +104,40 @@ export function TopNav({
             })}
           </nav>
 
-          {/* Zone 3: Compact Quick Create (+) when signed in; Profile shortcut icon for guests (no duplicate login button) */}
-          <div className="relative" ref={menuRef}>
+          {/* Zone 3: Notifications bell + compact Quick Create (+) when signed in; Profile icon for guests */}
+          <div className="relative flex items-center gap-2" ref={menuRef}>
             {userProfile ? (
-              <button
-                type="button"
-                onClick={handleAddButton}
-                aria-expanded={createMenuOpen}
-                aria-label="إضافة جديد"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-full bg-gradient-to-l from-[#F43F5E] to-[#E11D48] hover:brightness-110 text-white text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer shadow-md shadow-[#F43F5E]/20"
-              >
-                <Plus className={`w-4 h-4 transition-transform ${createMenuOpen ? 'rotate-45' : ''}`} />
-                <span className="hidden sm:inline">إضافة</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNotifOpen((v) => !v);
+                    setCreateMenuOpen(false);
+                  }}
+                  aria-label="الإشعارات"
+                  className="relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-slate-200 transition-colors cursor-pointer"
+                >
+                  <Bell className="w-4 h-4" />
+                  {notifications.length > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#F43F5E] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                      {notifications.length > 9 ? '9+' : notifications.length}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleAddButton();
+                    setNotifOpen(false);
+                  }}
+                  aria-expanded={createMenuOpen}
+                  aria-label="إضافة جديد"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-full bg-gradient-to-l from-[#F43F5E] to-[#E11D48] hover:brightness-110 text-white text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer shadow-md shadow-[#F43F5E]/20"
+                >
+                  <Plus className={`w-4 h-4 transition-transform ${createMenuOpen ? 'rotate-45' : ''}`} />
+                  <span className="hidden sm:inline">إضافة</span>
+                </button>
+              </>
             ) : (
               <button
                 type="button"
@@ -116,6 +147,33 @@ export function TopNav({
               >
                 <User className="w-4 h-4" />
               </button>
+            )}
+
+            {userProfile && notifOpen && (
+              <div className="absolute left-0 top-[calc(100%+8px)] w-72 rounded-2xl bg-[#11131B]/98 border border-white/15 backdrop-blur-md shadow-2xl p-2 space-y-1 z-50">
+                <p className="px-3 py-1.5 text-xs font-bold text-[#FCD34D] border-b border-white/[0.06]">
+                  الإشعارات
+                </p>
+                {notifications.length === 0 ? (
+                  <p className="px-3 py-5 text-center text-xs text-slate-400">
+                    لا توجد إشعارات جديدة حالياً.
+                  </p>
+                ) : (
+                  notifications.slice(0, 6).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setNotifOpen(false);
+                        onSelectTab(item.tab);
+                      }}
+                      className="w-full text-right px-3 py-2.5 rounded-xl hover:bg-white/[0.08] text-xs text-slate-200 leading-relaxed cursor-pointer transition-colors"
+                    >
+                      {item.text}
+                    </button>
+                  ))
+                )}
+              </div>
             )}
 
             {userProfile && createMenuOpen && (

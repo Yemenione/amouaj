@@ -318,13 +318,17 @@ function MawjLiveApp() {
           priceUsd?: number;
         };
         if (res.ok && data.paid && data.totalCoins && data.totalCoins > 0) {
-          await supabase.rpc('credit_topup_tx', {
+          const { data: creditData } = await supabase.rpc('credit_stripe_topup_tx', {
+            p_session_id: sessionId,
             p_coins_added: data.totalCoins,
             p_amount_usd: data.priceUsd || 0,
-            p_description: `شحن Stripe (${data.totalCoins.toLocaleString('en-US')} عملة)`,
           });
           setActiveTab('wallet');
-          showToast(`تم تأكيد الدفع وإضافة ${data.totalCoins.toLocaleString('en-US')} عملة إلى محفظتك!`);
+          if ((creditData as { alreadyCredited?: boolean } | null)?.alreadyCredited) {
+            showToast('تمت إضافة رصيد هذه العملية مسبقاً إلى محفظتك.');
+          } else {
+            showToast(`تم تأكيد الدفع وإضافة ${data.totalCoins.toLocaleString('en-US')} عملة إلى محفظتك!`);
+          }
         } else {
           showToast('تعذر التحقق من عملية الدفع في Stripe.', 'error');
         }
@@ -1653,6 +1657,74 @@ function MawjLiveApp() {
     }
   };
 
+  const handleTransferCoins = async (recipientUid: string, amount: number, note: string) => {
+    if (!userProfile) return;
+    if (userProfile.coins < amount) {
+      showToast('رصيد العملات غير كافٍ للتحويل.', 'error');
+      return;
+    }
+    try {
+      const { data: rpcData, error: rpcError } = await supabase.rpc('transfer_coins_tx', {
+        p_recipient_uid: recipientUid,
+        p_amount: amount,
+        p_note: note,
+      });
+      if (rpcError) throw rpcError;
+      const result = (rpcData || {}) as { coins?: number; recipientName?: string; txId?: string };
+      const nextCoins = typeof result.coins === 'number' ? result.coins : userProfile.coins - amount;
+      const recipientName = result.recipientName || 'العضو';
+      const newTx: WalletTransaction = {
+        id: result.txId || safeId('trf'),
+        ownerId: userProfile.uid,
+        ownerName: userProfile.displayName,
+        type: 'gift',
+        amountCoins: -amount,
+        amountUsd: Number((amount * 0.01).toFixed(2)),
+        description: `تحويل مباشر إلى ${recipientName}${note ? ` — ${note}` : ''}`.slice(0, 200),
+        targetName: recipientName,
+        status: 'completed',
+      };
+      setUserProfile((prev) => (prev ? { ...prev, coins: nextCoins } : prev));
+      setTransactions((prev) => [newTx, ...prev]);
+      showToast(`تم تحويل ${amount.toLocaleString('en-US')} عملة مباشرة إلى ${recipientName}!`);
+    } catch {
+      showToast('تعذر إتمام التحويل. تحقق من الرصيد والعضو المختار.', 'error');
+    }
+  };
+
+  const handleClaimDailyReward = async () => {
+    if (!userProfile) return;
+    try {
+      const { data: rpcData, error: rpcError } = await supabase.rpc('claim_daily_reward_tx');
+      if (rpcError) {
+        const msg = String(rpcError.message || '');
+        if (msg.includes('ALREADY_CLAIMED_TODAY')) {
+          showToast('لقد استلمت مكافأتك اليوم بالفعل — عد بعد 20 ساعة!', 'error');
+          return;
+        }
+        throw rpcError;
+      }
+      const result = (rpcData || {}) as { coins?: number; reward?: number; txId?: string };
+      const reward = typeof result.reward === 'number' ? result.reward : 150;
+      const nextCoins = typeof result.coins === 'number' ? result.coins : userProfile.coins + reward;
+      const newTx: WalletTransaction = {
+        id: result.txId || safeId('daily'),
+        ownerId: userProfile.uid,
+        ownerName: userProfile.displayName,
+        type: 'topup',
+        amountCoins: reward,
+        amountUsd: 0,
+        description: `مكافأة الدخول اليومي (+${reward} عملة)`,
+        status: 'completed',
+      };
+      setUserProfile((prev) => (prev ? { ...prev, coins: nextCoins } : prev));
+      setTransactions((prev) => [newTx, ...prev]);
+      showToast(`مبروك! حصلت على +${reward} عملة مكافأة يومية.`);
+    } catch {
+      showToast('تعذر استلام المكافأة اليومية الآن.', 'error');
+    }
+  };
+
   const handleSubmitReport = async (
     targetType: 'room' | 'moment' | 'user',
     targetId: string,
@@ -1715,6 +1787,23 @@ function MawjLiveApp() {
           setFriendsSubTab('calls');
           setActiveTab('friends');
         }}
+        notifications={[
+          ...friendRequests
+            .filter((r) => userProfile && r.toUid === userProfile.uid && r.status === 'pending')
+            .map((r) => ({
+              id: `fr-${r.id}`,
+              text: `طلب صداقة جديد من ${r.fromName}`,
+              tab: 'friends' as NavTab,
+            })),
+          ...transactions
+            .filter((t) => t.amountCoins > 0)
+            .slice(0, 3)
+            .map((t) => ({
+              id: `tx-${t.id}`,
+              text: t.description,
+              tab: 'wallet' as NavTab,
+            })),
+        ]}
       />
 
       {announcement?.active && announcement.message && (
@@ -1993,12 +2082,15 @@ function MawjLiveApp() {
         {activeTab === 'wallet' && (
           <WalletVipView
             userProfile={userProfile}
+            allProfiles={allProfiles}
             transactions={transactions}
             onRequireAuth={() => void handleSignIn()}
             onTopUp={handleTopUp}
             onPurchaseVip={handlePurchaseVip}
             onRequestPayout={handleRequestPayout}
             onConvertDiamonds={handleConvertDiamonds}
+            onTransferCoins={handleTransferCoins}
+            onClaimDailyReward={handleClaimDailyReward}
           />
         )}
       </main>

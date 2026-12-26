@@ -7,13 +7,23 @@ import {
   Coins,
   Crown,
   Diamond,
+  Gift,
+  Send,
 } from 'lucide-react';
 import { COIN_PACKAGES, VIP_LABELS, VIP_TIERS } from '../data/catalog';
 import { VIP_STYLES } from '../lib/royalThemes';
-import { CoinPackage, UserProfile, VipTier, VipTierConfig, WalletTransaction } from '../types';
+import {
+  CoinPackage,
+  PublicProfile,
+  UserProfile,
+  VipTier,
+  VipTierConfig,
+  WalletTransaction,
+} from '../types';
 
 interface WalletVipViewProps {
   userProfile: UserProfile | null;
+  allProfiles?: PublicProfile[];
   transactions: WalletTransaction[];
   onRequireAuth: () => void;
   onTopUp: (pack: CoinPackage) => Promise<void>;
@@ -23,16 +33,20 @@ interface WalletVipViewProps {
     method: string;
   }) => Promise<void>;
   onConvertDiamonds?: (diamondsAmount: number) => Promise<void>;
+  onTransferCoins?: (recipientUid: string, amount: number, note: string) => Promise<void>;
+  onClaimDailyReward?: () => Promise<void>;
 }
 
 export function WalletVipView({
   userProfile,
+  allProfiles = [],
   transactions,
   onRequireAuth,
   onTopUp,
   onPurchaseVip,
-  onRequestPayout,
   onConvertDiamonds,
+  onTransferCoins,
+  onClaimDailyReward,
 }: WalletVipViewProps) {
   const [previewVehicle, setPreviewVehicle] = useState<{
     name: string;
@@ -40,6 +54,9 @@ export function WalletVipView({
     tierName: string;
   } | null>(null);
   const [convertAmount, setConvertAmount] = useState('500');
+  const [transferRecipient, setTransferRecipient] = useState('');
+  const [transferAmount, setTransferAmount] = useState('100');
+  const [transferNote, setTransferNote] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [stripeNotice, setStripeNotice] = useState('');
 
@@ -108,6 +125,38 @@ export function WalletVipView({
       setBusyId(null);
     }
   };
+
+  const handleTransferSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!userProfile) {
+      onRequireAuth();
+      return;
+    }
+    if (!transferRecipient) return;
+    const amt = Math.max(10, Math.floor(Number(transferAmount) || 0));
+    setBusyId('transfer');
+    try {
+      await onTransferCoins?.(transferRecipient, amt, transferNote.trim());
+      setTransferNote('');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDailyReward = async () => {
+    if (!userProfile) {
+      onRequireAuth();
+      return;
+    }
+    setBusyId('daily');
+    try {
+      await onClaimDailyReward?.();
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const transferCandidates = allProfiles.filter((p) => p.uid !== userProfile?.uid);
 
   const triggerPreview = (tier: VipTierConfig) => {
     setPreviewVehicle({ name: tier.vehicleName, tierId: tier.id, tierName: tier.name });
@@ -383,6 +432,108 @@ export function WalletVipView({
           </button>
         </div>
       </form>
+
+      {/* Daily Check-In Reward */}
+      {onClaimDailyReward && (
+        <div className="p-5 rounded-3xl bg-gradient-to-l from-[#F59E0B]/20 via-[#15131B] to-[#0E131D] border border-[#F59E0B]/35 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-[#F59E0B]/20 text-[#FCD34D] flex items-center justify-center shrink-0">
+              <Gift className="w-6 h-6" />
+            </div>
+            <div className="space-y-0.5">
+              <h2 className="text-base font-bold font-display text-white">مكافأة الدخول اليومي</h2>
+              <p className="text-xs text-slate-300">
+                استلم <strong className="text-[#FCD34D]">+150 عملة مجانية</strong> كل 20 ساعة لدعم أصدقائك.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={busyId === 'daily'}
+            onClick={() => void handleDailyReward()}
+            className="px-5 py-2.5 min-h-[42px] rounded-xl bg-gradient-to-l from-[#F59E0B] to-[#D97706] hover:brightness-110 disabled:opacity-60 text-slate-950 text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap shrink-0"
+          >
+            {busyId === 'daily' ? 'جاري الاستلام...' : 'استلام المكافأة اليومية'}
+          </button>
+        </div>
+      )}
+
+      {/* Direct User-to-User Coin Transfer */}
+      {onTransferCoins && (
+        <form
+          onSubmit={handleTransferSubmit}
+          className="p-5 md:p-6 rounded-3xl bg-gradient-to-l from-[#1C1420] via-[#11131B] to-[#0F141D] border border-[#F43F5E]/25 space-y-4"
+        >
+          <div className="space-y-1">
+            <h2 className="text-lg font-bold font-display text-white inline-flex items-center gap-2">
+              <Send className="w-5 h-5 text-[#F43F5E]" />
+              <span>تحويل عملات مباشر إلى عضو</span>
+            </h2>
+            <p className="text-xs text-slate-400">
+              تصل العملات إلى محفظة العضو المختار مباشرة وفوراً (الحد الأدنى 10 عملات).
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <select
+              required
+              value={transferRecipient}
+              onChange={(e) => setTransferRecipient(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-xs sm:text-sm text-white focus:outline-none focus:border-[#F43F5E]"
+            >
+              <option value="">اختر العضو المستلم...</option>
+              {transferCandidates.map((p) => (
+                <option key={p.uid} value={p.uid}>
+                  {p.displayName} {p.username ? `(@${p.username})` : ''}
+                </option>
+              ))}
+            </select>
+
+            <input
+              type="number"
+              min={10}
+              step={10}
+              value={transferAmount}
+              onChange={(e) => setTransferAmount(e.target.value)}
+              placeholder="عدد العملات"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-xs sm:text-sm text-white tabular-nums focus:outline-none focus:border-[#F43F5E]"
+            />
+
+            <input
+              type="text"
+              maxLength={80}
+              value={transferNote}
+              onChange={(e) => setTransferNote(e.target.value)}
+              placeholder="ملاحظة قصيرة (اختياري)"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#F43F5E]"
+            />
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {[50, 100, 500, 1000].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setTransferAmount(String(preset))}
+                  className="px-3 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-slate-200 cursor-pointer tabular-nums"
+                >
+                  {preset.toLocaleString('en-US')}
+                </button>
+              ))}
+            </div>
+            <button
+              type="submit"
+              disabled={busyId === 'transfer' || !transferRecipient}
+              className="px-6 py-2.5 min-h-[42px] rounded-xl bg-gradient-to-l from-[#F43F5E] to-[#E11D48] hover:brightness-110 disabled:opacity-50 text-white text-sm font-bold cursor-pointer whitespace-nowrap"
+            >
+              {busyId === 'transfer'
+                ? 'جاري التحويل...'
+                : `إرسال ${Math.max(0, Math.floor(Number(transferAmount) || 0)).toLocaleString('en-US')} عملة مباشرة`}
+            </button>
+          </div>
+        </form>
+      )}
 
       {/* Full-width Transaction History (money payouts intentionally removed) */}
       <div className="rounded-3xl bg-[#11131B] border border-white/[0.08] overflow-hidden">
