@@ -16,6 +16,7 @@ interface GoLiveModalProps {
     isPk: boolean;
     pkOpponentName?: string;
     coverUrl: string;
+    notice?: string;
     isLocked: boolean;
     roomPin?: string;
     minVipTier: VipTier;
@@ -42,6 +43,7 @@ export function GoLiveModal({
   const [isPk, setIsPk] = useState(false);
   const [pkOpponentName, setPkOpponentName] = useState('');
   const [coverUrl, setCoverUrl] = useState(IMAGES.voiceLounge);
+  const [notice, setNotice] = useState('');
   const [accessMode, setAccessMode] = useState<AccessMode>('public');
   const [roomPin, setRoomPin] = useState('');
   const [minVipTier, setMinVipTier] = useState<VipTier>('knight');
@@ -101,11 +103,13 @@ export function GoLiveModal({
         isPk: isPk || category === 'pk',
         pkOpponentName: isPk ? pkOpponentName.trim() || 'منافس صوتي' : undefined,
         coverUrl,
+        notice: notice.trim().slice(0, 200),
         isLocked: accessMode === 'pin',
         roomPin: accessMode === 'pin' ? cleanPin.slice(0, 12) : '',
         minVipTier: accessMode === 'vip' ? minVipTier : 'none',
       });
       setTitle('');
+      setNotice('');
       onClose();
     } catch {
       setError('تعذر بدء الغرفة الآن، يرجى المحاولة مجدداً.');
@@ -180,46 +184,69 @@ export function GoLiveModal({
                 <span>{uploadingCover ? 'جاري الرفع...' : 'رفع صورة من جهازك'}</span>
               </button>
             </div>
-            <div className="flex items-center gap-3">
-              <div className="w-20 h-14 rounded-xl overflow-hidden border border-white/15 bg-black shrink-0">
-                <MediaImage src={coverUrl} alt="معاينة الغلاف" className="w-full h-full object-cover" />
-              </div>
-              <select
-                id="room-cover"
-                value={COVER_OPTIONS.some((o) => o.url === coverUrl) ? coverUrl : ''}
-                onChange={(e) => {
-                  if (e.target.value) setCoverUrl(e.target.value);
-                }}
-                className="flex-1 px-3 py-2.5 rounded-lg bg-[#090A0F] border border-white/10 text-white text-sm focus:outline-none focus:border-[#F43F5E]"
-              >
-                {!COVER_OPTIONS.some((o) => o.url === coverUrl) && (
-                  <option value="">صورة مرفوعة من جهازك</option>
-                )}
-                {COVER_OPTIONS.map((opt) => (
-                  <option key={opt.url} value={opt.url}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+            <div className="grid grid-cols-5 gap-2">
+              {COVER_OPTIONS.map((opt) => {
+                const selected = coverUrl === opt.url;
+                return (
+                  <button
+                    key={opt.url}
+                    type="button"
+                    onClick={() => setCoverUrl(opt.url)}
+                    title={opt.label}
+                    className={`relative aspect-square rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${
+                      selected
+                        ? 'border-[#F59E0B] scale-[1.03] shadow-lg shadow-[#F59E0B]/25'
+                        : 'border-white/10 hover:border-white/30 opacity-80 hover:opacity-100'
+                    }`}
+                  >
+                    <MediaImage src={opt.url} alt={opt.label} className="w-full h-full object-cover" />
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="room-category" className="block text-sm font-medium text-slate-300">
-              التصنيف
+            <label className="block text-sm font-medium text-slate-300">التصنيف</label>
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  { id: 'voice', label: 'مجلس صوتي' },
+                  { id: 'pk', label: 'تحدي PK' },
+                  { id: 'music', label: 'طرب' },
+                  { id: 'gaming', label: 'ألعاب' },
+                  { id: 'talk', label: 'حوار' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setCategory(item.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
+                    category === item.id
+                      ? 'bg-[#F43F5E] border-[#F43F5E] text-white'
+                      : 'bg-[#090A0F] border-white/10 text-slate-300 hover:border-white/25'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="room-notice-input" className="block text-sm font-medium text-slate-300">
+              رسالة ترحيب أو قوانين الغرفة (اختياري)
             </label>
-            <select
-              id="room-category"
-              value={category}
-              onChange={(e) => setCategory(e.target.value as RoomCategory)}
-              className="w-full px-3 py-2.5 rounded-lg bg-[#090A0F] border border-white/10 text-white text-sm focus:outline-none focus:border-[#F43F5E]"
-            >
-              <option value="voice">مجلس صوتي</option>
-              <option value="pk">تحدي PK صوتي</option>
-              <option value="music">طرب وموسيقى</option>
-              <option value="gaming">ألعاب</option>
-              <option value="talk">حوار وسوالف</option>
-            </select>
+            <input
+              id="room-notice-input"
+              type="text"
+              maxLength={200}
+              value={notice}
+              onChange={(e) => setNotice(e.target.value)}
+              placeholder="مثال: أهلاً بالجميع، احترام المتحدثين والابتسامة عنوان المجلس"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-white placeholder:text-slate-500 text-xs sm:text-sm focus:outline-none focus:border-[#F59E0B]"
+            />
           </div>
 
           <div className="p-3.5 rounded-xl bg-[#090A0F] border border-white/[0.06] space-y-3">

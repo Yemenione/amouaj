@@ -970,6 +970,7 @@ function MawjLiveApp() {
     isPk: boolean;
     pkOpponentName?: string;
     coverUrl: string;
+    notice?: string;
     isLocked: boolean;
     roomPin?: string;
     minVipTier: VipTier;
@@ -1013,7 +1014,7 @@ function MawjLiveApp() {
       category: payload.category,
       roomType: payload.roomType,
       themeId: 'royal_gold',
-      notice: '',
+      notice: payload.notice || '',
       isLive: true,
       isPk: payload.isPk,
       isFeatured: false,
@@ -1616,6 +1617,42 @@ function MawjLiveApp() {
     }
   };
 
+  const handleConvertDiamonds = async (diamondsAmount: number) => {
+    if (!userProfile) return;
+    if (userProfile.diamonds < diamondsAmount) {
+      showToast('رصيد الماسات غير كافٍ للتحويل.', 'error');
+      return;
+    }
+    try {
+      const { data: rpcData, error: rpcError } = await supabase.rpc('convert_diamonds_to_coins_tx', {
+        p_diamonds: diamondsAmount,
+      });
+      if (rpcError) throw rpcError;
+      const result = (rpcData || {}) as { diamonds?: number; coins?: number; txId?: string };
+      const nextDiamonds =
+        typeof result.diamonds === 'number' ? result.diamonds : userProfile.diamonds - diamondsAmount;
+      const nextCoins =
+        typeof result.coins === 'number' ? result.coins : userProfile.coins + diamondsAmount;
+      const newTx: WalletTransaction = {
+        id: result.txId || safeId('conv'),
+        ownerId: userProfile.uid,
+        ownerName: userProfile.displayName,
+        type: 'topup',
+        amountCoins: diamondsAmount,
+        amountUsd: 0,
+        description: `تحويل ${diamondsAmount.toLocaleString('en-US')} ماسة إلى ${diamondsAmount.toLocaleString('en-US')} عملة`,
+        status: 'completed',
+      };
+      setUserProfile((prev) =>
+        prev ? { ...prev, diamonds: nextDiamonds, coins: nextCoins } : prev,
+      );
+      setTransactions((prev) => [newTx, ...prev]);
+      showToast(`تم تحويل ${diamondsAmount.toLocaleString('en-US')} ماسة إلى عملات بنجاح!`);
+    } catch {
+      showToast('تعذر تحويل الماسات (الحد الأدنى 100 ماسة).', 'error');
+    }
+  };
+
   const handleSubmitReport = async (
     targetType: 'room' | 'moment' | 'user',
     targetId: string,
@@ -1961,6 +1998,7 @@ function MawjLiveApp() {
             onTopUp={handleTopUp}
             onPurchaseVip={handlePurchaseVip}
             onRequestPayout={handleRequestPayout}
+            onConvertDiamonds={handleConvertDiamonds}
           />
         )}
       </main>

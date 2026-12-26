@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   ArrowDownLeft,
+  ArrowLeftRight,
   CarFront,
   Check,
   Coins,
@@ -20,6 +21,7 @@ interface WalletVipViewProps {
     diamondsAmount: number;
     method: string;
   }) => Promise<void>;
+  onConvertDiamonds?: (diamondsAmount: number) => Promise<void>;
 }
 
 export function WalletVipView({
@@ -29,10 +31,12 @@ export function WalletVipView({
   onTopUp,
   onPurchaseVip,
   onRequestPayout,
+  onConvertDiamonds,
 }: WalletVipViewProps) {
   const [previewVehicle, setPreviewVehicle] = useState<string | null>(null);
   const [payoutDiamonds, setPayoutDiamonds] = useState('10000');
   const [payoutMethod, setPayoutMethod] = useState('تحويل بنكي');
+  const [convertAmount, setConvertAmount] = useState('500');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [stripeNotice, setStripeNotice] = useState('');
 
@@ -97,6 +101,21 @@ export function WalletVipView({
     setBusyId('payout');
     try {
       await onRequestPayout({ diamondsAmount: amt, method: payoutMethod });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleConvertSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!userProfile) {
+      onRequireAuth();
+      return;
+    }
+    const amt = Math.max(100, Math.floor(Number(convertAmount) || 0));
+    setBusyId('convert');
+    try {
+      await onConvertDiamonds?.(amt);
     } finally {
       setBusyId(null);
     }
@@ -296,6 +315,73 @@ export function WalletVipView({
           })}
         </div>
       </div>
+
+      {/* Instant Diamond -> Coin Converter */}
+      <form
+        onSubmit={handleConvertSubmit}
+        className="p-5 md:p-6 rounded-3xl bg-gradient-to-l from-[#181623] via-[#11131B] to-[#0E1520] border border-sky-400/25 space-y-4"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="space-y-1">
+            <h2 className="text-lg font-bold font-display text-white inline-flex items-center gap-2">
+              <ArrowLeftRight className="w-5 h-5 text-sky-400" />
+              <span>تحويل الماسات إلى عملات فوراً</span>
+            </h2>
+            <p className="text-xs text-slate-400">
+              حوّل أرباحك من الماسات إلى عملات لإرسال الهدايا أو تفعيل VIP (1 ماسة = 1 عملة · الحد الأدنى 100).
+            </p>
+          </div>
+          {userProfile && (
+            <span className="text-xs font-semibold text-sky-300 tabular-nums whitespace-nowrap">
+              المتاح: {userProfile.diamonds.toLocaleString('en-US')} ماسة
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 items-end">
+          <div className="space-y-2">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {[100, 500, 1000].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setConvertAmount(String(preset))}
+                  className="px-3 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-slate-200 cursor-pointer tabular-nums"
+                >
+                  {preset.toLocaleString('en-US')}
+                </button>
+              ))}
+              {userProfile && userProfile.diamonds >= 100 && (
+                <button
+                  type="button"
+                  onClick={() => setConvertAmount(String(userProfile.diamonds))}
+                  className="px-3 py-1 rounded-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-xs font-semibold text-sky-300 cursor-pointer"
+                >
+                  تحويل الكل
+                </button>
+              )}
+            </div>
+            <input
+              type="number"
+              min={100}
+              step={50}
+              value={convertAmount}
+              onChange={(e) => setConvertAmount(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white tabular-nums focus:outline-none focus:border-sky-400"
+              placeholder="عدد الماسات للتحويل"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={busyId === 'convert'}
+            className="px-6 py-2.5 min-h-[44px] rounded-xl bg-gradient-to-l from-sky-500 to-cyan-500 hover:brightness-110 disabled:opacity-60 text-slate-950 text-sm font-bold cursor-pointer whitespace-nowrap"
+          >
+            {busyId === 'convert'
+              ? 'جاري التحويل...'
+              : `تحويل إلى ${Math.max(0, Math.floor(Number(convertAmount) || 0)).toLocaleString('en-US')} عملة`}
+          </button>
+        </div>
+      </form>
 
       {/* Payout Request + Transaction History */}
       <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-6">
