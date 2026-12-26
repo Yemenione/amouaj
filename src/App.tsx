@@ -35,6 +35,7 @@ import {
   LogOut,
   Megaphone,
   Mic,
+  Search,
   Swords,
   Trophy,
   User as UserIcon,
@@ -102,16 +103,15 @@ import { VoiceRoomStage } from './components/VoiceRoomStage';
 import { WalletVipView } from './components/WalletVipView';
 
 function MawjLiveApp() {
-  const [activeTab, setActiveTab] = useState<NavTab>('live');
+  const [activeTab, setActiveTab] = useState<NavTab>('voice');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [roomSearch, setRoomSearch] = useState('');
   const [authReady, setAuthReady] = useState(false);
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
 
   const [persistedRooms, setPersistedRooms] = useState<LiveRoom[]>([]);
-  const [demoRooms, setDemoRooms] = useState<LiveRoom[]>(INITIAL_LIVE_ROOMS);
   const [persistedMoments, setPersistedMoments] = useState<MomentItem[]>([]);
-  const [demoMoments, setDemoMoments] = useState<MomentItem[]>(INITIAL_MOMENTS);
   const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
   const [giftCatalog, setGiftCatalog] = useState<VirtualGift[]>(
     GIFT_CATALOG.map((g) => ({ ...g, active: true })),
@@ -885,10 +885,19 @@ function MawjLiveApp() {
   }, [persistedRooms]);
 
   const voiceRooms = useMemo(() => {
-    if (categoryFilter === 'all') return allRooms;
-    if (categoryFilter === 'pk') return allRooms.filter((r) => r.isPk || r.category === 'pk');
-    return allRooms.filter((r) => r.category === categoryFilter);
-  }, [allRooms, categoryFilter]);
+    const q = roomSearch.trim().toLowerCase();
+    return allRooms.filter((r) => {
+      const catOk =
+        categoryFilter === 'all'
+          ? true
+          : categoryFilter === 'pk'
+            ? r.isPk || r.category === 'pk'
+            : r.category === categoryFilter;
+      if (!catOk) return false;
+      if (!q) return true;
+      return r.title.toLowerCase().includes(q) || r.hostName.toLowerCase().includes(q);
+    });
+  }, [allRooms, categoryFilter, roomSearch]);
 
   const allMoments = useMemo(() => persistedMoments, [persistedMoments]);
   const activeRoom = useMemo(
@@ -1694,7 +1703,7 @@ function MawjLiveApp() {
               <div className="space-y-1.5">
                 <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#F59E0B]">
                   <Mic className="w-4 h-4" />
-                  <span>مجالس صوتية مباشرة · بدون فيديو</span>
+                  <span>مجالس صوتية مباشرة</span>
                 </div>
                 <h1 className="text-2xl md:text-3xl font-bold font-display text-white">
                   الغرف الصوتية التفاعلية
@@ -1723,22 +1732,34 @@ function MawjLiveApp() {
               </div>
             </div>
 
-            {/* Category filter pills (mobile-friendly horizontal scroll) */}
-            <div className="flex items-center gap-1.5 p-1 bg-[#11131B] rounded-xl border border-white/[0.06] overflow-x-auto">
-              {(['all', 'voice', 'pk', 'music', 'gaming', 'talk'] as const).map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setCategoryFilter(cat)}
-                  className={`px-3.5 py-2 min-h-[38px] rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                    categoryFilter === cat
-                      ? 'bg-[#F43F5E] text-white'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  {CATEGORY_LABELS[cat]}
-                </button>
-              ))}
+            {/* Category filter pills + quick room search */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-1.5 p-1 bg-[#11131B] rounded-xl border border-white/[0.06] overflow-x-auto">
+                {(['all', 'voice', 'pk', 'music', 'gaming', 'talk'] as const).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCategoryFilter(cat)}
+                    className={`px-3.5 py-2 min-h-[38px] rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                      categoryFilter === cat
+                        ? 'bg-[#F43F5E] text-white'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {CATEGORY_LABELS[cat]}
+                  </button>
+                ))}
+              </div>
+              <div className="relative w-full sm:w-64">
+                <Search className="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={roomSearch}
+                  onChange={(e) => setRoomSearch(e.target.value)}
+                  placeholder="ابحث باسم الغرفة أو المضيف..."
+                  className="w-full pr-9 pl-3 py-2.5 min-h-[42px] rounded-xl bg-[#11131B] border border-white/[0.08] text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-[#F59E0B]/60"
+                />
+              </div>
             </div>
 
             {voiceRooms.length === 0 ? (
