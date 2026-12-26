@@ -1046,6 +1046,11 @@ export function VoiceRoomStage({
     if (seat.locked && !canModerate) return;
     if (bannedUids.includes(userProfile.uid) && !isHost) return;
 
+    if (!allowFreeMic && !canModerate && !mySeat) {
+      await handleToggleRaiseHand();
+      return;
+    }
+
     playSeatTone('join', speakerVolume / 100);
     meshRef.current?.unlockAudio();
     setAutoplayBlocked(false);
@@ -2367,8 +2372,8 @@ export function VoiceRoomStage({
             onDone={() => setVipEntranceBanner(null)}
           />
 
-          {/* Floating Side Raise-Hand Alert Button for Host & Moderators */}
-          {canModerate && handRequests.length > 0 && (
+          {/* Floating Side Raise-Hand Button for Host & Moderators */}
+          {canModerate && (!allowFreeMic || handRequests.length > 0) && (
             <button
               type="button"
               onClick={() => {
@@ -2377,7 +2382,11 @@ export function VoiceRoomStage({
               }}
               aria-label="طلبات المايك"
               title={`${handRequests.length} طلب مايك بانتظار الموافقة`}
-              className="absolute left-3 top-[132px] z-30 flex flex-col items-center justify-center gap-0.5 w-12 h-14 rounded-2xl bg-gradient-to-b from-amber-400 to-amber-600 text-slate-950 shadow-[0_6px_24px_rgba(245,158,11,0.55)] border border-yellow-200/80 animate-bounce cursor-pointer"
+              className={`absolute left-3 top-[132px] z-30 flex flex-col items-center justify-center gap-0.5 w-12 h-14 rounded-2xl border cursor-pointer transition-all ${
+                handRequests.length > 0
+                  ? 'bg-gradient-to-b from-amber-400 to-amber-600 text-slate-950 shadow-[0_6px_24px_rgba(245,158,11,0.55)] border-yellow-200/80 animate-bounce'
+                  : 'bg-[#11131B]/85 text-amber-200 border-amber-400/35 hover:bg-amber-500/20'
+              }`}
             >
               <Hand className="w-5 h-5" />
               <span className="text-[11px] font-extrabold leading-none tabular-nums">
@@ -2651,6 +2660,21 @@ export function VoiceRoomStage({
                 <SlidersHorizontal className="w-4 h-4" />
                 <span>التحكم والصوت</span>
               </button>
+
+              {!mySeat && !allowFreeMic && (
+                <button
+                  type="button"
+                  onClick={() => void handleToggleRaiseHand()}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[42px] rounded-full text-xs font-bold cursor-pointer transition-colors ${
+                    hasRaisedHand
+                      ? 'bg-amber-400 text-slate-950 shadow-lg shadow-amber-400/35 animate-pulse'
+                      : 'bg-amber-500/18 border border-amber-400/40 text-amber-200 hover:bg-amber-500/28'
+                  }`}
+                >
+                  <Hand className="w-4 h-4" />
+                  <span>{hasRaisedHand ? 'إلغاء طلب المايك' : 'رفع اليد'}</span>
+                </button>
+              )}
 
               {isHost && (
                 <button
