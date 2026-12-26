@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Award,
+  BadgeCheck,
   Check,
   Copy,
   Crown,
@@ -272,7 +273,12 @@ export function PublicProfileModal({
 
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-xl font-bold font-display text-white">{displayName}</h2>
+              <h2 className="text-xl font-bold font-display text-white inline-flex items-center gap-1.5">
+                <span>{displayName}</span>
+                {profile?.isVerified && (
+                  <BadgeCheck className="w-5 h-5 text-sky-400 shrink-0" aria-label="حساب موثق" />
+                )}
+              </h2>
               {target.isHost && (
                 <span className="text-xs font-semibold text-[#FCD34D]">· مضيف الغرفة</span>
               )}

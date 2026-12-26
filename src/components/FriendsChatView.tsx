@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  BadgeCheck,
   Check,
   Clock,
   Copy,
@@ -559,7 +560,12 @@ export function FriendsChatView({
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-white truncate">{name}</p>
+                        <p className="text-sm font-semibold text-white truncate inline-flex items-center gap-1 max-w-full">
+                          <span className="truncate">{name}</span>
+                          {profile?.isVerified && (
+                            <BadgeCheck className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-label="حساب موثق" />
+                          )}
+                        </p>
                         <p className="text-xs text-slate-400 truncate">
                           {thread.lastMessage || 'ابدأ المحادثة...'}
                         </p>

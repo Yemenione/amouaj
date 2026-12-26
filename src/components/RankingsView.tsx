@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Award, Crown, Diamond, Flame, Swords, Trophy } from 'lucide-react';
+import { Award, BadgeCheck, Crown, Diamond, Flame, Swords, Trophy } from 'lucide-react';
 import { VIP_LABELS } from '../data/catalog';
 import { calcCharmLevel, calcWealthLevel } from '../lib/audioEngine';
 import { LeaderboardEntry, LiveRoom, PublicProfile, UserProfile } from '../types';
@@ -40,6 +40,7 @@ export function RankingsView({
           name: p.displayName,
           avatar: p.photoURL || '',
           vipTier: p.vipTier || 'none',
+          isVerified: Boolean(p.isVerified),
           score: p.diamonds || 0,
           level: calcCharmLevel(p.diamonds || 0).level,
           subtitle: p.username ? `@${p.username}` : 'مضيف صوتي',
@@ -57,6 +58,7 @@ export function RankingsView({
           name: p.displayName,
           avatar: p.photoURL || '',
           vipTier: p.vipTier || 'none',
+          isVerified: Boolean(p.isVerified),
           score: p.spentCoins || 0,
           level: calcWealthLevel(p.spentCoins || 0).level,
           subtitle: p.vipTier && p.vipTier !== 'none' ? VIP_LABELS[p.vipTier] : 'داعم نشط',
@@ -209,7 +211,12 @@ export function RankingsView({
                   </span>
                 </div>
                 <div className="min-w-0 w-full">
-                  <p className="text-sm font-bold text-white truncate">{entry.name}</p>
+                  <p className="text-sm font-bold text-white truncate inline-flex items-center justify-center gap-1 max-w-full">
+                    <span className="truncate">{entry.name}</span>
+                    {entry.isVerified && (
+                      <BadgeCheck className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-label="حساب موثق" />
+                    )}
+                  </p>
                   <p className="text-xs text-slate-400 truncate">
                     Lv.{entry.level} · {VIP_LABELS[entry.vipTier]}
                   </p>
