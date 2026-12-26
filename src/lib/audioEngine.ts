@@ -6,26 +6,83 @@
  */
 
 let sharedAudioCtx: AudioContext | null = null;
+let sfxMasterGain: GainNode | null = null;
+let activeSfxNodes: AudioScheduledSourceNode[] = [];
+let lastSfxTimestamp = 0;
+const SFX_COOLDOWN_MS = 1800;
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   if (!Ctx) return null;
-  if (!sharedAudioCtx) {
+  if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
     sharedAudioCtx = new Ctx();
+    sfxMasterGain = null;
   }
   if (sharedAudioCtx.state === 'suspended') {
-    void sharedAudioCtx.resume();
+    void sharedAudioCtx.resume().catch(() => {});
   }
   return sharedAudioCtx;
 }
 
-export function playGiftChime(coins: number, volume = 0.6): void {
-  if (volume <= 0) return;
+function getSfxDestination(ctx: AudioContext): AudioNode {
+  if (!sfxMasterGain) {
+    sfxMasterGain = ctx.createGain();
+    // Hard ceiling so gift/VIP SFX never clip or drown out live room voices
+    sfxMasterGain.gain.value = 0.42;
+    sfxMasterGain.connect(ctx.destination);
+  }
+  return sfxMasterGain;
+}
+
+function registerSfxNode(node: AudioScheduledSourceNode): void {
+  activeSfxNodes.push(node);
+  node.onended = () => {
+    activeSfxNodes = activeSfxNodes.filter((n) => n !== node);
+    try {
+      node.disconnect();
+    } catch {
+      // ignore
+    }
+  };
+}
+
+/**
+ * Stops any currently playing gift or VIP sound effect immediately.
+ * Prevents overlapping sounds, distortion, and stuck audio on rapid triggers.
+ */
+export function stopActiveSfx(): void {
+  const nodes = activeSfxNodes;
+  activeSfxNodes = [];
+  nodes.forEach((node) => {
+    try {
+      node.onended = null;
+      node.stop();
+      node.disconnect();
+    } catch {
+      // ignore if already stopped
+    }
+  });
+}
+
+function canTriggerSfx(force = false): boolean {
+  const now = Date.now();
+  if (!force && now - lastSfxTimestamp < SFX_COOLDOWN_MS) {
+    return false;
+  }
+  lastSfxTimestamp = now;
+  stopActiveSfx();
+  return true;
+}
+
+export function playGiftChime(coins: number, volume = 0.4): void {
+  if (volume <= 0 || !canTriggerSfx()) return;
   const ctx = getAudioContext();
   if (!ctx) return;
+  const dest = getSfxDestination(ctx);
 
   const now = ctx.currentTime;
+  const safeVol = Math.min(0.45, Math.max(0.05, volume * 0.65));
   const notes =
     coins >= 2500
       ? [523.25, 659.25, 783.99, 1046.5]
@@ -39,16 +96,18 @@ export function playGiftChime(coins: number, volume = 0.6): void {
     osc.type = coins >= 1000 ? 'triangle' : 'sine';
     osc.frequency.setValueAtTime(freq, now + idx * 0.08);
     gain.gain.setValueAtTime(0.0001, now + idx * 0.08);
-    gain.gain.exponentialRampToValueAtTime(0.14 * volume, now + idx * 0.08 + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.45);
+    gain.gain.exponentialRampToValueAtTime(0.18 * safeVol, now + idx * 0.08 + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.42);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(dest);
+    registerSfxNode(osc);
     osc.start(now + idx * 0.08);
-    osc.stop(now + idx * 0.08 + 0.48);
+    osc.stop(now + idx * 0.08 + 0.45);
   });
 }
 
 function playEngineRevSound(ctx: AudioContext, baseHz: number, peakHz: number, duration: number, volume: number): void {
+  const dest = getSfxDestination(ctx);
   const now = ctx.currentTime;
   const osc1 = ctx.createOscillator();
   const osc2 = ctx.createOscillator();
@@ -67,19 +126,22 @@ function playEngineRevSound(ctx: AudioContext, baseHz: number, peakHz: number, d
   osc2.frequency.exponentialRampToValueAtTime(baseHz * 0.55, now + duration);
 
   filter.type = 'lowpass';
-  filter.frequency.setValueAtTime(340, now);
-  filter.frequency.exponentialRampToValueAtTime(1100, now + duration * 0.38);
-  filter.frequency.exponentialRampToValueAtTime(280, now + duration);
+  filter.frequency.setValueAtTime(320, now);
+  filter.frequency.exponentialRampToValueAtTime(980, now + duration * 0.38);
+  filter.frequency.exponentialRampToValueAtTime(260, now + duration);
 
+  const safeVol = Math.min(0.45, Math.max(0.05, volume));
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.linearRampToValueAtTime(0.14 * volume, now + 0.14);
+  gain.gain.linearRampToValueAtTime(0.2 * safeVol, now + 0.14);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
   osc1.connect(filter);
   osc2.connect(filter);
   filter.connect(gain);
-  gain.connect(ctx.destination);
+  gain.connect(dest);
 
+  registerSfxNode(osc1);
+  registerSfxNode(osc2);
   osc1.start(now);
   osc2.start(now);
   osc1.stop(now + duration + 0.05);
@@ -88,16 +150,17 @@ function playEngineRevSound(ctx: AudioContext, baseHz: number, peakHz: number, d
 
 export function playGiftAnimationSound(
   iconKey: 'rose' | 'gem' | 'car' | 'crown' | 'plane' | 'castle',
-  volume = 0.65,
+  volume = 0.35,
 ): void {
-  if (volume <= 0) return;
+  if (volume <= 0 || !canTriggerSfx()) return;
   const ctx = getAudioContext();
   if (!ctx) return;
+  const dest = getSfxDestination(ctx);
+  const safeVol = Math.min(0.45, Math.max(0.05, volume));
   const now = ctx.currentTime;
 
   if (iconKey === 'plane') {
-    // Jet turbine flyby whoosh + Doppler shimmer
-    const dur = 2.4;
+    const dur = 1.9;
     const bufferSize = Math.floor(ctx.sampleRate * dur);
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const data = buffer.getChannelData(0);
@@ -111,174 +174,191 @@ export function playGiftAnimationSound(
     filter.type = 'bandpass';
     filter.Q.value = 1.6;
     filter.frequency.setValueAtTime(240, now);
-    filter.frequency.exponentialRampToValueAtTime(1450, now + dur * 0.45);
-    filter.frequency.exponentialRampToValueAtTime(210, now + dur);
+    filter.frequency.exponentialRampToValueAtTime(1350, now + dur * 0.45);
+    filter.frequency.exponentialRampToValueAtTime(220, now + dur);
 
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.28 * volume, now + dur * 0.4);
+    gain.gain.linearRampToValueAtTime(0.28 * safeVol, now + dur * 0.4);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
     noise.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(dest);
+    registerSfxNode(noise);
     noise.start(now);
     noise.stop(now + dur + 0.05);
 
-    // Golden sparkle chord as plane flies past
     [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const og = ctx.createGain();
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now + 0.45 + idx * 0.09);
-      og.gain.setValueAtTime(0.0001, now + 0.45 + idx * 0.09);
-      og.gain.exponentialRampToValueAtTime(0.11 * volume, now + 0.48 + idx * 0.09);
-      og.gain.exponentialRampToValueAtTime(0.0001, now + 1.2 + idx * 0.09);
+      osc.frequency.setValueAtTime(freq, now + 0.38 + idx * 0.08);
+      og.gain.setValueAtTime(0.0001, now + 0.38 + idx * 0.08);
+      og.gain.exponentialRampToValueAtTime(0.14 * safeVol, now + 0.41 + idx * 0.08);
+      og.gain.exponentialRampToValueAtTime(0.0001, now + 1.05 + idx * 0.08);
       osc.connect(og);
-      og.connect(ctx.destination);
-      osc.start(now + 0.45 + idx * 0.09);
-      osc.stop(now + 1.25 + idx * 0.09);
+      og.connect(dest);
+      registerSfxNode(osc);
+      osc.start(now + 0.38 + idx * 0.08);
+      osc.stop(now + 1.1 + idx * 0.08);
     });
     return;
   }
 
   if (iconKey === 'car') {
-    playEngineRevSound(ctx, 72, 195, 1.9, volume);
+    playEngineRevSound(ctx, 72, 185, 1.55, safeVol);
     return;
   }
 
   if (iconKey === 'castle') {
-    // Fireworks booms + grand royal fanfare
-    [0, 0.38, 0.8].forEach((offset, idx) => {
+    [0, 0.36, 0.72].forEach((offset, idx) => {
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(160 - idx * 15, now + offset);
-      osc.frequency.exponentialRampToValueAtTime(36, now + offset + 0.35);
-      g.gain.setValueAtTime(0.24 * volume, now + offset);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.38);
+      osc.frequency.setValueAtTime(150 - idx * 14, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(38, now + offset + 0.32);
+      g.gain.setValueAtTime(0.28 * safeVol, now + offset);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.35);
       osc.connect(g);
-      g.connect(ctx.destination);
+      g.connect(dest);
+      registerSfxNode(osc);
       osc.start(now + offset);
-      osc.stop(now + offset + 0.4);
+      osc.stop(now + offset + 0.38);
     });
     [392, 523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now + 0.18 + idx * 0.1);
-      g.gain.setValueAtTime(0.0001, now + 0.18 + idx * 0.1);
-      g.gain.exponentialRampToValueAtTime(0.13 * volume, now + 0.22 + idx * 0.1);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 1.05 + idx * 0.1);
+      osc.frequency.setValueAtTime(freq, now + 0.16 + idx * 0.09);
+      g.gain.setValueAtTime(0.0001, now + 0.16 + idx * 0.09);
+      g.gain.exponentialRampToValueAtTime(0.15 * safeVol, now + 0.2 + idx * 0.09);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.95 + idx * 0.09);
       osc.connect(g);
-      g.connect(ctx.destination);
-      osc.start(now + 0.18 + idx * 0.1);
-      osc.stop(now + 1.1 + idx * 0.1);
+      g.connect(dest);
+      registerSfxNode(osc);
+      osc.start(now + 0.16 + idx * 0.09);
+      osc.stop(now + 1.0 + idx * 0.09);
     });
     return;
   }
 
   if (iconKey === 'crown') {
-    // Regal brass-like fanfare triad
     [440, 554.37, 659.25, 880].forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(freq, now + idx * 0.08);
       g.gain.setValueAtTime(0.0001, now + idx * 0.08);
-      g.gain.exponentialRampToValueAtTime(0.14 * volume, now + idx * 0.08 + 0.03);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.72);
+      g.gain.exponentialRampToValueAtTime(0.16 * safeVol, now + idx * 0.08 + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.65);
       osc.connect(g);
-      g.connect(ctx.destination);
+      g.connect(dest);
+      registerSfxNode(osc);
       osc.start(now + idx * 0.08);
-      osc.stop(now + idx * 0.08 + 0.75);
+      osc.stop(now + idx * 0.08 + 0.68);
     });
     return;
   }
 
   if (iconKey === 'gem') {
-    // Sparkling high crystal arpeggio
     [783.99, 1046.5, 1318.5, 1567.98].forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, now + idx * 0.06);
       g.gain.setValueAtTime(0.0001, now + idx * 0.06);
-      g.gain.exponentialRampToValueAtTime(0.1 * volume, now + idx * 0.06 + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.06 + 0.5);
+      g.gain.exponentialRampToValueAtTime(0.13 * safeVol, now + idx * 0.06 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.06 + 0.45);
       osc.connect(g);
-      g.connect(ctx.destination);
+      g.connect(dest);
+      registerSfxNode(osc);
       osc.start(now + idx * 0.06);
-      osc.stop(now + idx * 0.06 + 0.54);
+      osc.stop(now + idx * 0.06 + 0.48);
     });
     return;
   }
 
-  // Rose: gentle romantic harp glissando
+  // Rose
   [523.25, 659.25, 783.99, 987.77].forEach((freq, idx) => {
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, now + idx * 0.09);
-    g.gain.setValueAtTime(0.0001, now + idx * 0.09);
-    g.gain.exponentialRampToValueAtTime(0.09 * volume, now + idx * 0.09 + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + 0.55);
+    osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+    g.gain.setValueAtTime(0.0001, now + idx * 0.08);
+    g.gain.exponentialRampToValueAtTime(0.12 * safeVol, now + idx * 0.08 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.48);
     osc.connect(g);
-    g.connect(ctx.destination);
-    osc.start(now + idx * 0.09);
-    osc.stop(now + idx * 0.09 + 0.58);
+    g.connect(dest);
+    registerSfxNode(osc);
+    osc.start(now + idx * 0.08);
+    osc.stop(now + idx * 0.08 + 0.52);
   });
 }
 
 export function playVipEntranceSound(
   tier: 'knight' | 'prince' | 'king' | 'emperor',
-  volume = 0.65,
+  volume = 0.35,
 ): void {
-  if (volume <= 0) return;
+  if (volume <= 0 || !canTriggerSfx()) return;
   const ctx = getAudioContext();
   if (!ctx) return;
+  const dest = getSfxDestination(ctx);
+  const safeVol = Math.min(0.42, Math.max(0.05, volume));
   const now = ctx.currentTime;
 
   if (tier === 'knight') {
-    // BMW M8 sport rev + crisp chime
-    playEngineRevSound(ctx, 82, 230, 1.45, volume);
+    playEngineRevSound(ctx, 82, 215, 1.3, safeVol);
   } else if (tier === 'prince') {
-    // Maybach smooth luxury glide
-    playEngineRevSound(ctx, 64, 150, 1.65, volume * 0.9);
+    playEngineRevSound(ctx, 64, 145, 1.45, safeVol * 0.9);
   } else if (tier === 'king') {
-    // Rolls-Royce Phantom stately V12 + royal chord
-    playEngineRevSound(ctx, 56, 130, 1.75, volume * 0.9);
+    playEngineRevSound(ctx, 56, 125, 1.5, safeVol * 0.9);
     [523.25, 659.25, 783.99].forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(freq, now + 0.35 + idx * 0.1);
       g.gain.setValueAtTime(0.0001, now + 0.35 + idx * 0.1);
-      g.gain.exponentialRampToValueAtTime(0.11 * volume, now + 0.4 + idx * 0.1);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 1.2 + idx * 0.1);
+      g.gain.exponentialRampToValueAtTime(0.14 * safeVol, now + 0.4 + idx * 0.1);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 1.05 + idx * 0.1);
       osc.connect(g);
-      g.connect(ctx.destination);
+      g.connect(dest);
+      registerSfxNode(osc);
       osc.start(now + 0.35 + idx * 0.1);
-      osc.stop(now + 1.25 + idx * 0.1);
+      osc.stop(now + 1.1 + idx * 0.1);
     });
   } else {
-    // Emperor Imperial Yacht: deep majestic horn + fireworks shimmer
     const horn = ctx.createOscillator();
     const hGain = ctx.createGain();
     horn.type = 'sawtooth';
     horn.frequency.setValueAtTime(110, now);
     const hf = ctx.createBiquadFilter();
     hf.type = 'lowpass';
-    hf.frequency.value = 320;
+    hf.frequency.value = 300;
     hGain.gain.setValueAtTime(0.0001, now);
-    hGain.gain.linearRampToValueAtTime(0.16 * volume, now + 0.18);
-    hGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.6);
+    hGain.gain.linearRampToValueAtTime(0.2 * safeVol, now + 0.18);
+    hGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.3);
     horn.connect(hf);
     hf.connect(hGain);
-    hGain.connect(ctx.destination);
+    hGain.connect(dest);
+    registerSfxNode(horn);
     horn.start(now);
-    horn.stop(now + 1.65);
-    playGiftAnimationSound('crown', volume * 0.85);
+    horn.stop(now + 1.35);
+
+    [523.25, 659.25, 783.99].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + 0.3 + idx * 0.09);
+      g.gain.setValueAtTime(0.0001, now + 0.3 + idx * 0.09);
+      g.gain.exponentialRampToValueAtTime(0.12 * safeVol, now + 0.34 + idx * 0.09);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 1.05 + idx * 0.09);
+      osc.connect(g);
+      g.connect(dest);
+      registerSfxNode(osc);
+      osc.start(now + 0.3 + idx * 0.09);
+      osc.stop(now + 1.1 + idx * 0.09);
+    });
   }
 }
 

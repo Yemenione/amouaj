@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Crown, Sparkles } from 'lucide-react';
-import { playVipEntranceSound } from '../lib/audioEngine';
+import { playVipEntranceSound, stopActiveSfx } from '../lib/audioEngine';
 import { VIP_STYLES } from '../lib/royalThemes';
 import { VipTier } from '../types';
 
@@ -34,9 +34,12 @@ export function VipEntranceOverlay({
 }: VipEntranceOverlayProps) {
   useEffect(() => {
     if (!entrance) return undefined;
-    playVipEntranceSound(entrance.vipTier, volume);
+    playVipEntranceSound(entrance.vipTier, Math.min(0.36, volume * 0.55));
     const timer = window.setTimeout(onDone, 3600);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      stopActiveSfx();
+    };
   }, [entrance, onDone, volume]);
 
   if (!entrance) return null;

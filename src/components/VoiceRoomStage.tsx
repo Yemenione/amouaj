@@ -57,7 +57,6 @@ import { GIFT_EARNING_RATE, VIP_LABELS, VIP_TIERS } from '../data/catalog';
 import {
   listAudioInputDevices,
   MicMeterHandle,
-  playGiftChime,
   playRoomEffect,
   playSeatTone,
   startMicLevelMonitor,
@@ -1515,7 +1514,6 @@ export function VoiceRoomStage({
         recipients: targets,
       });
       if (ok) {
-        playGiftChime(totalCoins, speakerVolume / 100);
         const animId = safeId('vfg');
         setFloatingGifts((prev) => [
           ...prev.slice(-3),
