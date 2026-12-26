@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image as ImageIcon, Mic, Phone, Plus, Radio, Tv, User, Users } from 'lucide-react';
+import { Image as ImageIcon, Mic, Phone, Plus, User, Users, Wallet } from 'lucide-react';
 import { NavTab, UserProfile } from '../types';
 
 interface TopNavProps {
@@ -8,17 +8,16 @@ interface TopNavProps {
   userProfile: UserProfile | null;
   onPrimaryAction: () => void;
   onQuickCreateVoice?: () => void;
-  onQuickCreateLive?: () => void;
   onQuickCreateMoment?: () => void;
   onQuickOpenCalls?: () => void;
   pendingFriendCount?: number;
 }
 
-const NAV_ITEMS: { id: NavTab; label: string; shortLabel: string; icon: typeof Tv }[] = [
-  { id: 'live', label: 'الغرف', shortLabel: 'الغرف', icon: Tv },
-  { id: 'voice', label: 'صوتي', shortLabel: 'صوتي', icon: Mic },
-  { id: 'friends', label: 'الأصدقاء', shortLabel: 'الأصدقاء', icon: Users },
+const NAV_ITEMS: { id: NavTab; label: string; shortLabel: string; icon: typeof Mic }[] = [
+  { id: 'voice', label: 'الغرف الصوتية', shortLabel: 'الغرف', icon: Mic },
+  { id: 'friends', label: 'الأصدقاء والدردشة', shortLabel: 'الدردشة', icon: Users },
   { id: 'moments', label: 'الصور', shortLabel: 'الصور', icon: ImageIcon },
+  { id: 'wallet', label: 'المحفظة وVIP', shortLabel: 'المحفظة', icon: Wallet },
   { id: 'profile', label: 'حسابي', shortLabel: 'حسابي', icon: User },
 ];
 
@@ -28,7 +27,6 @@ export function TopNav({
   userProfile,
   onPrimaryAction,
   onQuickCreateVoice,
-  onQuickCreateLive,
   onQuickCreateMoment,
   onQuickOpenCalls,
   pendingFriendCount = 0,
@@ -62,7 +60,7 @@ export function TopNav({
           {/* Zone 1: Brand wordmark only */}
           <button
             type="button"
-            onClick={() => onSelectTab('live')}
+            onClick={() => onSelectTab('voice')}
             className="font-display text-lg md:text-xl font-bold tracking-tight text-white whitespace-nowrap shrink-0 cursor-pointer hover:text-[#F43F5E] transition-colors"
           >
             موج لايف
@@ -125,24 +123,7 @@ export function TopNav({
                   </span>
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-white">غرفة صوتية جديدة</p>
-                    <p className="text-[11px] text-slate-400">مضيف + 8 مقاعد · عامة أو VIP</p>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCreateMenuOpen(false);
-                    (onQuickCreateLive || onPrimaryAction)();
-                  }}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/[0.08] text-right transition-colors cursor-pointer"
-                >
-                  <span className="w-9 h-9 rounded-full bg-[#F43F5E]/20 text-[#FDA4AF] flex items-center justify-center shrink-0">
-                    <Radio className="w-4 h-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-white">غرفة تحدي PK / صور</p>
-                    <p className="text-[11px] text-slate-400">انطلق بالتحدي والهدايا (20% ربح)</p>
+                    <p className="text-[11px] text-slate-400">مضيف + 8 مقاعد · عامة أو PK أو VIP</p>
                   </div>
                 </button>
 
@@ -207,7 +188,7 @@ export function TopNav({
       {/* Mobile bottom tab bar */}
       <nav
         aria-label="تنقل الجوال"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 h-16 bg-[#0B0D14]/95 backdrop-blur-md border-t border-white/[0.08] grid grid-cols-5 items-center"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 min-h-[64px] pb-[env(safe-area-inset-bottom)] bg-[#0B0D14]/95 backdrop-blur-md border-t border-white/[0.08] grid grid-cols-5 items-center"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;

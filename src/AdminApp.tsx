@@ -23,13 +23,7 @@ import {
   testConnection,
   updateDoc,
 } from './lib/db';
-import {
-  ADMIN_EMAIL,
-  GIFT_CATALOG,
-  INITIAL_LIVE_ROOMS,
-  INITIAL_PAYOUTS,
-  INITIAL_REPORTS,
-} from './data/catalog';
+import { ADMIN_EMAIL, GIFT_CATALOG } from './data/catalog';
 import {
   AnnouncementBanner,
   LiveRoom,
@@ -50,11 +44,8 @@ function StandaloneAdminShell() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const [persistedRooms, setPersistedRooms] = useState<LiveRoom[]>([]);
-  const [demoRooms, setDemoRooms] = useState<LiveRoom[]>(INITIAL_LIVE_ROOMS);
   const [persistedPayouts, setPersistedPayouts] = useState<PayoutRequest[]>([]);
-  const [demoPayouts, setDemoPayouts] = useState<PayoutRequest[]>(INITIAL_PAYOUTS);
   const [persistedReports, setPersistedReports] = useState<ModerationReport[]>([]);
-  const [demoReports, setDemoReports] = useState<ModerationReport[]>(INITIAL_REPORTS);
   const [giftCatalog, setGiftCatalog] = useState<VirtualGift[]>(
     GIFT_CATALOG.map((g) => ({ ...g, active: true })),
   );
@@ -249,10 +240,8 @@ function StandaloneAdminShell() {
   };
 
   const handleToggleRoomLive = async (room: LiveRoom) => {
-    const patch = (r: LiveRoom) => (r.id === room.id ? { ...r, isLive: !r.isLive } : r);
-    if (room.isDemo || !isVerifiedAdmin) {
-      setDemoRooms((prev) => prev.map(patch));
-      showToast(!room.isLive ? 'تم تفعيل البث (معاينة).' : 'تم إيقاف البث (معاينة).');
+    if (!isVerifiedAdmin) {
+      showToast('يجب تسجيل الدخول بحساب المشرف لإدارة الغرف.', 'error');
       return;
     }
     try {
@@ -260,7 +249,7 @@ function StandaloneAdminShell() {
         isLive: !room.isLive,
         updatedAt: serverTimestamp(),
       });
-      setPersistedRooms((prev) => prev.map(patch));
+      setPersistedRooms((prev) => prev.map((r) => (r.id === room.id ? { ...r, isLive: !r.isLive } : r)));
       showToast(!room.isLive ? 'تم إعادة تفعيل الغرفة.' : 'تم إيقاف البث.');
     } catch (error) {
       handleFirestoreError(error, OperationType.UPDATE, `liveRooms/${room.id}`);
@@ -268,10 +257,8 @@ function StandaloneAdminShell() {
   };
 
   const handleToggleRoomFeatured = async (room: LiveRoom) => {
-    const patch = (r: LiveRoom) => (r.id === room.id ? { ...r, isFeatured: !r.isFeatured } : r);
-    if (room.isDemo || !isVerifiedAdmin) {
-      setDemoRooms((prev) => prev.map(patch));
-      showToast(!room.isFeatured ? 'تم التثبيت في الصدارة (معاينة).' : 'تم إلغاء التثبيت.');
+    if (!isVerifiedAdmin) {
+      showToast('يجب تسجيل الدخول بحساب المشرف لإدارة الغرف.', 'error');
       return;
     }
     try {
@@ -279,7 +266,7 @@ function StandaloneAdminShell() {
         isFeatured: !room.isFeatured,
         updatedAt: serverTimestamp(),
       });
-      setPersistedRooms((prev) => prev.map(patch));
+      setPersistedRooms((prev) => prev.map((r) => (r.id === room.id ? { ...r, isFeatured: !r.isFeatured } : r)));
       showToast(!room.isFeatured ? 'تم تثبيت الغرفة في الصدارة.' : 'تم إلغاء التثبيت.');
     } catch (error) {
       handleFirestoreError(error, OperationType.UPDATE, `liveRooms/${room.id}`);
@@ -287,9 +274,8 @@ function StandaloneAdminShell() {
   };
 
   const handleDeleteRoom = async (room: LiveRoom) => {
-    if (room.isDemo || !isVerifiedAdmin) {
-      setDemoRooms((prev) => prev.filter((r) => r.id !== room.id));
-      showToast('تم حذف الغرفة (معاينة).');
+    if (!isVerifiedAdmin) {
+      showToast('يجب تسجيل الدخول بحساب المشرف لحذف الغرف.', 'error');
       return;
     }
     try {
@@ -344,15 +330,13 @@ function StandaloneAdminShell() {
   };
 
   const handleModeratePayout = async (req: PayoutRequest, status: 'approved' | 'rejected') => {
-    const patch = (p: PayoutRequest) => (p.id === req.id ? { ...p, status } : p);
-    if (req.isDemo || !isVerifiedAdmin) {
-      setDemoPayouts((prev) => prev.map(patch));
-      showToast(status === 'approved' ? 'تم اعتماد الطلب (معاينة).' : 'تم رفض الطلب.');
+    if (!isVerifiedAdmin) {
+      showToast('يجب تسجيل الدخول بحساب المشرف لمراجعة طلبات السحب.', 'error');
       return;
     }
     try {
       await updateDoc(doc(db, 'payoutRequests', req.id), { status, updatedAt: serverTimestamp() });
-      setPersistedPayouts((prev) => prev.map(patch));
+      setPersistedPayouts((prev) => prev.map((p) => (p.id === req.id ? { ...p, status } : p)));
       showToast(status === 'approved' ? 'تم اعتماد الطلب وحفظه.' : 'تم رفض الطلب.');
     } catch (error) {
       handleFirestoreError(error, OperationType.UPDATE, `payoutRequests/${req.id}`);
@@ -360,15 +344,13 @@ function StandaloneAdminShell() {
   };
 
   const handleModerateReport = async (rep: ModerationReport, status: 'resolved' | 'dismissed') => {
-    const patch = (r: ModerationReport) => (r.id === rep.id ? { ...r, status } : r);
-    if (rep.isDemo || !isVerifiedAdmin) {
-      setDemoReports((prev) => prev.map(patch));
-      showToast(status === 'resolved' ? 'تمت معالجة البلاغ (معاينة).' : 'تم تجاهل البلاغ.');
+    if (!isVerifiedAdmin) {
+      showToast('يجب تسجيل الدخول بحساب المشرف لمعالجة البلاغات.', 'error');
       return;
     }
     try {
       await updateDoc(doc(db, 'reports', rep.id), { status, updatedAt: serverTimestamp() });
-      setPersistedReports((prev) => prev.map(patch));
+      setPersistedReports((prev) => prev.map((r) => (r.id === rep.id ? { ...r, status } : r)));
       showToast(status === 'resolved' ? 'تمت معالجة البلاغ وحفظه.' : 'تم تجاهل البلاغ.');
     } catch (error) {
       handleFirestoreError(error, OperationType.UPDATE, `reports/${rep.id}`);
@@ -420,11 +402,11 @@ function StandaloneAdminShell() {
       />
       <AdminPortal
         userProfile={userProfile}
-        rooms={[...persistedRooms, ...demoRooms]}
+        rooms={persistedRooms}
         usersList={usersList}
         giftCatalog={giftCatalog}
-        payouts={[...persistedPayouts, ...demoPayouts]}
-        reports={[...persistedReports, ...demoReports]}
+        payouts={persistedPayouts}
+        reports={persistedReports}
         announcement={announcement}
         onExitPortal={userProfile ? () => void handleSignOut() : () => void handleSignIn()}
         onRequireAuth={() => void handleSignIn()}

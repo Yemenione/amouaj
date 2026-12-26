@@ -52,7 +52,7 @@ import {
   setDoc,
   updateDoc,
 } from '../lib/db';
-import { GIFT_EARNING_RATE, VIP_LABELS } from '../data/catalog';
+import { GIFT_EARNING_RATE, VIP_LABELS, VIP_TIERS } from '../data/catalog';
 import {
   listAudioInputDevices,
   MicMeterHandle,
@@ -244,6 +244,8 @@ export function VoiceRoomStage({
   const [unreadCount, setUnreadCount] = useState(0);
   const [chatInput, setChatInput] = useState('');
   const [floatingReactions, setFloatingReactions] = useState<FloatingReaction[]>([]);
+  const [vipEntranceBanner, setVipEntranceBanner] = useState<{ id: string; text: string } | null>(null);
+  const vipJoinSentRef = useRef<string | null>(null);
 
   // Drawers & modals
   const [giftOpen, setGiftOpen] = useState(false);
@@ -591,6 +593,12 @@ export function VoiceRoomStage({
               seenReactionIdsRef.current.add(change.doc.id);
               spawnReaction(change.doc.id, m.text);
             }
+            if (m.type === 'join' && m.senderVip && m.senderVip !== 'none') {
+              setVipEntranceBanner({ id: change.doc.id, text: m.text });
+              window.setTimeout(() => {
+                setVipEntranceBanner((cur) => (cur?.id === change.doc.id ? null : cur));
+              }, 4500);
+            }
           }
         });
       },
@@ -602,6 +610,31 @@ export function VoiceRoomStage({
     );
     return unsub;
   }, [room.id, room.isDemo, room.hostId, room.hostName]);
+
+  // Broadcast VIP entrance announcement when a VIP member joins the room
+  useEffect(() => {
+    if (!userProfile || userProfile.vipTier === 'none' || room.isDemo) return;
+    const key = `${room.id}:${userProfile.uid}`;
+    if (vipJoinSentRef.current === key) return;
+    vipJoinSentRef.current = key;
+
+    const tierCfg = VIP_TIERS.find((t) => t.id === userProfile.vipTier);
+    const vehicle = tierCfg ? ` بمركبة ${tierCfg.vehicleName}` : '';
+    const text = `👑 انضم ${userProfile.displayName} (${VIP_LABELS[userProfile.vipTier]})${vehicle}!`;
+    const msgId = safeId('vipjoin');
+    void setDoc(doc(db, `liveRooms/${room.id}/messages`, msgId), {
+      id: msgId,
+      roomId: room.id,
+      senderId: userProfile.uid,
+      senderName: userProfile.displayName,
+      senderUsername: userProfile.username || '',
+      senderVip: userProfile.vipTier,
+      senderFrame: userProfile.avatarFrame || 'none',
+      type: 'join',
+      text: text.slice(0, 280),
+      createdAt: serverTimestamp(),
+    }).catch(() => {});
+  }, [room.id, room.isDemo, userProfile]);
 
   const displayedMessages = useMemo(() => {
     if (pendingMessages.length === 0) return messages;
@@ -1969,6 +2002,14 @@ export function VoiceRoomStage({
             </div>
           )}
 
+          {/* VIP Entrance Notification Banner */}
+          {vipEntranceBanner && (
+            <div className="pointer-events-none relative z-30 mx-auto mt-1 px-4 py-2 rounded-full bg-gradient-to-l from-[#F59E0B] via-[#FBBF24] to-[#D97706] text-slate-950 text-xs sm:text-sm font-bold shadow-xl flex items-center gap-2 animate-entrance-banner max-w-[92vw]">
+              <Crown className="w-4 h-4 shrink-0" />
+              <span className="truncate">{vipEntranceBanner.text}</span>
+            </div>
+          )}
+
           {/* Main Scrollable Stage */}
           <div className="relative z-10 flex-1 overflow-y-auto px-4 md:px-8 pb-2 flex flex-col">
             {/* Compact Status Bar: Live dot + real timer + room info */}
@@ -2844,7 +2885,17 @@ export function VoiceRoomStage({
               <button
                 type="button"
                 onClick={() => {
-                  void copyToClipboard(`${window.location.origin}/?room=${liveRoom.id}`).then((ok) => {
+                  const shareUrl = `${window.location.origin}/?room=${liveRoom.id}`;
+                  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+                    void navigator
+                      .share({
+                        title: liveRoom.title,
+                        text: `انضم إلى غرفة "${liveRoom.title}" على موج لايف`,
+                        url: shareUrl,
+                      })
+                      .catch(() => {});
+                  }
+                  void copyToClipboard(shareUrl).then((ok) => {
                     if (ok) {
                       setRoomLinkCopied(true);
                       window.setTimeout(() => setRoomLinkCopied(false), 1800);

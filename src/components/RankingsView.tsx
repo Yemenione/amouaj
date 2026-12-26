@@ -1,17 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Award, Crown, Diamond, Flame, Swords, Trophy } from 'lucide-react';
-import {
-  INITIAL_RANKINGS_CREATORS,
-  INITIAL_RANKINGS_PK,
-  INITIAL_RANKINGS_WEALTH,
-  VIP_LABELS,
-} from '../data/catalog';
+import { VIP_LABELS } from '../data/catalog';
 import { calcCharmLevel, calcWealthLevel } from '../lib/audioEngine';
-import { UserProfile } from '../types';
+import { LeaderboardEntry, LiveRoom, PublicProfile, UserProfile } from '../types';
 import { MediaImage } from './MediaImage';
 
 interface RankingsViewProps {
   userProfile: UserProfile | null;
+  allProfiles?: PublicProfile[];
+  allRooms?: LiveRoom[];
   onRequireAuth: () => void;
   onUpdateProfile: (payload: { displayName: string }) => Promise<void>;
 }
@@ -19,14 +16,10 @@ interface RankingsViewProps {
 type BoardType = 'creators' | 'wealth' | 'pk';
 type Period = 'daily' | 'weekly' | 'all';
 
-const PERIOD_MULTIPLIER: Record<Period, number> = {
-  daily: 0.25,
-  weekly: 1,
-  all: 3.4,
-};
-
 export function RankingsView({
   userProfile,
+  allProfiles = [],
+  allRooms = [],
   onRequireAuth,
   onUpdateProfile,
 }: RankingsViewProps) {
@@ -35,20 +28,56 @@ export function RankingsView({
   const [editName, setEditName] = useState(userProfile?.displayName || '');
   const [saving, setSaving] = useState(false);
 
-  const entries = useMemo(() => {
-    const base =
-      board === 'creators'
-        ? INITIAL_RANKINGS_CREATORS
-        : board === 'wealth'
-          ? INITIAL_RANKINGS_WEALTH
-          : INITIAL_RANKINGS_PK;
-    const mult = PERIOD_MULTIPLIER[period];
-    return base.map((item, idx) => ({
-      ...item,
-      rank: idx + 1,
-      score: Math.round(item.score * mult),
-    }));
-  }, [board, period]);
+  const entries = useMemo<LeaderboardEntry[]>(() => {
+    if (board === 'creators') {
+      return [...allProfiles]
+        .filter((p) => (p.diamonds || 0) > 0)
+        .sort((a, b) => (b.diamonds || 0) - (a.diamonds || 0))
+        .slice(0, 20)
+        .map((p, idx) => ({
+          rank: idx + 1,
+          id: p.uid,
+          name: p.displayName,
+          avatar: p.photoURL || '',
+          vipTier: p.vipTier || 'none',
+          score: p.diamonds || 0,
+          level: calcCharmLevel(p.diamonds || 0).level,
+          subtitle: p.username ? `@${p.username}` : 'مضيف صوتي',
+        }));
+    }
+
+    if (board === 'wealth') {
+      return [...allProfiles]
+        .filter((p) => (p.spentCoins || 0) > 0)
+        .sort((a, b) => (b.spentCoins || 0) - (a.spentCoins || 0))
+        .slice(0, 20)
+        .map((p, idx) => ({
+          rank: idx + 1,
+          id: p.uid,
+          name: p.displayName,
+          avatar: p.photoURL || '',
+          vipTier: p.vipTier || 'none',
+          score: p.spentCoins || 0,
+          level: calcWealthLevel(p.spentCoins || 0).level,
+          subtitle: p.vipTier && p.vipTier !== 'none' ? VIP_LABELS[p.vipTier] : 'داعم نشط',
+        }));
+    }
+
+    return [...allRooms]
+      .filter((r) => r.isPk || r.pkHostScore > 0 || r.diamondsEarned > 0)
+      .sort((a, b) => (b.pkHostScore + b.pkOpponentScore + b.diamondsEarned) - (a.pkHostScore + a.pkOpponentScore + a.diamondsEarned))
+      .slice(0, 20)
+      .map((r, idx) => ({
+        rank: idx + 1,
+        id: r.id,
+        name: r.hostName,
+        avatar: r.hostAvatar || r.coverUrl || '',
+        vipTier: 'none',
+        score: r.pkHostScore + r.pkOpponentScore + r.diamondsEarned,
+        level: calcCharmLevel(r.diamondsEarned).level,
+        subtitle: r.title,
+      }));
+  }, [allProfiles, allRooms, board]);
 
   const wealthXp = calcWealthLevel(userProfile?.spentCoins || 0);
   const charmXp = calcCharmLevel(userProfile?.diamonds || 0);

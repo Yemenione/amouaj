@@ -34,14 +34,40 @@ export function WalletVipView({
   const [payoutDiamonds, setPayoutDiamonds] = useState('10000');
   const [payoutMethod, setPayoutMethod] = useState('تحويل بنكي');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [stripeNotice, setStripeNotice] = useState('');
 
   const handleTopUp = async (pack: CoinPackage) => {
     if (!userProfile) {
       onRequireAuth();
       return;
     }
+    setStripeNotice('');
     setBusyId(pack.id);
     try {
+      const res = await fetch('/api/stripe-checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          packageId: pack.id,
+          uid: userProfile.uid,
+          origin: window.location.origin,
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { url?: string };
+        if (data.url) {
+          window.location.href = data.url;
+          return;
+        }
+      }
+      const errBody = (await res.json().catch(() => ({}))) as { code?: string; error?: string };
+      if (errBody.code === 'STRIPE_NOT_CONFIGURED' || res.status === 404 || res.status === 503) {
+        setStripeNotice('بوابة Stripe جاهزة وتنتظر إضافة STRIPE_SECRET_KEY في Vercel — تم تنفيذ الشحن التجريبي مؤقتاً.');
+        await onTopUp(pack);
+        return;
+      }
+      setStripeNotice(errBody.error || 'تعذر بدء الدفع عبر Stripe.');
+    } catch {
       await onTopUp(pack);
     } finally {
       setBusyId(null);
@@ -156,10 +182,15 @@ export function WalletVipView({
       {/* Coin Packages */}
       <div className="space-y-4">
         <div className="space-y-1">
-          <h2 className="text-xl font-bold font-display text-white">شحن العملات الافتراضية</h2>
+          <h2 className="text-xl font-bold font-display text-white">شحن العملات عبر Stripe</h2>
           <p className="text-xs text-slate-400">
-            إضافة تجريبية فورية للرصيد داخل حسابك لاختبار إرسال الهدايا والعضويات.
+            ادفع بأمان بالبطاقة البنكية أو Apple Pay عبر Stripe لشراء العملات وإرسال الهدايا وتفعيل VIP.
           </p>
+          {stripeNotice && (
+            <p className="text-xs text-[#FCD34D] bg-[#F59E0B]/10 border border-[#F59E0B]/30 rounded-xl px-3 py-2 mt-2">
+              {stripeNotice}
+            </p>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

@@ -34,16 +34,14 @@ type AccessMode = 'public' | 'pin' | 'vip';
 
 export function GoLiveModal({
   open,
-  initialRoomType = 'live',
   onClose,
   onSubmit,
 }: GoLiveModalProps) {
   const [title, setTitle] = useState('');
-  const [roomType, setRoomType] = useState<RoomType>(initialRoomType);
-  const [category, setCategory] = useState<RoomCategory>(initialRoomType === 'voice' ? 'voice' : 'pk');
-  const [isPk, setIsPk] = useState(initialRoomType !== 'voice');
-  const [pkOpponentName, setPkOpponentName] = useState('خالد المنصوري');
-  const [coverUrl, setCoverUrl] = useState(initialRoomType === 'voice' ? IMAGES.voiceLounge : IMAGES.heroLiveStage);
+  const [category, setCategory] = useState<RoomCategory>('voice');
+  const [isPk, setIsPk] = useState(false);
+  const [pkOpponentName, setPkOpponentName] = useState('');
+  const [coverUrl, setCoverUrl] = useState(IMAGES.voiceLounge);
   const [accessMode, setAccessMode] = useState<AccessMode>('public');
   const [roomPin, setRoomPin] = useState('');
   const [minVipTier, setMinVipTier] = useState<VipTier>('knight');
@@ -54,15 +52,14 @@ export function GoLiveModal({
 
   useEffect(() => {
     if (!open) return;
-    setRoomType(initialRoomType);
-    setCategory(initialRoomType === 'voice' ? 'voice' : 'pk');
-    setIsPk(initialRoomType !== 'voice');
-    setCoverUrl(initialRoomType === 'voice' ? IMAGES.voiceLounge : IMAGES.heroLiveStage);
+    setCategory('voice');
+    setIsPk(false);
+    setCoverUrl(IMAGES.voiceLounge);
     setAccessMode('public');
     setRoomPin('');
     setMinVipTier('knight');
     setError('');
-  }, [open, initialRoomType]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -99,10 +96,10 @@ export function GoLiveModal({
     try {
       await onSubmit({
         title: trimmed.slice(0, 120),
-        category: roomType === 'voice' ? 'voice' : category,
-        roomType,
-        isPk: roomType === 'live' && (isPk || category === 'pk'),
-        pkOpponentName: roomType === 'live' && isPk ? pkOpponentName.trim() || 'منافس مباشر' : undefined,
+        category: isPk ? 'pk' : category,
+        roomType: 'voice',
+        isPk: isPk || category === 'pk',
+        pkOpponentName: isPk ? pkOpponentName.trim() || 'منافس صوتي' : undefined,
         coverUrl,
         isLocked: accessMode === 'pin',
         roomPin: accessMode === 'pin' ? cleanPin.slice(0, 12) : '',
@@ -140,47 +137,16 @@ export function GoLiveModal({
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
-          {/* Room type segmented control */}
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-slate-300">نوع الغرفة</label>
-            <div className="grid grid-cols-2 gap-2 p-1 bg-[#090A0F] rounded-xl border border-white/[0.06]">
-              <button
-                type="button"
-                onClick={() => {
-                  setRoomType('live');
-                  setCategory('pk');
-                }}
-                className={`min-h-[44px] flex items-center justify-center gap-2 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
-                  roomType === 'live'
-                    ? 'bg-[#171A24] text-white border border-white/10'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <Radio className="w-4 h-4 text-[#F43F5E]" />
-                <span>غرفة مباشرة / PK (صور)</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setRoomType('voice');
-                  setIsPk(false);
-                }}
-                className={`min-h-[44px] flex items-center justify-center gap-2 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
-                  roomType === 'voice'
-                    ? 'bg-[#171A24] text-white border border-white/10'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <Mic className="w-4 h-4 text-[#F59E0B]" />
-                <span>غرفة صوتية (8 مقاعد)</span>
-              </button>
-            </div>
+          {/* Voice room badge */}
+          <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#F59E0B]/10 border border-[#F59E0B]/25 text-xs text-[#FCD34D]">
+            <Mic className="w-4 h-4 shrink-0" />
+            <span>غرفة صوتية تفاعلية (المضيف + 8 مقاعد صوتية · بدون فيديو)</span>
           </div>
 
           {/* Title */}
           <div className="space-y-2">
             <label htmlFor="room-title-input" className="block text-sm font-medium text-slate-300">
-              عنوان الغرفة
+              عنوان الغرفة الصوتية
             </label>
             <input
               id="room-title-input"
@@ -188,11 +154,7 @@ export function GoLiveModal({
               value={title}
               maxLength={120}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder={
-                roomType === 'voice'
-                  ? 'مثال: سهرة دردشة وشعر مفتوحة للجميع'
-                  : 'مثال: تحدي PK المسائي — دعم مباشر'
-              }
+              placeholder="مثال: سهرة دردشة وشعر مفتوحة للجميع"
               className="w-full px-4 py-2.5 rounded-lg bg-[#090A0F] border border-white/10 text-white placeholder:text-slate-500 text-sm focus:outline-none focus:border-[#F43F5E]"
             />
           </div>
@@ -242,51 +204,48 @@ export function GoLiveModal({
             </div>
           </div>
 
-          {roomType === 'live' && (
-            <>
-              <div className="space-y-2">
-                <label htmlFor="room-category" className="block text-sm font-medium text-slate-300">
-                  التصنيف
-                </label>
-                <select
-                  id="room-category"
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value as RoomCategory)}
-                  className="w-full px-3 py-2.5 rounded-lg bg-[#090A0F] border border-white/10 text-white text-sm focus:outline-none focus:border-[#F43F5E]"
-                >
-                  <option value="pk">تحدي PK</option>
-                  <option value="music">طرب وموسيقى</option>
-                  <option value="gaming">ألعاب</option>
-                  <option value="talk">حوار وسوالف</option>
-                </select>
-              </div>
+          <div className="space-y-2">
+            <label htmlFor="room-category" className="block text-sm font-medium text-slate-300">
+              التصنيف
+            </label>
+            <select
+              id="room-category"
+              value={category}
+              onChange={(e) => setCategory(e.target.value as RoomCategory)}
+              className="w-full px-3 py-2.5 rounded-lg bg-[#090A0F] border border-white/10 text-white text-sm focus:outline-none focus:border-[#F43F5E]"
+            >
+              <option value="voice">مجلس صوتي</option>
+              <option value="pk">تحدي PK صوتي</option>
+              <option value="music">طرب وموسيقى</option>
+              <option value="gaming">ألعاب</option>
+              <option value="talk">حوار وسوالف</option>
+            </select>
+          </div>
 
-              <div className="p-3.5 rounded-xl bg-[#090A0F] border border-white/[0.06] space-y-3">
-                <label className="flex items-center justify-between cursor-pointer">
-                  <span className="flex items-center gap-2 text-sm text-white font-medium">
-                    <Swords className="w-4 h-4 text-[#F43F5E]" />
-                    تفعيل جولة تحدي PK مباشرة
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={isPk}
-                    onChange={(e) => setIsPk(e.target.checked)}
-                    className="w-4 h-4 accent-[#F43F5E]"
-                  />
-                </label>
-                {isPk && (
-                  <input
-                    type="text"
-                    value={pkOpponentName}
-                    maxLength={80}
-                    onChange={(e) => setPkOpponentName(e.target.value)}
-                    placeholder="اسم المضيف المنافس"
-                    className="w-full px-3 py-2 rounded-lg bg-[#11131B] border border-white/10 text-white placeholder:text-slate-500 text-sm focus:outline-none focus:border-[#F43F5E]"
-                  />
-                )}
-              </div>
-            </>
-          )}
+          <div className="p-3.5 rounded-xl bg-[#090A0F] border border-white/[0.06] space-y-3">
+            <label className="flex items-center justify-between cursor-pointer">
+              <span className="flex items-center gap-2 text-sm text-white font-medium">
+                <Swords className="w-4 h-4 text-[#F43F5E]" />
+                تفعيل جولة تحدي PK صوتية
+              </span>
+              <input
+                type="checkbox"
+                checked={isPk}
+                onChange={(e) => setIsPk(e.target.checked)}
+                className="w-4 h-4 accent-[#F43F5E]"
+              />
+            </label>
+            {isPk && (
+              <input
+                type="text"
+                value={pkOpponentName}
+                maxLength={80}
+                onChange={(e) => setPkOpponentName(e.target.value)}
+                placeholder="اسم المضيف المنافس"
+                className="w-full px-3 py-2 rounded-lg bg-[#11131B] border border-white/10 text-white placeholder:text-slate-500 text-sm focus:outline-none focus:border-[#F43F5E]"
+              />
+            )}
+          </div>
 
           {/* Privacy / Access Gate: Public, PIN Lock, or VIP-only */}
           <div className="p-4 rounded-xl bg-[#090A0F] border border-white/[0.08] space-y-3">

@@ -3,6 +3,7 @@ import {
   auth,
   onAuthStateChanged,
   signOutAccount,
+  supabase,
   type AppAuthUser as User,
 } from './lib/supabase';
 import {
@@ -30,14 +31,10 @@ import {
   Coins,
   Crown,
   Diamond,
-  Eye,
-  Heart,
   Lock,
   LogOut,
   Megaphone,
   Mic,
-  Play,
-  Radio,
   Swords,
   Trophy,
   User as UserIcon,
@@ -94,7 +91,6 @@ import { CallOverlay } from './components/CallOverlay';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FriendsChatView, FriendsSubTab } from './components/FriendsChatView';
 import { GoLiveModal } from './components/GoLiveModal';
-import { LiveRoomStage } from './components/LiveRoomStage';
 import { MediaImage } from './components/MediaImage';
 import { MomentsView } from './components/MomentsView';
 import { ProfileView } from './components/ProfileView';
@@ -125,7 +121,6 @@ function MawjLiveApp() {
   const [activeRoomId, setActiveRoomId] = useState<string | null>(null);
   const [goLiveOpen, setGoLiveOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [goLiveInitialType, setGoLiveInitialType] = useState<RoomType>('voice');
   const [momentCreateTick, setMomentCreateTick] = useState(0);
   const [toast, setToast] = useState<{ text: string; tone: 'success' | 'error' } | null>(null);
   const [followedUids, setFollowedUids] = useState<Set<string>>(() => new Set());
@@ -274,6 +269,65 @@ function MawjLiveApp() {
     });
     return unsub;
   }, [showToast, syncPublicProfile]);
+
+  // Realtime sync for the logged-in user's own wallet & VIP state (live diamonds on received gifts)
+  useEffect(() => {
+    if (!authReady || !authUser) return;
+    const unsubMe = onSnapshot(
+      doc(db, 'users', authUser.uid),
+      (snap) => {
+        if (snap.exists()) {
+          setUserProfile(snap.data() as UserProfile);
+        }
+      },
+      () => {},
+    );
+    return () => unsubMe();
+  }, [authReady, authUser]);
+
+  // Verify Stripe Checkout return session & credit coins atomically
+  useEffect(() => {
+    if (!authReady || !authUser || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get('stripe_session_id');
+    const canceled = params.get('stripe_canceled');
+    if (canceled) {
+      showToast('تم إلغاء عملية الدفع في Stripe.', 'error');
+      window.history.replaceState({}, '', window.location.pathname);
+      return;
+    }
+    if (!sessionId) return;
+
+    window.history.replaceState({}, '', window.location.pathname);
+    void (async () => {
+      try {
+        const res = await fetch('/api/stripe-verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId }),
+        });
+        const data = (await res.json()) as {
+          paid?: boolean;
+          uid?: string;
+          totalCoins?: number;
+          priceUsd?: number;
+        };
+        if (res.ok && data.paid && data.totalCoins && data.totalCoins > 0) {
+          await supabase.rpc('credit_topup_tx', {
+            p_coins_added: data.totalCoins,
+            p_amount_usd: data.priceUsd || 0,
+            p_description: `شحن Stripe (${data.totalCoins.toLocaleString('en-US')} عملة)`,
+          });
+          setActiveTab('wallet');
+          showToast(`تم تأكيد الدفع وإضافة ${data.totalCoins.toLocaleString('en-US')} عملة إلى محفظتك!`);
+        } else {
+          showToast('تعذر التحقق من عملية الدفع في Stripe.', 'error');
+        }
+      } catch {
+        showToast('تعذر التحقق من عملية الدفع في Stripe.', 'error');
+      }
+    })();
+  }, [authReady, authUser, showToast]);
 
   const loadPublicData = useCallback(async () => {
     try {
@@ -825,20 +879,18 @@ function MawjLiveApp() {
   };
 
   const allRooms = useMemo(() => {
-    const merged = [...persistedRooms, ...demoRooms].filter((r) => r.isLive);
-    return merged.sort((a, b) => Number(Boolean(b.isFeatured)) - Number(Boolean(a.isFeatured)));
-  }, [persistedRooms, demoRooms]);
+    return persistedRooms
+      .filter((r) => r.isLive)
+      .sort((a, b) => Number(Boolean(b.isFeatured)) - Number(Boolean(a.isFeatured)));
+  }, [persistedRooms]);
 
-  const liveVideoRooms = useMemo(() => allRooms.filter((r) => r.roomType === 'live'), [allRooms]);
-  const voiceRooms = useMemo(() => allRooms.filter((r) => r.roomType === 'voice'), [allRooms]);
-  const filteredLiveRooms = useMemo(() => {
-    if (categoryFilter === 'all') return liveVideoRooms;
-    if (categoryFilter === 'pk') return liveVideoRooms.filter((r) => r.isPk || r.category === 'pk');
-    return liveVideoRooms.filter((r) => r.category === categoryFilter);
-  }, [liveVideoRooms, categoryFilter]);
+  const voiceRooms = useMemo(() => {
+    if (categoryFilter === 'all') return allRooms;
+    if (categoryFilter === 'pk') return allRooms.filter((r) => r.isPk || r.category === 'pk');
+    return allRooms.filter((r) => r.category === categoryFilter);
+  }, [allRooms, categoryFilter]);
 
-  const featuredRoom = liveVideoRooms[0] || INITIAL_LIVE_ROOMS[0];
-  const allMoments = useMemo(() => [...persistedMoments, ...demoMoments], [persistedMoments, demoMoments]);
+  const allMoments = useMemo(() => persistedMoments, [persistedMoments]);
   const activeRoom = useMemo(
     () => (activeRoomId ? allRooms.find((r) => r.id === activeRoomId) || null : null),
     [activeRoomId, allRooms],
@@ -954,7 +1006,7 @@ function MawjLiveApp() {
       likesCount: 0,
       diamondsEarned: 0,
       pkOpponentName: payload.pkOpponentName || '',
-      pkOpponentAvatar: payload.isPk ? INITIAL_LIVE_ROOMS[0].pkOpponentAvatar || payload.coverUrl : '',
+      pkOpponentAvatar: payload.isPk ? payload.coverUrl : '',
       pkHostScore: 0,
       pkOpponentScore: 0,
       seats: initialSeats,
@@ -1024,70 +1076,43 @@ function MawjLiveApp() {
       return false;
     }
 
-    const nextCoins = userProfile.coins - totalCoins;
-    const nextSpent = (userProfile.spentCoins || 0) + totalCoins;
-    const txId = safeId('tx');
-    const newTx: WalletTransaction = {
-      id: txId,
-      ownerId: userProfile.uid,
-      ownerName: userProfile.displayName,
-      type: 'gift',
-      amountCoins: -totalCoins,
-      amountUsd: Number((totalCoins * 0.01).toFixed(2)),
-      description: `إرسال ×${qty} ${gift.name} إلى ${recipientLabel}`.slice(0, 200),
-      targetRoomId: room.id,
-      targetName: recipientLabel.slice(0, 100),
-      status: 'completed',
-    };
-
     try {
-      const batch = writeBatch(db);
-      batch.update(doc(db, 'users', userProfile.uid), {
-        coins: nextCoins,
-        spentCoins: nextSpent,
-        updatedAt: serverTimestamp(),
+      const targetUids = Array.from(new Set(targets.map((t) => t.uid).filter(Boolean)));
+      const { data: rpcData, error: rpcError } = await supabase.rpc('send_gift_tx', {
+        p_room_id: room.id,
+        p_gift_id: gift.id,
+        p_quantity: qty,
+        p_recipient_uids: targetUids,
+        p_pk_target: pkTarget,
       });
-      batch.set(doc(db, 'transactions', txId), { ...newTx, createdAt: serverTimestamp() });
+      if (rpcError) throw rpcError;
 
-      if (!room.isDemo) {
-        const roomUpdates: Record<string, unknown> = {
-          diamondsEarned: increment(calcGiftEarning(totalCoins, GIFT_EARNING_RATE)),
-          updatedAt: serverTimestamp(),
-        };
-        if (room.isPk) {
-          if (pkTarget === 'opponent') roomUpdates.pkOpponentScore = increment(totalCoins);
-          else roomUpdates.pkHostScore = increment(totalCoins);
-        }
-        batch.update(doc(db, 'liveRooms', room.id), roomUpdates);
-      }
+      const result = (rpcData || {}) as {
+        coins?: number;
+        spentCoins?: number;
+        earnedTotal?: number;
+        txId?: string;
+      };
+      const nextCoins = typeof result.coins === 'number' ? result.coins : userProfile.coins - totalCoins;
+      const nextSpent = typeof result.spentCoins === 'number' ? result.spentCoins : (userProfile.spentCoins || 0) + totalCoins;
+      const earnedTotal = typeof result.earnedTotal === 'number' ? result.earnedTotal : calcGiftEarning(totalCoins, GIFT_EARNING_RATE);
 
-      await batch.commit();
+      const newTx: WalletTransaction = {
+        id: result.txId || safeId('tx'),
+        ownerId: userProfile.uid,
+        ownerName: userProfile.displayName,
+        type: 'gift',
+        amountCoins: -totalCoins,
+        amountUsd: Number((totalCoins * 0.01).toFixed(2)),
+        description: `إرسال ×${qty} ${gift.name} إلى ${recipientLabel}`.slice(0, 200),
+        targetRoomId: room.id,
+        targetName: recipientLabel.slice(0, 100),
+        status: 'completed',
+      };
 
       const nextProfile: UserProfile = { ...userProfile, coins: nextCoins, spentCoins: nextSpent };
       setUserProfile(nextProfile);
       setTransactions((prev) => [newTx, ...prev]);
-      void syncPublicProfile(nextProfile);
-
-      const earnedTotal = calcGiftEarning(totalCoins, GIFT_EARNING_RATE);
-      if (!room.isDemo) {
-        const perTargetDiamonds = calcGiftEarning(gift.coins * qty, GIFT_EARNING_RATE);
-        for (const target of targets) {
-          if (!target.uid || target.uid === userProfile.uid) continue;
-          try {
-            const targetPubRef = doc(db, 'publicProfiles', target.uid);
-            const targetPubSnap = await getDoc(targetPubRef);
-            if (targetPubSnap.exists()) {
-              await updateDoc(targetPubRef, {
-                diamonds: increment(perTargetDiamonds),
-                [`receivedGifts.${gift.id}`]: increment(qty),
-                updatedAt: serverTimestamp(),
-              });
-            }
-          } catch {
-            // best-effort recipient gift wall update
-          }
-        }
-      }
 
       const patchRoom = (r: LiveRoom): LiveRoom =>
         r.id !== room.id
@@ -1100,8 +1125,7 @@ function MawjLiveApp() {
                 r.isPk && pkTarget === 'opponent' ? r.pkOpponentScore + totalCoins : r.pkOpponentScore,
             };
 
-      if (room.isDemo) setDemoRooms((prev) => prev.map(patchRoom));
-      else setPersistedRooms((prev) => prev.map(patchRoom));
+      setPersistedRooms((prev) => prev.map(patchRoom));
 
       showToast(
         qty > 1
@@ -1110,35 +1134,14 @@ function MawjLiveApp() {
       );
       return true;
     } catch (error) {
+      showToast('تعذر إرسال الهدية. تحقق من رصيدك واتصالك.', 'error');
       handleFirestoreError(error, OperationType.WRITE, 'transactions');
       return false;
     }
   };
 
-  const handleLikeRoom = async (room: LiveRoom) => {
-    const patch = (r: LiveRoom) => (r.id === room.id ? { ...r, likesCount: r.likesCount + 1 } : r);
-    if (room.isDemo) {
-      setDemoRooms((prev) => prev.map(patch));
-      return;
-    }
-    setPersistedRooms((prev) => prev.map(patch));
-    if (!userProfile) return;
-    try {
-      await updateDoc(doc(db, 'liveRooms', room.id), {
-        likesCount: increment(1),
-        updatedAt: serverTimestamp(),
-      });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `liveRooms/${room.id}`);
-    }
-  };
-
   const handleUpdateSeats = async (room: LiveRoom, seats: VoiceSeat[]) => {
     const patch = (r: LiveRoom) => (r.id === room.id ? { ...r, seats } : r);
-    if (room.isDemo) {
-      setDemoRooms((prev) => prev.map(patch));
-      return;
-    }
     setPersistedRooms((prev) => prev.map(patch));
     try {
       await updateDoc(doc(db, 'liveRooms', room.id), {
@@ -1152,10 +1155,6 @@ function MawjLiveApp() {
 
   const handleLikeMoment = async (moment: MomentItem) => {
     const patch = (m: MomentItem) => (m.id === moment.id ? { ...m, likesCount: m.likesCount + 1 } : m);
-    if (moment.isDemo) {
-      setDemoMoments((prev) => prev.map(patch));
-      return;
-    }
     setPersistedMoments((prev) => prev.map(patch));
     if (!userProfile) return;
     try {
@@ -1216,8 +1215,7 @@ function MawjLiveApp() {
         }).catch(() => {});
       }
       const patch = (m: MomentItem) => (m.id === moment.id ? { ...m, giftsCount: m.giftsCount + 1 } : m);
-      if (moment.isDemo) setDemoMoments((prev) => prev.map(patch));
-      else setPersistedMoments((prev) => prev.map(patch));
+      setPersistedMoments((prev) => prev.map(patch));
       showToast(`تم إرسال وردة حمراء إلى ${moment.authorName} (ربح +${earnedDiamonds} ماسة = 20%).`);
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, 'moments');
@@ -1498,30 +1496,30 @@ function MawjLiveApp() {
   const handleTopUp = async (pack: CoinPackage) => {
     if (!userProfile) return;
     const added = pack.coins + pack.bonusCoins;
-    const nextCoins = userProfile.coins + added;
-    const txId = safeId('topup');
-    const newTx: WalletTransaction = {
-      id: txId,
-      ownerId: userProfile.uid,
-      ownerName: userProfile.displayName,
-      type: 'topup',
-      amountCoins: added,
-      amountUsd: pack.priceUsd,
-      description: `شحن ${pack.label} (${added.toLocaleString('en-US')} عملة)`,
-      status: 'completed',
-    };
     try {
-      const batch = writeBatch(db);
-      batch.update(doc(db, 'users', userProfile.uid), {
-        coins: nextCoins,
-        updatedAt: serverTimestamp(),
+      const { data: rpcData, error: rpcError } = await supabase.rpc('credit_topup_tx', {
+        p_coins_added: added,
+        p_amount_usd: pack.priceUsd,
+        p_description: `شحن ${pack.label} (${added.toLocaleString('en-US')} عملة)`,
       });
-      batch.set(doc(db, 'transactions', txId), { ...newTx, createdAt: serverTimestamp() });
-      await batch.commit();
+      if (rpcError) throw rpcError;
+      const result = (rpcData || {}) as { coins?: number; txId?: string };
+      const nextCoins = typeof result.coins === 'number' ? result.coins : userProfile.coins + added;
+      const newTx: WalletTransaction = {
+        id: result.txId || safeId('topup'),
+        ownerId: userProfile.uid,
+        ownerName: userProfile.displayName,
+        type: 'topup',
+        amountCoins: added,
+        amountUsd: pack.priceUsd,
+        description: `شحن ${pack.label} (${added.toLocaleString('en-US')} عملة)`,
+        status: 'completed',
+      };
       setUserProfile((prev) => (prev ? { ...prev, coins: nextCoins } : prev));
       setTransactions((prev) => [newTx, ...prev]);
       showToast(`تمت إضافة ${added.toLocaleString('en-US')} عملة إلى محفظتك.`);
     } catch (error) {
+      showToast('تعذر إتمام الشحن حالياً.', 'error');
       handleFirestoreError(error, OperationType.WRITE, 'transactions');
     }
   };
@@ -1532,40 +1530,34 @@ function MawjLiveApp() {
       showToast('رصيد العملات غير كافٍ لتفعيل هذه العضوية.', 'error');
       return;
     }
-    const nextCoins = userProfile.coins - tier.priceCoins;
-    const nextSpent = (userProfile.spentCoins || 0) + tier.priceCoins;
-    const txId = safeId('vip');
-    const newTx: WalletTransaction = {
-      id: txId,
-      ownerId: userProfile.uid,
-      ownerName: userProfile.displayName,
-      type: 'vip',
-      amountCoins: -tier.priceCoins,
-      amountUsd: Number((tier.priceCoins * 0.01).toFixed(2)),
-      description: `تفعيل ${tier.name} ومركبة ${tier.vehicleName}`,
-      status: 'completed',
-    };
+    const description = `تفعيل ${tier.name} ومركبة ${tier.vehicleName}`;
     try {
-      const batch = writeBatch(db);
-      batch.update(doc(db, 'users', userProfile.uid), {
-        coins: nextCoins,
-        spentCoins: nextSpent,
-        vipTier: tier.id,
-        updatedAt: serverTimestamp(),
+      const { data: rpcData, error: rpcError } = await supabase.rpc('purchase_vip_tx', {
+        p_tier_id: tier.id,
+        p_price_coins: tier.priceCoins,
+        p_description: description,
       });
-      batch.set(doc(db, 'transactions', txId), { ...newTx, createdAt: serverTimestamp() });
-      await batch.commit();
-      const nextProfile: UserProfile = {
-        ...userProfile,
-        coins: nextCoins,
-        spentCoins: nextSpent,
-        vipTier: tier.id,
+      if (rpcError) throw rpcError;
+      const result = (rpcData || {}) as { coins?: number; spentCoins?: number; txId?: string };
+      const nextCoins = typeof result.coins === 'number' ? result.coins : userProfile.coins - tier.priceCoins;
+      const nextSpent = typeof result.spentCoins === 'number' ? result.spentCoins : (userProfile.spentCoins || 0) + tier.priceCoins;
+      const newTx: WalletTransaction = {
+        id: result.txId || safeId('vip'),
+        ownerId: userProfile.uid,
+        ownerName: userProfile.displayName,
+        type: 'vip',
+        amountCoins: -tier.priceCoins,
+        amountUsd: Number((tier.priceCoins * 0.01).toFixed(2)),
+        description,
+        status: 'completed',
       };
-      setUserProfile(nextProfile);
+      setUserProfile((prev) =>
+        prev ? { ...prev, coins: nextCoins, spentCoins: nextSpent, vipTier: tier.id } : prev,
+      );
       setTransactions((prev) => [newTx, ...prev]);
-      void syncPublicProfile(nextProfile);
       showToast(`مبروك! تم تفعيل ${tier.name} بنجاح.`);
     } catch (error) {
+      showToast('تعذر تفعيل عضوية VIP. تحقق من رصيدك.', 'error');
       handleFirestoreError(error, OperationType.WRITE, 'users');
     }
   };
@@ -1575,26 +1567,37 @@ function MawjLiveApp() {
     method: string;
   }) => {
     if (!userProfile) return;
-    const requestId = safeId('pay');
-    const usdAmount = Number((payload.diamondsAmount * 0.005).toFixed(2));
-    const newRequest: PayoutRequest = {
-      id: requestId,
-      ownerId: userProfile.uid,
-      creatorName: userProfile.displayName,
-      diamondsAmount: payload.diamondsAmount,
-      usdAmount,
-      method: payload.method,
-      status: 'pending',
-    };
+    if (userProfile.diamonds < payload.diamondsAmount) {
+      showToast('رصيد الماسات غير كافٍ لهذا السحب.', 'error');
+      return;
+    }
     try {
-      await setDoc(doc(db, 'payoutRequests', requestId), {
-        ...newRequest,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
+      const { data: rpcData, error: rpcError } = await supabase.rpc('request_payout_tx', {
+        p_diamonds_amount: payload.diamondsAmount,
+        p_method: payload.method,
       });
-      showToast('تم إرسال طلب السحب للمراجعة.');
+      if (rpcError) throw rpcError;
+      const result = (rpcData || {}) as { diamonds?: number; usdAmount?: number; txId?: string };
+      const nextDiamonds =
+        typeof result.diamonds === 'number' ? result.diamonds : userProfile.diamonds - payload.diamondsAmount;
+      const usdAmount =
+        typeof result.usdAmount === 'number' ? result.usdAmount : Number((payload.diamondsAmount * 0.005).toFixed(2));
+      const newTx: WalletTransaction = {
+        id: result.txId || safeId('txpay'),
+        ownerId: userProfile.uid,
+        ownerName: userProfile.displayName,
+        type: 'payout',
+        amountCoins: -payload.diamondsAmount,
+        amountUsd: usdAmount,
+        description: `طلب سحب ${payload.diamondsAmount.toLocaleString('en-US')} ماسة (${payload.method})`,
+        status: 'pending',
+      };
+      setUserProfile((prev) => (prev ? { ...prev, diamonds: nextDiamonds } : prev));
+      setTransactions((prev) => [newTx, ...prev]);
+      showToast(`تم إرسال طلب سحب $${usdAmount.toFixed(2)} وخصم الماسات بنجاح.`);
     } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, `payoutRequests/${requestId}`);
+      showToast('تعذر إرسال طلب السحب (الحد الأدنى 500 ماسة).', 'error');
+      handleFirestoreError(error, OperationType.CREATE, 'payoutRequests');
     }
   };
 
@@ -1650,11 +1653,6 @@ function MawjLiveApp() {
         pendingFriendCount={pendingFriendCount}
         onPrimaryAction={handlePrimaryAction}
         onQuickCreateVoice={() => {
-          setGoLiveInitialType('voice');
-          setGoLiveOpen(true);
-        }}
-        onQuickCreateLive={() => {
-          setGoLiveInitialType('live');
           setGoLiveOpen(true);
         }}
         onQuickCreateMoment={() => {
@@ -1739,269 +1737,157 @@ function MawjLiveApp() {
           </div>
         )}
 
-        {activeTab === 'live' && (
-          <div className="space-y-10">
-            <section className="grid grid-cols-1 lg:grid-cols-[1.45fr_1fr] gap-6 items-stretch">
-              <div className="relative rounded-2xl overflow-hidden bg-[#11131B] min-h-[340px] lg:min-h-[420px] border border-white/[0.08] group">
-                <MediaImage
-                  src={featuredRoom.coverUrl}
-                  alt={featuredRoom.title}
-                  fallbackTitle={featuredRoom.hostName}
-                  className="w-full h-full object-cover lg:h-full group-hover:scale-[1.02] transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/15" />
-                <div className="absolute bottom-0 inset-x-0 p-6 md:p-8 space-y-3">
-                  <div className="flex items-center gap-2 text-xs text-slate-200">
-                    <span className="text-[#FDA4AF] font-semibold">
-                      {featuredRoom.isPk ? 'تحدي PK مباشر' : 'بث مباشر الآن'}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span>{featuredRoom.hostName}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="tabular-nums">
-                      {featuredRoom.viewerCount.toLocaleString('en-US')} مشاهد
-                    </span>
-                  </div>
-                  <h1 className="text-2xl md:text-4xl font-bold font-display text-white leading-tight max-w-2xl balance-text">
-                    {featuredRoom.title}
-                  </h1>
-                  <div className="pt-2">
-                    <button
-                      type="button"
-                      onClick={() => handleEnterRoom(featuredRoom)}
-                      className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-lg bg-[#F43F5E] hover:bg-[#E11D48] text-white text-sm font-semibold transition-colors cursor-pointer"
-                    >
-                      <Play className="w-4 h-4 fill-current" />
-                      <span>دخول البث المباشر</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-2xl bg-[#11131B] border border-white/[0.08] p-6 flex flex-col justify-between gap-6">
-                <div className="space-y-2">
-                  <h2 className="text-xl font-bold font-display text-white">
-                    جولات PK الساخنة الليلة
-                  </h2>
-                  <p className="text-sm text-slate-400 leading-relaxed">
-                    ادعم مضيفك المفضل بالهدايا الفورية لرفع نقاطه وحسم التحدي قبل انتهاء العد التنازلي.
-                  </p>
-                </div>
-
-                <div className="space-y-4">
-                  {liveVideoRooms.slice(0, 3).map((room) => (
-                    <button
-                      key={room.id}
-                      type="button"
-                      onClick={() => handleEnterRoom(room)}
-                      className="w-full text-right flex items-center gap-3.5 py-2.5 border-b border-white/[0.06] last:border-b-0 hover:bg-white/[0.02] transition-colors cursor-pointer rounded-lg px-2"
-                    >
-                      <div className="w-16 h-12 rounded-lg overflow-hidden shrink-0 bg-black">
-                        <MediaImage
-                          src={room.coverUrl}
-                          alt={room.hostName}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-white truncate">{room.title}</p>
-                        <div className="flex items-center gap-2 text-xs text-slate-400 mt-0.5">
-                          <span>{room.hostName}</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="tabular-nums">
-                            {room.viewerCount.toLocaleString('en-US')} مشاهد
-                          </span>
-                        </div>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex items-center justify-between gap-3 pt-2 border-t border-white/[0.06]">
-                  <div className="grid grid-cols-2 gap-4 flex-1">
-                    <div>
-                      <p className="text-xs text-slate-400">بثوث مباشرة</p>
-                      <p className="text-xl font-bold font-display text-white tabular-nums">
-                        {allRooms.length}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-slate-400">إجمالي المشاهدين</p>
-                      <p className="text-xl font-bold font-display text-[#F59E0B] tabular-nums">
-                        {allRooms.reduce((s, r) => s + r.viewerCount, 0).toLocaleString('en-US')}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('rankings')}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/[0.05] hover:bg-white/10 text-xs font-medium text-[#F59E0B] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                  >
-                    <Trophy className="w-3.5 h-3.5" />
-                    <span>المتصدرون</span>
-                  </button>
-                </div>
-              </div>
-            </section>
-
-            <section className="space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <h2 className="text-xl font-bold font-display text-white">اكتشف البثوث المباشرة</h2>
-                <div className="flex items-center gap-1 p-1 bg-[#11131B] rounded-xl border border-white/[0.06] overflow-x-auto">
-                  {(['all', 'pk', 'music', 'gaming', 'talk'] as const).map((cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setCategoryFilter(cat)}
-                      className={`px-3.5 py-2 min-h-[36px] rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                        categoryFilter === cat
-                          ? 'bg-[#F43F5E] text-white'
-                          : 'text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      {CATEGORY_LABELS[cat]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                {filteredLiveRooms.map((room) => (
-                  <button
-                    key={room.id}
-                    type="button"
-                    onClick={() => handleEnterRoom(room)}
-                    className="text-right group rounded-2xl overflow-hidden bg-[#11131B] border border-white/[0.08] hover:border-white/20 transition-colors cursor-pointer flex flex-col"
-                  >
-                    <div className="relative aspect-[3/4] overflow-hidden bg-black">
-                      <MediaImage
-                        src={room.coverUrl}
-                        alt={room.title}
-                        fallbackTitle={room.hostName}
-                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/25" />
-                      <div className="absolute top-3 right-3 left-3 flex items-center justify-between text-xs text-white">
-                        <span className="inline-flex items-center gap-1 bg-black/65 backdrop-blur-sm px-2.5 py-1 rounded-md">
-                          {room.isPk ? (
-                            <>
-                              <Swords className="w-3.5 h-3.5 text-[#F43F5E]" />
-                              <span>PK</span>
-                            </>
-                          ) : (
-                            <>
-                              <Radio className="w-3.5 h-3.5 text-[#F43F5E]" />
-                              <span>مباشر</span>
-                            </>
-                          )}
-                        </span>
-                        <span className="inline-flex items-center gap-1 bg-black/65 backdrop-blur-sm px-2.5 py-1 rounded-md tabular-nums">
-                          <Eye className="w-3.5 h-3.5" />
-                          {room.viewerCount.toLocaleString('en-US')}
-                        </span>
-                      </div>
-                      <div className="absolute bottom-3 inset-x-3 space-y-1">
-                        <p className="text-xs text-slate-200">
-                          {room.hostName} · {CATEGORY_LABELS[room.category]}
-                        </p>
-                        <h3 className="text-sm font-bold text-white leading-snug line-clamp-2">
-                          {room.title}
-                        </h3>
-                      </div>
-                    </div>
-                    <div className="px-4 py-3 flex items-center justify-between text-xs text-slate-400">
-                      <span className="inline-flex items-center gap-1 tabular-nums">
-                        <Heart className="w-3.5 h-3.5 text-[#F43F5E]" />
-                        {room.likesCount.toLocaleString('en-US')}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-[#F59E0B] tabular-nums">
-                        <Diamond className="w-3.5 h-3.5" />
-                        {room.diamondsEarned.toLocaleString('en-US')}
-                      </span>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </section>
-          </div>
-        )}
-
-        {activeTab === 'voice' && (
-          <section className="space-y-8">
+        {(activeTab === 'voice' || activeTab === 'live') && (
+          <section className="space-y-6 md:space-y-8">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/[0.08] pb-5">
-              <div className="space-y-1">
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#F59E0B]">
+                  <Mic className="w-4 h-4" />
+                  <span>مجالس صوتية مباشرة · بدون فيديو</span>
+                </div>
                 <h1 className="text-2xl md:text-3xl font-bold font-display text-white">
                   الغرف الصوتية التفاعلية
                 </h1>
                 <p className="text-sm text-slate-400">
-                  انضم إلى مجالس صوتية تضم المضيف و8 مقاعد للمتحدثين مع ميكروفون حي ومؤثرات صوتية فورية.
+                  انضم إلى مجالس صوتية تضم المضيف و8 مقاعد للمتحدثين مع هدايا وتحديات PK صوتية.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={handlePrimaryAction}
-                className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[42px] rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-slate-950 text-sm font-semibold cursor-pointer whitespace-nowrap"
-              >
-                <Mic className="w-4 h-4" />
-                <span>إنشاء غرفة صوتية</span>
-              </button>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('rankings')}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] rounded-xl bg-white/[0.05] hover:bg-white/10 text-xs font-semibold text-[#F59E0B] cursor-pointer whitespace-nowrap"
+                >
+                  <Trophy className="w-4 h-4" />
+                  <span>المتصدرون</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePrimaryAction}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[42px] rounded-xl bg-gradient-to-l from-[#F59E0B] to-[#D97706] hover:brightness-110 text-slate-950 text-sm font-bold cursor-pointer whitespace-nowrap"
+                >
+                  <Mic className="w-4 h-4" />
+                  <span>إنشاء غرفة صوتية</span>
+                </button>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {voiceRooms.map((room) => {
-                const occupied = room.seats.filter((s) => Boolean(s.occupiedByUid));
-                return (
-                  <button
-                    key={room.id}
-                    type="button"
-                    onClick={() => handleEnterRoom(room)}
-                    className="text-right group rounded-2xl overflow-hidden bg-[#11131B] border border-white/[0.08] hover:border-[#F59E0B]/40 transition-colors cursor-pointer"
-                  >
-                    <div className="relative aspect-[16/9] overflow-hidden bg-black">
-                      <MediaImage
-                        src={room.coverUrl}
-                        alt={room.title}
-                        fallbackTitle={room.hostName}
-                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#090A0F] via-[#090A0F]/45 to-transparent" />
-                      <div className="absolute bottom-4 inset-x-5 space-y-1">
-                        <div className="flex items-center gap-2 text-xs text-[#F59E0B]">
-                          <span>{room.hostName}</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="inline-flex items-center gap-1 tabular-nums text-slate-200">
+            {/* Category filter pills (mobile-friendly horizontal scroll) */}
+            <div className="flex items-center gap-1.5 p-1 bg-[#11131B] rounded-xl border border-white/[0.06] overflow-x-auto">
+              {(['all', 'voice', 'pk', 'music', 'gaming', 'talk'] as const).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategoryFilter(cat)}
+                  className={`px-3.5 py-2 min-h-[38px] rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    categoryFilter === cat
+                      ? 'bg-[#F43F5E] text-white'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {CATEGORY_LABELS[cat]}
+                </button>
+              ))}
+            </div>
+
+            {voiceRooms.length === 0 ? (
+              <div className="rounded-2xl bg-[#11131B] border border-white/[0.08] p-8 md:p-12 text-center space-y-4">
+                <div className="w-14 h-14 mx-auto rounded-2xl bg-[#F59E0B]/15 border border-[#F59E0B]/30 flex items-center justify-center text-[#F59E0B]">
+                  <Mic className="w-7 h-7" />
+                </div>
+                <div className="space-y-1.5 max-w-md mx-auto">
+                  <h2 className="text-lg font-bold text-white">لا توجد غرف صوتية نشطة الآن</h2>
+                  <p className="text-xs md:text-sm text-slate-400 leading-relaxed">
+                    كل الغرف المعروضة هنا حقيقية 100% ومرتبطة بقاعدة البيانات مباشرة. ابدأ أول غرفة صوتية الآن وشارك رابطها مع أصدقائك!
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handlePrimaryAction}
+                  className="inline-flex items-center gap-2 px-5 py-3 min-h-[44px] rounded-xl bg-gradient-to-l from-[#F59E0B] to-[#F43F5E] text-white text-sm font-bold cursor-pointer"
+                >
+                  <Mic className="w-4 h-4" />
+                  <span>افتح غرفتك الصوتية الآن</span>
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+                {voiceRooms.map((room) => {
+                  const occupied = room.seats.filter((s) => Boolean(s.occupiedByUid));
+                  return (
+                    <button
+                      key={room.id}
+                      type="button"
+                      onClick={() => handleEnterRoom(room)}
+                      className="text-right group rounded-2xl overflow-hidden bg-[#11131B] border border-white/[0.08] hover:border-[#F59E0B]/40 transition-colors cursor-pointer"
+                    >
+                      <div className="relative aspect-[16/10] overflow-hidden bg-black">
+                        <MediaImage
+                          src={room.coverUrl}
+                          alt={room.title}
+                          fallbackTitle={room.hostName}
+                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#090A0F] via-[#090A0F]/45 to-transparent" />
+                        <div className="absolute top-3 right-3 left-3 flex items-center justify-between text-[11px] text-white">
+                          <span className="inline-flex items-center gap-1 bg-black/65 backdrop-blur-sm px-2.5 py-1 rounded-lg">
+                            {room.isPk ? (
+                              <>
+                                <Swords className="w-3.5 h-3.5 text-[#F43F5E]" />
+                                <span>PK صوتي</span>
+                              </>
+                            ) : (
+                              <>
+                                <Mic className="w-3.5 h-3.5 text-[#F59E0B]" />
+                                <span>{CATEGORY_LABELS[room.category] || 'صوتي'}</span>
+                              </>
+                            )}
+                          </span>
+                          <span className="inline-flex items-center gap-1 bg-black/65 backdrop-blur-sm px-2.5 py-1 rounded-lg tabular-nums">
                             <Users className="w-3.5 h-3.5" />
-                            {room.viewerCount.toLocaleString('en-US')} مستمع
+                            {room.viewerCount.toLocaleString('en-US')}
                           </span>
                         </div>
-                        <h2 className="text-lg font-bold font-display text-white">{room.title}</h2>
-                      </div>
-                    </div>
-
-                    <div className="p-5 flex items-center justify-between gap-4">
-                      <div className="flex items-center -space-x-2 space-x-reverse">
-                        {occupied.slice(0, 5).map((seat) => (
-                          <div
-                            key={seat.seatIndex}
-                            className="w-9 h-9 rounded-full overflow-hidden border-2 border-[#11131B] bg-[#171A24]"
-                          >
-                            <MediaImage
-                              src={seat.occupiedByAvatar}
-                              alt={seat.occupiedByName}
-                              fallbackTitle={seat.occupiedByName}
-                              className="w-full h-full object-cover"
-                            />
+                        <div className="absolute bottom-3 inset-x-4 space-y-1">
+                          <div className="flex items-center gap-2 text-xs text-[#F59E0B]">
+                            <span>{room.hostName}</span>
+                            {room.isLocked && <Lock className="w-3 h-3 text-amber-300" />}
                           </div>
-                        ))}
+                          <h2 className="text-base font-bold font-display text-white line-clamp-1">
+                            {room.title}
+                          </h2>
+                        </div>
                       </div>
-                      <span className="text-xs text-slate-300 tabular-nums">
-                        {occupied.length} / 9 مقاعد مشغولة
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+
+                      <div className="p-4 flex items-center justify-between gap-3">
+                        <div className="flex items-center -space-x-2 space-x-reverse">
+                          {occupied.slice(0, 5).map((seat) => (
+                            <div
+                              key={seat.seatIndex}
+                              className="w-8 h-8 rounded-full overflow-hidden border-2 border-[#11131B] bg-[#171A24]"
+                            >
+                              <MediaImage
+                                src={seat.occupiedByAvatar}
+                                alt={seat.occupiedByName}
+                                fallbackTitle={seat.occupiedByName}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                        <div className="flex items-center gap-3 text-xs text-slate-300 tabular-nums">
+                          <span>{occupied.length} / 9 مقاعد</span>
+                          <span className="inline-flex items-center gap-1 text-[#F59E0B]">
+                            <Diamond className="w-3.5 h-3.5" />
+                            {room.diamondsEarned.toLocaleString('en-US')}
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </section>
         )}
 
@@ -2045,6 +1931,8 @@ function MawjLiveApp() {
         {activeTab === 'rankings' && (
           <RankingsView
             userProfile={userProfile}
+            allProfiles={allProfiles}
+            allRooms={allRooms}
             onRequireAuth={() => void handleSignIn()}
             onUpdateProfile={handleUpdateProfile}
           />
@@ -2088,9 +1976,6 @@ function MawjLiveApp() {
         <div className="max-w-[1360px] mx-auto px-6 flex items-center justify-between text-xs text-slate-500">
           <span>موج لايف · منصة الصور والمجالس الصوتية التفاعلية</span>
           <div className="flex items-center gap-6">
-            <button type="button" onClick={() => setActiveTab('live')} className="hover:text-slate-300 cursor-pointer">
-              الغرف
-            </button>
             <button type="button" onClick={() => setActiveTab('voice')} className="hover:text-slate-300 cursor-pointer">
               الغرف الصوتية
             </button>
@@ -2120,23 +2005,7 @@ function MawjLiveApp() {
         </div>
       </footer>
 
-      {activeRoom && activeRoom.roomType === 'live' && (
-        <LiveRoomStage
-          room={activeRoom}
-          giftCatalog={giftCatalog}
-          userProfile={userProfile}
-          followedUids={followedUids}
-          onToggleFollow={(uid) => void handleToggleFollow(uid)}
-          onDirectCall={handleDirectCallFromProfile}
-          onClose={() => setActiveRoomId(null)}
-          onRequireAuth={() => void handleSignIn()}
-          onSendGift={handleSendGift}
-          onLikeRoom={handleLikeRoom}
-          onSubmitReport={handleSubmitReport}
-        />
-      )}
-
-      {activeRoom && activeRoom.roomType === 'voice' && (
+      {activeRoom && (
         <VoiceRoomStage
           room={activeRoom}
           giftCatalog={giftCatalog}
@@ -2157,7 +2026,6 @@ function MawjLiveApp() {
 
       <GoLiveModal
         open={goLiveOpen}
-        initialRoomType={goLiveInitialType}
         onClose={() => setGoLiveOpen(false)}
         onSubmit={handleCreateRoom}
       />
