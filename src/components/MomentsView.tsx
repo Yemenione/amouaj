@@ -12,16 +12,18 @@ import {
 } from 'lucide-react';
 import {
   collection,
+  db,
   doc,
+  handleFirestoreError,
   limit,
   onSnapshot,
   orderBy,
   query,
+  safeId,
   serverTimestamp,
   setDoc,
-} from 'firebase/firestore';
+} from '../lib/db';
 import { IMAGES } from '../data/catalog';
-import { db, handleFirestoreError, safeId } from '../lib/firebase';
 import { compressImageFile } from '../lib/imageUpload';
 import { MomentComment, MomentItem, OperationType, UserProfile } from '../types';
 import { MediaImage } from './MediaImage';

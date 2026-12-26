@@ -26,15 +26,18 @@ import {
 } from 'lucide-react';
 import {
   collection,
+  db,
   doc,
+  handleFirestoreError,
   limit,
   onSnapshot,
   orderBy,
   query,
+  safeId,
   serverTimestamp,
   setDoc,
   updateDoc,
-} from 'firebase/firestore';
+} from '../lib/db';
 import { GIFT_EARNING_RATE, VIP_LABELS, VIP_TIERS } from '../data/catalog';
 import {
   MicMeterHandle,
@@ -50,7 +53,6 @@ import {
   formatHandle,
   splitTextByMentions,
 } from '../lib/chatUtils';
-import { db, handleFirestoreError, safeId } from '../lib/firebase';
 import { compressImageFile } from '../lib/imageUpload';
 import { useVisualViewportLock } from '../lib/useVisualViewport';
 import {

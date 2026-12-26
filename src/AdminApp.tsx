@@ -1,18 +1,28 @@
 import { useCallback, useEffect, useState } from 'react';
-import { onAuthStateChanged, User } from 'firebase/auth';
+import {
+  auth,
+  onAuthStateChanged,
+  signInWithGoogleAccount,
+  signOutAccount,
+  type AppAuthUser as User,
+} from './lib/supabase';
 import {
   collection,
+  db,
   deleteDoc,
   doc,
   getDoc,
   getDocs,
+  handleFirestoreError,
   limit,
   orderBy,
   query,
+  safeId,
   serverTimestamp,
   setDoc,
+  testConnection,
   updateDoc,
-} from 'firebase/firestore';
+} from './lib/db';
 import {
   ADMIN_EMAIL,
   GIFT_CATALOG,
@@ -20,15 +30,6 @@ import {
   INITIAL_PAYOUTS,
   INITIAL_REPORTS,
 } from './data/catalog';
-import {
-  auth,
-  db,
-  handleFirestoreError,
-  safeId,
-  signInWithGoogleAccount,
-  signOutAccount,
-  testConnection,
-} from './lib/firebase';
 import {
   AnnouncementBanner,
   LiveRoom,

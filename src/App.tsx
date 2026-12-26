@@ -1,22 +1,32 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { onAuthStateChanged, User } from 'firebase/auth';
+import {
+  auth,
+  onAuthStateChanged,
+  signInWithGoogleAccount,
+  signOutAccount,
+  type AppAuthUser as User,
+} from './lib/supabase';
 import {
   collection,
+  db,
   deleteDoc,
   doc,
   getDoc,
   getDocs,
+  handleFirestoreError,
   increment,
   limit,
   onSnapshot,
   orderBy,
   query,
+  safeId,
   serverTimestamp,
   setDoc,
+  testConnection,
   updateDoc,
   where,
   writeBatch,
-} from 'firebase/firestore';
+} from './lib/db';
 import {
   Coins,
   Crown,
@@ -45,15 +55,6 @@ import {
   VIP_LABELS,
 } from './data/catalog';
 import { calcWealthLevel, playCallEndTone, startRingtone } from './lib/audioEngine';
-import {
-  auth,
-  db,
-  handleFirestoreError,
-  safeId,
-  signInWithGoogleAccount,
-  signOutAccount,
-  testConnection,
-} from './lib/firebase';
 import {
   calcGiftEarning,
   deriveUsername,

@@ -19,20 +19,22 @@ import {
 } from 'lucide-react';
 import {
   collection,
+  db,
   doc,
   getDoc,
   getDocs,
+  handleFirestoreError,
   limit,
   onSnapshot,
   orderBy,
   query,
+  safeId,
   serverTimestamp,
   setDoc,
   updateDoc,
-} from 'firebase/firestore';
+} from '../lib/db';
 import { VIP_LABELS } from '../data/catalog';
 import { copyToClipboard, formatHandle, pairThreadId } from '../lib/chatUtils';
-import { db, handleFirestoreError, safeId } from '../lib/firebase';
 import { compressImageFile } from '../lib/imageUpload';
 import {
   DmMessage,

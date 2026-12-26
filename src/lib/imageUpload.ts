@@ -1,7 +1,10 @@
+import { getStorageAdapter } from './storageAdapter';
+
 /**
  * Client-side photo validation & compression helper.
- * Strictly allows photos only (rejects video files) and compresses them into
- * compact WebP/JPEG data URLs that fit safely inside Firestore documents.
+ * Routes every image upload through the decoupled StorageAdapter so you can
+ * switch to any external storage provider (R2 / S3 / Bunny / custom API) later
+ * without changing any UI component.
  */
 
 export interface CompressOptions {
@@ -29,11 +32,6 @@ export async function compressImageFile(
   file: File,
   options: CompressOptions = {},
 ): Promise<string> {
-  const maxWidth = options.maxWidth ?? options.maxSide ?? 900;
-  const maxHeight = options.maxHeight ?? options.maxSide ?? 900;
-  const initialQuality = options.quality ?? 0.72;
-  const maxBytes = options.maxBytes ?? 220_000;
-
   if (file.type.startsWith('video/')) {
     throw new Error('غير مسموح برفع الفيديوهات — يُسمح برفع الصور فقط.');
   }
@@ -43,6 +41,20 @@ export async function compressImageFile(
   if (file.size > 15 * 1024 * 1024) {
     throw new Error('حجم الصورة كبير جداً (الحد الأقصى 15 ميجابايت قبل الضغط).');
   }
+
+  const adapter = getStorageAdapter();
+  const result = await adapter.uploadImage(file, options, () => compressImageInline(file, options));
+  return result.url;
+}
+
+async function compressImageInline(
+  file: File,
+  options: CompressOptions = {},
+): Promise<string> {
+  const maxWidth = options.maxWidth ?? options.maxSide ?? 900;
+  const maxHeight = options.maxHeight ?? options.maxSide ?? 900;
+  const initialQuality = options.quality ?? 0.72;
+  const maxBytes = options.maxBytes ?? 220_000;
 
   const dataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();

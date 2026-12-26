@@ -1,17 +1,20 @@
 import {
   collection,
+  db,
   deleteDoc,
   doc,
   getDocs,
+  handleFirestoreError,
   limit,
   onSnapshot,
   query,
+  safeId,
   serverTimestamp,
   setDoc,
   updateDoc,
   where,
-  Unsubscribe,
-} from 'firebase/firestore';
+  type Unsubscribe,
+} from './db';
 import {
   CallConnectionState,
   IceCandidateDoc,
@@ -20,7 +23,6 @@ import {
   SdpPayload,
   VoiceCallDoc,
 } from '../types';
-import { db, handleFirestoreError, safeId } from './firebase';
 
 /**
  * Centralized ICE configuration.
@@ -31,6 +33,15 @@ export const ICE_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun.l.google.com:19302' },
   { urls: 'stun:stun1.l.google.com:19302' },
   { urls: 'stun:stun2.l.google.com:19302' },
+  ...(import.meta.env.VITE_TURN_URL
+    ? [
+        {
+          urls: import.meta.env.VITE_TURN_URL,
+          username: import.meta.env.VITE_TURN_USERNAME || undefined,
+          credential: import.meta.env.VITE_TURN_CREDENTIAL || undefined,
+        },
+      ]
+    : []),
 ];
 
 export const RTC_CONFIG: RTCConfiguration = {

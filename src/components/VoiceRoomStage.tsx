@@ -39,16 +39,19 @@ import {
   arrayRemove,
   arrayUnion,
   collection,
+  db,
   doc,
   getDoc,
+  handleFirestoreError,
   limit,
   onSnapshot,
   orderBy,
   query,
+  safeId,
   serverTimestamp,
   setDoc,
   updateDoc,
-} from 'firebase/firestore';
+} from '../lib/db';
 import { GIFT_EARNING_RATE, VIP_LABELS } from '../data/catalog';
 import {
   listAudioInputDevices,
@@ -66,7 +69,6 @@ import {
   formatHandle,
   splitTextByMentions,
 } from '../lib/chatUtils';
-import { db, handleFirestoreError, safeId } from '../lib/firebase';
 import { compressImageFile } from '../lib/imageUpload';
 import {
   getRoomTheme,

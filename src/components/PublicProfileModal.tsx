@@ -22,11 +22,10 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { doc, getDoc } from 'firebase/firestore';
+import { db, doc, getDoc } from '../lib/db';
 import { VIP_LABELS } from '../data/catalog';
 import { calcCharmLevel, calcWealthLevel } from '../lib/audioEngine';
 import { copyToClipboard, formatHandle } from '../lib/chatUtils';
-import { db } from '../lib/firebase';
 import { PROFILE_COVER_PRESETS } from '../lib/royalThemes';
 import { AvatarFrameId, PublicProfile, VirtualGift, VipTier } from '../types';
 import { FramedAvatar } from './FramedAvatar';
