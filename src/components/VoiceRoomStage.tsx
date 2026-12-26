@@ -1124,8 +1124,23 @@ export function VoiceRoomStage({
     );
   };
 
+  const canModerateTarget = (targetUid: string): boolean => {
+    if (!canModerate || !targetUid) return false;
+    if (targetUid === liveRoom.hostId) return false;
+    if (!isHost && moderators.includes(targetUid)) return false;
+    return true;
+  };
+
+  const formatCompactK = (n: number): string => {
+    if (n >= 1000) {
+      const k = n / 1000;
+      return `${k >= 10 ? Math.round(k) : Number(k.toFixed(1))}ك`;
+    }
+    return n.toLocaleString('en-US');
+  };
+
   const handleForceMuteUser = async (targetUid: string, nextHostMuted: boolean) => {
-    if (!canModerate) return;
+    if (!canModerateTarget(targetUid)) return;
     const targetSeat = normalizedSeats.find((s) => s.occupiedByUid === targetUid);
     if (!targetSeat) return;
     const updated = normalizedSeats.map((s) =>
@@ -1142,7 +1157,7 @@ export function VoiceRoomStage({
   };
 
   const handleRemoveFromSeat = async (targetUid: string) => {
-    if (!canModerate) return;
+    if (!canModerateTarget(targetUid)) return;
     const targetSeat = normalizedSeats.find((s) => s.occupiedByUid === targetUid);
     if (!targetSeat) return;
     const updated = normalizedSeats.map((s) =>
@@ -1187,7 +1202,7 @@ export function VoiceRoomStage({
   };
 
   const handleKickBan = async (targetUid: string, targetName: string) => {
-    if (!canModerate || targetUid === liveRoom.hostId) return;
+    if (!canModerateTarget(targetUid)) return;
     const nextBanned = Array.from(new Set([...bannedUids, targetUid]));
     const nextSeats = normalizedSeats.map((s) =>
       s.occupiedByUid === targetUid
@@ -2299,6 +2314,25 @@ export function VoiceRoomStage({
             onDone={() => setVipEntranceBanner(null)}
           />
 
+          {/* Floating Side Raise-Hand Alert Button for Host & Moderators */}
+          {canModerate && handRequests.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setMembersTab('hands');
+                setMembersOpen(true);
+              }}
+              aria-label="طلبات المايك"
+              title={`${handRequests.length} طلب مايك بانتظار الموافقة`}
+              className="absolute left-3 top-[132px] z-30 flex flex-col items-center justify-center gap-0.5 w-12 h-14 rounded-2xl bg-gradient-to-b from-amber-400 to-amber-600 text-slate-950 shadow-[0_6px_24px_rgba(245,158,11,0.55)] border border-yellow-200/80 animate-bounce cursor-pointer"
+            >
+              <Hand className="w-5 h-5" />
+              <span className="text-[11px] font-extrabold leading-none tabular-nums">
+                {handRequests.length}
+              </span>
+            </button>
+          )}
+
           {/* Main Scrollable Stage */}
           <div className="relative z-10 flex-1 overflow-y-auto px-4 md:px-8 pb-2 flex flex-col">
             {/* Compact Status Bar: Live dot + real timer + room info */}
@@ -2316,13 +2350,24 @@ export function VoiceRoomStage({
                     type="button"
                     onClick={() => setSupportersOpen(true)}
                     title="لوحة داعمي الغرفة"
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-l from-amber-500/25 to-yellow-400/20 border border-amber-300/50 text-[#FDE68A] text-[10px] sm:text-[11px] font-bold cursor-pointer hover:brightness-110 max-w-[190px]"
+                    className="inline-flex items-center gap-1.5 cursor-pointer group"
                   >
-                    <Trophy className="w-3 h-3 text-[#FCD34D] shrink-0" />
-                    <span className="truncate">{topSupporter.name}</span>
-                    <span className="font-mono tabular-nums text-amber-200/90 shrink-0">
-                      {topSupporter.coins.toLocaleString('en-US')}
-                    </span>
+                    {supportersList.slice(0, 3).map((s) => (
+                      <div key={s.uid} className="relative flex flex-col items-center">
+                        <div className="rounded-full ring-1 ring-amber-300/60 shadow-[0_0_12px_rgba(245,158,11,0.35)]">
+                          <FramedAvatar
+                            src={s.avatar}
+                            name={s.name}
+                            frame={s.frame || 'none'}
+                            size="xs"
+                            showCrown={s.rank === 1}
+                          />
+                        </div>
+                        <span className="-mt-1.5 relative z-10 px-1.5 py-px rounded-full bg-[#090A0F]/95 border border-amber-300/60 text-[9px] font-extrabold text-[#FDE68A] tabular-nums leading-none">
+                          {formatCompactK(s.coins)}
+                        </span>
+                      </div>
+                    ))}
                   </button>
                 )}
               </div>
@@ -4086,7 +4131,7 @@ export function VoiceRoomStage({
                 <div>
                   <h2 className="text-base font-bold font-display text-white">ترتيب داعمي الغرفة</h2>
                   <p className="text-[11px] text-amber-200/85 tabular-nums">
-                    {supportersList.length} داعم · إجمالي الجلسة {totalRoomSupport.toLocaleString('en-US')} عملة
+                    {supportersList.length} داعم · إجمالي الجلسة {formatCompactK(totalRoomSupport)} عملة
                   </p>
                 </div>
               </div>
@@ -4151,7 +4196,7 @@ export function VoiceRoomStage({
                             {s.name}
                           </p>
                           <p className="text-[10px] font-mono font-bold text-[#FCD34D] tabular-nums">
-                            {s.coins.toLocaleString('en-US')}
+                            {formatCompactK(s.coins)}
                           </p>
                           <span className="text-[9px] text-slate-300 tabular-nums">{s.pct}%</span>
                         </button>
@@ -4198,7 +4243,7 @@ export function VoiceRoomStage({
                           </div>
                           <div className="text-left shrink-0 tabular-nums">
                             <p className="text-xs font-mono font-bold text-[#FCD34D]">
-                              {s.coins.toLocaleString('en-US')}
+                              {formatCompactK(s.coins)}
                             </p>
                             <p className="text-[10px] text-slate-400">{s.pct}%</p>
                           </div>
@@ -4237,7 +4282,7 @@ export function VoiceRoomStage({
             void onSubmitReport('user', uid, name, 'إبلاغ من داخل الغرفة الصوتية');
           }}
           roomMod={{
-            canModerate,
+            canModerate: canModerateTarget(selectedProfile.uid),
             canAssignModerator: isHost,
             isPeerMutedLocally: Boolean(mutedPeers[selectedProfile.uid]),
             onToggleLocalMute:
