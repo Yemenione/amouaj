@@ -33,7 +33,7 @@ export default async function handler(req: Req, res: ServerResponse) {
   const body = req.body || {};
   const packageId = String(body.packageId || '');
   const uid = String(body.uid || '');
-  const origin = String(body.origin || 'https://amouaj-shihabs-projects-44246385.vercel.app').replace(/\/$/, '');
+  const origin = String(body.origin || 'https://www.maoouj.space').replace(/\/$/, '');
 
   const pack = PACKAGES[packageId];
   if (!pack || !uid) {
