@@ -1,0 +1,804 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  Award,
+  Camera,
+  Coins,
+  Crown,
+  Diamond,
+  Edit3,
+  Flame,
+  Gift,
+  Heart,
+  Image as ImageIcon,
+  ImagePlus,
+  MapPin,
+  Radio,
+  Shield,
+  ShieldCheck,
+  Trophy,
+  Users,
+  Wallet,
+  X,
+} from 'lucide-react';
+import { VIP_LABELS } from '../data/catalog';
+import { calcCharmLevel, calcWealthLevel } from '../lib/audioEngine';
+import { formatHandle, normalizeUsername } from '../lib/chatUtils';
+import { compressImageFile } from '../lib/imageUpload';
+import {
+  ARAB_COUNTRIES,
+  AVATAR_FRAMES,
+  PROFILE_COVER_PRESETS,
+} from '../lib/royalThemes';
+import {
+  AvatarFrameId,
+  DmPrivacy,
+  MomentItem,
+  UserProfile,
+  VirtualGift,
+} from '../types';
+import { FramedAvatar } from './FramedAvatar';
+import { GiftIcon } from './GiftIcon';
+import { MediaImage } from './MediaImage';
+
+interface ProfileViewProps {
+  userProfile: UserProfile | null;
+  moments: MomentItem[];
+  giftCatalog: VirtualGift[];
+  onRequireAuth: () => void;
+  onUpdateFullProfile: (payload: {
+    displayName: string;
+    username: string;
+    bio: string;
+    country: string;
+    avatarFrame: AvatarFrameId;
+    coverUrl: string;
+    photoURL?: string;
+    dmPrivacy?: DmPrivacy;
+  }) => Promise<void>;
+  onOpenWallet: () => void;
+  onOpenRankings: () => void;
+  onOpenFriends?: () => void;
+  onUploadPhoto?: () => void;
+  onStartBroadcast: () => void;
+}
+
+type ProfileTab = 'overview' | 'gifts' | 'moments';
+
+function renderCoverBg(coverUrl?: string) {
+  if (!coverUrl || coverUrl.startsWith('preset:')) {
+    const preset = PROFILE_COVER_PRESETS.find((p) => p.url === coverUrl) || PROFILE_COVER_PRESETS[0];
+    return <div className={`w-full h-full ${preset.previewClass}`} />;
+  }
+  return <MediaImage src={coverUrl} alt="غلاف الملف الشخصي" className="w-full h-full object-cover" />;
+}
+
+export function ProfileView({
+  userProfile,
+  moments,
+  giftCatalog,
+  onRequireAuth,
+  onUpdateFullProfile,
+  onOpenWallet,
+  onOpenRankings,
+  onOpenFriends,
+  onUploadPhoto,
+  onStartBroadcast,
+}: ProfileViewProps) {
+  const [subTab, setSubTab] = useState<ProfileTab>('overview');
+  const [editOpen, setEditOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const [draftName, setDraftName] = useState('');
+  const [draftUsername, setDraftUsername] = useState('');
+  const [draftBio, setDraftBio] = useState('');
+  const [draftCountry, setDraftCountry] = useState('السعودية');
+  const [draftFrame, setDraftFrame] = useState<AvatarFrameId>('gold');
+  const [draftCover, setDraftCover] = useState(PROFILE_COVER_PRESETS[0].url);
+  const [draftPhoto, setDraftPhoto] = useState('');
+  const [draftDmPrivacy, setDraftDmPrivacy] = useState<DmPrivacy>('friends');
+  const [uploadingMedia, setUploadingMedia] = useState<'avatar' | 'cover' | null>(null);
+  const [uploadError, setUploadError] = useState('');
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
+  const coverInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!userProfile) return;
+    setDraftName(userProfile.displayName || '');
+    setDraftUsername(
+      normalizeUsername(userProfile.username || '') ||
+        formatHandle(userProfile.username, userProfile.displayName, userProfile.uid).slice(1),
+    );
+    setDraftBio(userProfile.bio || '');
+    setDraftCountry(userProfile.country || 'السعودية');
+    setDraftFrame(userProfile.avatarFrame || 'gold');
+    setDraftCover(userProfile.coverUrl || PROFILE_COVER_PRESETS[0].url);
+    setDraftPhoto(userProfile.photoURL || '');
+    setDraftDmPrivacy(userProfile.dmPrivacy || 'friends');
+    setUploadError('');
+  }, [userProfile, editOpen]);
+
+  if (!userProfile) {
+    return (
+      <section className="max-w-xl mx-auto py-16 text-center space-y-5">
+        <div className="w-20 h-20 mx-auto rounded-full bg-[#11131B] border border-[#F59E0B]/35 flex items-center justify-center text-[#F59E0B] royal-gold-shadow">
+          <Crown className="w-8 h-8" />
+        </div>
+        <div className="space-y-2">
+          <h1 className="text-2xl font-bold font-display text-white">الملف الشخصي الملكي</h1>
+          <p className="text-sm text-slate-400 leading-relaxed">
+            سجّل الدخول لتخصيص غلافك، اختيار إطار الأفاتار، متابعة الأصدقاء، وعرض معرض الهدايا والمستويات الخاصة بك.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onRequireAuth}
+          className="px-6 py-3 min-h-[44px] rounded-xl bg-gradient-to-l from-[#F59E0B] to-[#D97706] text-slate-950 text-sm font-bold cursor-pointer hover:opacity-95 transition-opacity"
+        >
+          تسجيل الدخول إلى حسابي
+        </button>
+      </section>
+    );
+  }
+
+  const wealth = calcWealthLevel(userProfile.spentCoins || 0);
+  const charm = calcCharmLevel(userProfile.diamonds || 0);
+  const myMoments = moments.filter((m) => m.authorId === userProfile.uid);
+  const receivedMap = userProfile.receivedGifts || {};
+  const totalGiftsCount = Object.values(receivedMap).reduce((s, n) => s + Number(n || 0), 0);
+
+  const badges = [
+    {
+      id: 'verified',
+      title: 'عضو موثّق',
+      desc: 'حساب مفعّل وموثق بالبريد الإلكتروني',
+      unlocked: true,
+      icon: ShieldCheck,
+      color: 'text-emerald-400',
+    },
+    {
+      id: 'vip',
+      title: 'النخبة الملكية',
+      desc: userProfile.vipTier !== 'none' ? `مفعّل: ${VIP_LABELS[userProfile.vipTier]}` : 'فعّل عضوية VIP لإظهار الشارة',
+      unlocked: userProfile.vipTier !== 'none',
+      icon: Crown,
+      color: 'text-[#FCD34D]',
+    },
+    {
+      id: 'supporter',
+      title: 'داعم سخي',
+      desc: 'أنفق أكثر من 1,000 عملة في دعم المضيفين',
+      unlocked: (userProfile.spentCoins || 0) >= 1000,
+      icon: Award,
+      color: 'text-[#FDA4AF]',
+    },
+    {
+      id: 'creator',
+      title: 'صانع محتوى',
+      desc: 'نشر أول صورة أو غرفة مباشرة في موج لايف',
+      unlocked: myMoments.length > 0 || (userProfile.diamonds || 0) > 0,
+      icon: Flame,
+      color: 'text-sky-400',
+    },
+  ];
+
+  const handleImagePick = async (kind: 'avatar' | 'cover', file?: File | null) => {
+    if (!file) return;
+    setUploadError('');
+    setUploadingMedia(kind);
+    try {
+      const dataUrl = await compressImageFile(file, {
+        maxSide: kind === 'avatar' ? 480 : 1200,
+        maxBytes: kind === 'avatar' ? 120_000 : 220_000,
+      });
+      if (kind === 'avatar') setDraftPhoto(dataUrl);
+      else setDraftCover(dataUrl);
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'تعذر رفع الصورة. يسمح بالصور فقط.');
+    } finally {
+      setUploadingMedia(null);
+    }
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await onUpdateFullProfile({
+        displayName: (draftName.trim() || userProfile.displayName).slice(0, 80),
+        username:
+          normalizeUsername(draftUsername) ||
+          formatHandle(userProfile.username, draftName || userProfile.displayName, userProfile.uid).slice(1),
+        bio: draftBio.trim().slice(0, 200),
+        country: draftCountry.slice(0, 60),
+        avatarFrame: draftFrame,
+        coverUrl: draftCover,
+        photoURL: draftPhoto,
+        dmPrivacy: draftDmPrivacy,
+      });
+      setEditOpen(false);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <section className="space-y-8">
+      {/* Luxury Profile Hero Banner */}
+      <div className="rounded-3xl bg-[#0D0F16] border border-[#F59E0B]/20 overflow-hidden royal-gold-shadow">
+        <div className="relative h-44 md:h-56 overflow-hidden">
+          {renderCoverBg(userProfile.coverUrl)}
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0D0F16] via-[#0D0F16]/35 to-black/15" />
+          <div className="absolute top-4 left-4 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setEditOpen(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-xl bg-black/55 backdrop-blur-md border border-white/15 text-xs font-semibold text-white hover:border-[#F59E0B]/60 transition-colors cursor-pointer"
+            >
+              <Edit3 className="w-3.5 h-3.5 text-[#FCD34D]" />
+              <span>تعديل الملف</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="px-5 md:px-8 pb-7 -mt-14 relative space-y-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
+            <div className="flex flex-col sm:flex-row sm:items-end gap-4">
+              <FramedAvatar
+                src={userProfile.photoURL}
+                name={userProfile.displayName}
+                frame={userProfile.avatarFrame || 'gold'}
+                size="xl"
+                showCrown={userProfile.vipTier === 'king' || userProfile.vipTier === 'emperor'}
+              />
+              <div className="space-y-1.5 pb-1">
+                <h1 className="text-2xl md:text-3xl font-bold font-display text-white">
+                  {userProfile.displayName}
+                </h1>
+                <div className="flex items-center gap-2 flex-wrap text-xs text-slate-300">
+                  <span className="text-[#FCD34D] font-semibold inline-flex items-center gap-1">
+                    <Crown className="w-3.5 h-3.5" />
+                    {VIP_LABELS[userProfile.vipTier]}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span dir="ltr" className="font-mono text-sky-300">
+                    {formatHandle(userProfile.username, userProfile.displayName, userProfile.uid)}
+                  </span>
+                  {userProfile.country && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="w-3 h-3 text-slate-400" />
+                        {userProfile.country}
+                      </span>
+                    </>
+                  )}
+                </div>
+                <p className="text-sm text-slate-300 max-w-xl leading-relaxed pt-1">
+                  {userProfile.bio || 'أضف نبذة شخصية عنك من زر تعديل الملف ليراها الزوار في الغرف والمكالمات.'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={onStartBroadcast}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl bg-[#F43F5E] hover:bg-[#E11D48] text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+              >
+                <Radio className="w-4 h-4" />
+                <span>ابدأ غرفة</span>
+              </button>
+              <button
+                type="button"
+                onClick={onOpenWallet}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl bg-[#F59E0B]/15 border border-[#F59E0B]/35 text-[#FCD34D] hover:bg-[#F59E0B]/25 text-xs font-semibold cursor-pointer whitespace-nowrap"
+              >
+                <Wallet className="w-4 h-4" />
+                <span>المحفظة و VIP</span>
+              </button>
+              {onOpenFriends && (
+                <button
+                  type="button"
+                  onClick={onOpenFriends}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl bg-white/[0.05] border border-white/10 text-slate-200 hover:bg-white/10 text-xs font-medium cursor-pointer whitespace-nowrap"
+                >
+                  <Users className="w-4 h-4 text-emerald-400" />
+                  <span>الأصدقاء والدردشة</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onOpenRankings}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl bg-white/[0.05] border border-white/10 text-slate-200 hover:bg-white/10 text-xs font-medium cursor-pointer whitespace-nowrap"
+              >
+                <Trophy className="w-4 h-4 text-[#F59E0B]" />
+                <span>المتصدرون</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Unboxed Social & Balance Counters */}
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 pt-5 border-t border-white/[0.08]">
+            <div>
+              <p className="text-xs text-slate-400">متابعون</p>
+              <p className="text-xl font-bold font-display text-white tabular-nums">
+                {(userProfile.followersCount || 0).toLocaleString('en-US')}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-400">يتابع</p>
+              <p className="text-xl font-bold font-display text-white tabular-nums">
+                {(userProfile.followingCount || 0).toLocaleString('en-US')}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-400">الهدايا المستلمة</p>
+              <p className="text-xl font-bold font-display text-[#FDA4AF] tabular-nums">
+                {totalGiftsCount.toLocaleString('en-US')}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-400 inline-flex items-center gap-1">
+                <Coins className="w-3.5 h-3.5 text-[#F59E0B]" />
+                رصيد العملات
+              </p>
+              <p className="text-xl font-bold font-display text-[#FCD34D] tabular-nums">
+                {userProfile.coins.toLocaleString('en-US')}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-400 inline-flex items-center gap-1">
+                <Diamond className="w-3.5 h-3.5 text-sky-400" />
+                الماس
+              </p>
+              <p className="text-xl font-bold font-display text-sky-300 tabular-nums">
+                {userProfile.diamonds.toLocaleString('en-US')}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Sub-navigation Tabs */}
+      <div className="flex items-center gap-1 p-1 bg-[#11131B] rounded-xl border border-white/[0.07] w-fit">
+        <button
+          type="button"
+          onClick={() => setSubTab('overview')}
+          className={`px-4 py-2 min-h-[38px] rounded-lg text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+            subTab === 'overview' ? 'bg-[#F59E0B] text-slate-950' : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          المستويات والإنجازات
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubTab('gifts')}
+          className={`px-4 py-2 min-h-[38px] rounded-lg text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+            subTab === 'gifts' ? 'bg-[#F59E0B] text-slate-950' : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          معرض الهدايا
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubTab('moments')}
+          className={`px-4 py-2 min-h-[38px] rounded-lg text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+            subTab === 'moments' ? 'bg-[#F59E0B] text-slate-950' : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          الصور المنشورة ({myMoments.length})
+        </button>
+      </div>
+
+      {subTab === 'overview' && (
+        <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-6">
+          {/* XP Progress */}
+          <div className="rounded-2xl bg-[#11131B] border border-white/[0.08] p-6 space-y-6">
+            <h2 className="text-lg font-bold font-display text-white">تقدم المستويات الملكية</h2>
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between text-sm">
+                <span className="inline-flex items-center gap-2 text-slate-200 font-medium">
+                  <Award className="w-4 h-4 text-[#F59E0B]" />
+                  مستوى الثراء (الدعم والهدايا)
+                </span>
+                <span className="font-mono tabular-nums text-[#FCD34D]">Lv.{wealth.level}</span>
+              </div>
+              <div className="h-2.5 rounded-full bg-[#08090E] overflow-hidden border border-white/[0.06]">
+                <div
+                  className="h-full bg-gradient-to-l from-[#FCD34D] to-[#D97706] transition-all duration-300"
+                  style={{ width: `${wealth.progressPct}%` }}
+                />
+              </div>
+              <p className="text-xs text-slate-400 tabular-nums">
+                {(userProfile.spentCoins || 0).toLocaleString('en-US')} /{' '}
+                {wealth.nextAt.toLocaleString('en-US')} عملة للترقية التالية
+              </p>
+            </div>
+
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between text-sm">
+                <span className="inline-flex items-center gap-2 text-slate-200 font-medium">
+                  <Flame className="w-4 h-4 text-[#F43F5E]" />
+                  مستوى الجاذبية (البث والشعبية)
+                </span>
+                <span className="font-mono tabular-nums text-[#FDA4AF]">Lv.{charm.level}</span>
+              </div>
+              <div className="h-2.5 rounded-full bg-[#08090E] overflow-hidden border border-white/[0.06]">
+                <div
+                  className="h-full bg-gradient-to-l from-[#F43F5E] to-[#E11D48] transition-all duration-300"
+                  style={{ width: `${charm.progressPct}%` }}
+                />
+              </div>
+              <p className="text-xs text-slate-400 tabular-nums">
+                {userProfile.diamonds.toLocaleString('en-US')} /{' '}
+                {charm.nextAt.toLocaleString('en-US')} ماسة للترقية التالية
+              </p>
+            </div>
+          </div>
+
+          {/* Achievement Badges */}
+          <div className="rounded-2xl bg-[#11131B] border border-white/[0.08] p-6 space-y-4">
+            <h2 className="text-lg font-bold font-display text-white">الأوسمة والشارات</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {badges.map((badge) => {
+                const Icon = badge.icon;
+                return (
+                  <div
+                    key={badge.id}
+                    className={`p-3.5 rounded-xl border space-y-1 ${
+                      badge.unlocked
+                        ? 'bg-white/[0.04] border-[#F59E0B]/30'
+                        : 'bg-[#08090E]/60 border-white/[0.06] opacity-55'
+                    }`}
+                  >
+                    <Icon className={`w-5 h-5 ${badge.unlocked ? badge.color : 'text-slate-500'}`} />
+                    <p className="text-sm font-semibold text-white">{badge.title}</p>
+                    <p className="text-[11px] text-slate-400 leading-relaxed">{badge.desc}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {subTab === 'gifts' && (
+        <div className="rounded-2xl bg-[#11131B] border border-white/[0.08] p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold font-display text-white flex items-center gap-2">
+              <Gift className="w-5 h-5 text-[#F59E0B]" />
+              معرض الهدايا المستلمة
+            </h2>
+            <span className="text-xs text-slate-400 tabular-nums">
+              الإجمالي: {totalGiftsCount} هدية
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+            {giftCatalog.map((gift) => {
+              const count = Number(receivedMap[gift.id] || 0);
+              return (
+                <div
+                  key={gift.id}
+                  className={`flex flex-col items-center gap-2 p-4 rounded-2xl border text-center ${
+                    count > 0
+                      ? 'bg-white/[0.04] border-[#F59E0B]/35'
+                      : 'bg-[#08090E]/60 border-white/[0.06] opacity-50'
+                  }`}
+                >
+                  <GiftIcon iconKey={gift.iconKey} className="w-8 h-8" color={gift.accent} />
+                  <p className="text-xs font-semibold text-white truncate max-w-full">{gift.name}</p>
+                  <span className="text-xs font-mono tabular-nums text-[#FCD34D]">×{count}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {subTab === 'moments' && (
+        <div className="space-y-4">
+          {onUploadPhoto && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={onUploadPhoto}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#F43F5E] hover:bg-[#E11D48] text-white text-xs font-semibold cursor-pointer"
+              >
+                <ImagePlus className="w-4 h-4" />
+                <span>رفع صورة جديدة</span>
+              </button>
+            </div>
+          )}
+          {myMoments.length === 0 ? (
+            <div className="rounded-2xl bg-[#11131B] border border-white/[0.08] p-10 text-center space-y-2">
+              <ImageIcon className="w-7 h-7 text-slate-500 mx-auto" />
+              <p className="text-sm font-semibold text-white">لم تنشر أي صور بعد</p>
+              <p className="text-xs text-slate-400">شارك صورك من تبويب الصور لتظهر في معرض ملفك الشخصي.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {myMoments.map((m) => (
+                <div
+                  key={m.id}
+                  className="rounded-2xl overflow-hidden bg-[#11131B] border border-white/[0.08]"
+                >
+                  <div className="relative aspect-[3/4] bg-black">
+                    <MediaImage src={m.mediaUrl} alt={m.caption} className="w-full h-full object-cover" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent" />
+                    <div className="absolute bottom-3 inset-x-3 space-y-1">
+                      <p className="text-xs text-white line-clamp-2">{m.caption}</p>
+                      <p className="text-[11px] text-slate-300 inline-flex items-center gap-1 tabular-nums">
+                        <Heart className="w-3 h-3 text-[#F43F5E]" />
+                        {m.likesCount.toLocaleString('en-US')}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Full Edit Profile Modal */}
+      {editOpen && (
+        <div className="fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSaveProfile}
+            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl bg-[#0D0F16] border border-[#F59E0B]/30 p-6 space-y-6 royal-gold-shadow"
+          >
+            <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+              <h2 className="text-lg font-bold font-display text-white">تعديل الملف الشخصي الملكي</h2>
+              <button
+                type="button"
+                onClick={() => setEditOpen(false)}
+                aria-label="إغلاق"
+                className="text-slate-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Live Preview with Real Avatar & Cover Upload */}
+            <div className="rounded-2xl overflow-hidden border border-white/10">
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  void handleImagePick('avatar', file);
+                }}
+              />
+              <input
+                ref={coverInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  void handleImagePick('cover', file);
+                }}
+              />
+              <div className="relative h-28 overflow-hidden">
+                {renderCoverBg(draftCover)}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0D0F16] via-transparent to-black/25" />
+                <button
+                  type="button"
+                  disabled={uploadingMedia !== null}
+                  onClick={() => coverInputRef.current?.click()}
+                  className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/65 hover:bg-black/80 border border-white/20 text-[11px] font-semibold text-white cursor-pointer disabled:opacity-60"
+                >
+                  <ImagePlus className="w-3.5 h-3.5 text-[#FCD34D]" />
+                  <span>{uploadingMedia === 'cover' ? 'جاري الرفع...' : 'رفع صورة غلاف'}</span>
+                </button>
+              </div>
+              <div className="px-4 pb-4 -mt-10 flex items-end justify-between gap-3 relative">
+                <div className="flex items-end gap-3 min-w-0">
+                  <div className="relative shrink-0">
+                    <FramedAvatar
+                      src={draftPhoto || userProfile.photoURL}
+                      name={draftName || userProfile.displayName}
+                      frame={draftFrame}
+                      size="lg"
+                    />
+                    <button
+                      type="button"
+                      disabled={uploadingMedia !== null}
+                      onClick={() => avatarInputRef.current?.click()}
+                      aria-label="رفع صورة شخصية"
+                      className="absolute -bottom-1 -left-1 w-7 h-7 rounded-full bg-[#F59E0B] hover:bg-[#D97706] text-slate-950 flex items-center justify-center shadow-lg cursor-pointer"
+                    >
+                      <Camera className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <div className="pb-1 min-w-0">
+                    <p className="text-sm font-bold text-white truncate">
+                      {draftName || userProfile.displayName}
+                    </p>
+                    <p className="text-[11px] text-[#FCD34D]">
+                      {uploadingMedia === 'avatar'
+                        ? 'جاري تجهيز الصورة الشخصية...'
+                        : 'اضغط الكاميرا لتغيير صورتك أو الزر بالأعلى للغلاف'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            {uploadError && <p className="text-xs text-[#FB7185]">{uploadError}</p>}
+
+            {/* Avatar Frame Picker */}
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-slate-300 block">إطار الصورة الشخصية</label>
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                {AVATAR_FRAMES.map((fr) => (
+                  <button
+                    key={fr.id}
+                    type="button"
+                    onClick={() => setDraftFrame(fr.id)}
+                    className={`flex flex-col items-center gap-1.5 p-2.5 rounded-xl border text-[11px] cursor-pointer transition-colors ${
+                      draftFrame === fr.id
+                        ? 'bg-white/[0.08] border-[#F59E0B] text-white'
+                        : 'bg-[#08090E] border-white/10 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <span className={`w-7 h-7 rounded-full bg-[#171A24] ${fr.ringClass}`} />
+                    <span className="truncate max-w-full">{fr.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Cover Banner Picker */}
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-slate-300 block">غلاف الملف الشخصي</label>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {PROFILE_COVER_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => setDraftCover(preset.url)}
+                    className={`relative h-16 rounded-xl overflow-hidden border text-xs font-semibold cursor-pointer transition-all ${
+                      draftCover === preset.url
+                        ? 'border-[#F59E0B] ring-1 ring-[#F59E0B]'
+                        : 'border-white/10 hover:border-white/30'
+                    }`}
+                  >
+                    {renderCoverBg(preset.url)}
+                    <span className="absolute inset-0 bg-black/35 flex items-center justify-center text-white">
+                      {preset.label}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label htmlFor="edit-display-name" className="text-xs text-slate-300 block">
+                  الاسم الظاهر
+                </label>
+                <input
+                  id="edit-display-name"
+                  type="text"
+                  maxLength={80}
+                  value={draftName}
+                  onChange={(e) => setDraftName(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl bg-[#08090E] border border-white/10 text-sm text-white focus:outline-none focus:border-[#F59E0B]"
+                />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="edit-username" className="text-xs text-slate-300 block">
+                  اسم المستخدم (@username) للمنشن
+                </label>
+                <div className="flex items-center rounded-xl bg-[#08090E] border border-white/10 focus-within:border-[#F59E0B] px-3">
+                  <span className="text-sky-400 font-mono text-sm select-none">@</span>
+                  <input
+                    id="edit-username"
+                    type="text"
+                    dir="ltr"
+                    maxLength={24}
+                    value={draftUsername}
+                    onChange={(e) => setDraftUsername(e.target.value.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase())}
+                    placeholder="mawj_star"
+                    className="flex-1 py-2.5 px-1 bg-transparent text-sm font-mono text-white placeholder:text-slate-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="edit-country" className="text-xs text-slate-300 block">
+                الدولة
+              </label>
+              <select
+                id="edit-country"
+                value={draftCountry}
+                onChange={(e) => setDraftCountry(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl bg-[#08090E] border border-white/10 text-sm text-white"
+              >
+                {ARAB_COUNTRIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="edit-bio" className="text-xs text-slate-300 block">
+                النبذة الشخصية (بايو)
+              </label>
+              <textarea
+                id="edit-bio"
+                rows={3}
+                maxLength={200}
+                value={draftBio}
+                onChange={(e) => setDraftBio(e.target.value)}
+                placeholder="اكتب جملة قصيرة تعبر عنك أو عن محتوى غرفتك..."
+                className="w-full px-3 py-2.5 rounded-xl bg-[#08090E] border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#F59E0B]"
+              />
+            </div>
+
+            {/* DM Privacy Setting */}
+            <div className="p-3.5 rounded-xl bg-[#08090E] border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <p className="text-xs font-semibold text-white inline-flex items-center gap-1.5">
+                  <Shield className="w-3.5 h-3.5 text-[#F59E0B]" />
+                  <span>خصوصية الدردشة الخاصة</span>
+                </p>
+                <p className="text-[11px] text-slate-400">
+                  اختر من يمكنه مراسلتك مباشرة في الدردشة الخاصة.
+                </p>
+              </div>
+              <div className="inline-flex p-1 rounded-lg bg-[#11131B] border border-white/10 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setDraftDmPrivacy('friends')}
+                  className={`px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer ${
+                    draftDmPrivacy === 'friends'
+                      ? 'bg-[#F59E0B] text-slate-950'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  الأصدقاء فقط
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDraftDmPrivacy('everyone')}
+                  className={`px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer ${
+                    draftDmPrivacy === 'everyone'
+                      ? 'bg-[#F59E0B] text-slate-950'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  الجميع
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-white/[0.08]">
+              <button
+                type="button"
+                onClick={() => setEditOpen(false)}
+                className="px-4 py-2.5 text-sm text-slate-300 hover:text-white cursor-pointer"
+              >
+                إلغاء
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="px-6 py-2.5 min-h-[42px] rounded-xl bg-gradient-to-l from-[#F59E0B] to-[#D97706] text-slate-950 text-sm font-bold cursor-pointer disabled:opacity-50"
+              >
+                {saving ? 'جاري الحفظ...' : 'حفظ التعديلات'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </section>
+  );
+}

@@ -1,0 +1,6 @@
+{
+  "name": "موج لايف — منصة البث المباشر",
+  "description": "منصة عربية متكاملة للبث المباشر، تحديات PK، الغرف الصوتية التفاعلية، الفيديوهات القصيرة، الهدايا الافتراضية، المحفظة، عضويات VIP، ولوحة الإدارة المستقلة.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

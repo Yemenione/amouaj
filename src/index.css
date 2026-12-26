@@ -1,0 +1,180 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Cairo", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans Arabic", "Cairo", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-canvas: #090a0f;
+  --color-surface: #11131b;
+  --color-surface-elevated: #171a24;
+  --color-accent: #f43f5e;
+  --color-gold: #f59e0b;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #090a0f;
+    color: #f8fafc;
+    color-scheme: dark;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.balance-text {
+  text-wrap: balance;
+}
+
+/* Smooth custom scrollbars for chat & dark surfaces */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.38);
+}
+
+/* Floating gift & VIP entrance animations (compositor-only) */
+@keyframes floatGiftUp {
+  0% {
+    opacity: 0;
+    transform: translateY(24px) scale(0.85);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(-10px) scale(1.06);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(-90px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-135px) scale(0.92);
+  }
+}
+
+@keyframes entranceSlide {
+  0% {
+    opacity: 0;
+    transform: translateX(48px) scale(0.96);
+  }
+  14% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  82% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-36px) scale(0.96);
+  }
+}
+
+@keyframes speakingRing {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.07);
+  }
+}
+
+@keyframes floatReactionUp {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.75);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(-20px) scale(1.18);
+  }
+  80% {
+    opacity: 0.95;
+    transform: translateY(-130px) scale(1.02);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-190px) scale(0.85);
+  }
+}
+
+.animate-float-gift {
+  animation: floatGiftUp 2.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-float-reaction {
+  animation: floatReactionUp 2.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-entrance-banner {
+  animation: entranceSlide 3.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-speaking-ring {
+  animation: speakingRing 1.6s ease-in-out infinite;
+}
+
+@keyframes soundWaveArc {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.04);
+  }
+}
+
+.animate-sound-arc {
+  animation: soundWaveArc 1.9s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.animate-sound-arc-delay-1 {
+  animation: soundWaveArc 1.9s ease-in-out 0.25s infinite;
+  transform-origin: center;
+}
+
+.animate-sound-arc-delay-2 {
+  animation: soundWaveArc 1.9s ease-in-out 0.5s infinite;
+  transform-origin: center;
+}
+
+.royal-gold-shadow {
+  box-shadow: 0 0 28px rgba(245, 158, 11, 0.16), inset 0 1px 0 rgba(252, 211, 77, 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-gift,
+  .animate-float-reaction,
+  .animate-entrance-banner,
+  .animate-speaking-ring,
+  .animate-sound-arc,
+  .animate-sound-arc-delay-1,
+  .animate-sound-arc-delay-2 {
+    animation: none;
+  }
+}
+

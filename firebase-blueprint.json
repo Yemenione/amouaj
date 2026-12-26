@@ -1,0 +1,309 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile, virtual coin wallet, creator diamonds, XP wealth/charm progression, and VIP membership status (PII restricted to owner/admin).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "maxLength": 32, "pattern": "^[a-zA-Z0-9_]*$" },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "email": { "type": "string", "maxLength": 160 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "coverUrl": { "type": "string", "maxLength": 500 },
+        "bio": { "type": "string", "maxLength": 200 },
+        "country": { "type": "string", "maxLength": 60 },
+        "avatarFrame": { "type": "string", "enum": ["none", "gold", "sapphire", "emerald", "crimson", "silver"] },
+        "coins": { "type": "integer" },
+        "spentCoins": { "type": "integer" },
+        "diamonds": { "type": "integer" },
+        "vipTier": { "type": "string", "enum": ["none", "knight", "prince", "king", "emperor"] },
+        "agencyName": { "type": "string", "maxLength": 80 },
+        "followersCount": { "type": "integer" },
+        "followingCount": { "type": "integer" },
+        "likesReceived": { "type": "integer" },
+        "receivedGifts": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "coins", "diamonds", "vipTier", "createdAt", "updatedAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Publicly viewable user profile (strictly no email or coin balance PII) for profiles, frames, follows, and gift walls.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "maxLength": 32, "pattern": "^[a-zA-Z0-9_]*$" },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "coverUrl": { "type": "string", "maxLength": 500 },
+        "bio": { "type": "string", "maxLength": 200 },
+        "country": { "type": "string", "maxLength": 60 },
+        "avatarFrame": { "type": "string", "enum": ["none", "gold", "sapphire", "emerald", "crimson", "silver"] },
+        "vipTier": { "type": "string", "enum": ["none", "knight", "prince", "king", "emperor"] },
+        "agencyName": { "type": "string", "maxLength": 80 },
+        "spentCoins": { "type": "integer" },
+        "diamonds": { "type": "integer" },
+        "followersCount": { "type": "integer" },
+        "followingCount": { "type": "integer" },
+        "likesReceived": { "type": "integer" },
+        "receivedGifts": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "vipTier", "updatedAt"]
+    },
+    "Follow": {
+      "title": "Follow",
+      "description": "Directional follower relation between two users.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 260 },
+        "followerUid": { "type": "string", "maxLength": 128 },
+        "targetUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "followerUid", "targetUid", "createdAt"]
+    },
+    "Presence": {
+      "title": "Presence",
+      "description": "Public online presence record (no PII) enabling real-time user discovery for direct voice calls.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "vipTier": { "type": "string", "enum": ["none", "knight", "prince", "king", "emperor"] },
+        "status": { "type": "string", "enum": ["online", "in_call", "in_room", "busy"] },
+        "activeRoomId": { "type": "string", "maxLength": 128 },
+        "lastSeen": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "vipTier", "status", "lastSeen"]
+    },
+    "VoiceCall": {
+      "title": "VoiceCall",
+      "description": "Private 1-on-1 WebRTC voice call signaling document strictly readable and writable only by caller and callee.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "callerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "callerName": { "type": "string", "maxLength": 80 },
+        "callerAvatar": { "type": "string", "maxLength": 500 },
+        "calleeId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "calleeName": { "type": "string", "maxLength": 80 },
+        "calleeAvatar": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["ringing", "accepted", "rejected", "ended"] },
+        "offer": { "type": "object" },
+        "answer": { "type": "object" },
+        "durationSec": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "callerId", "callerName", "calleeId", "calleeName", "status", "createdAt", "updatedAt"]
+    },
+    "CallCandidate": {
+      "title": "CallCandidate",
+      "description": "WebRTC ICE candidate exchanged between caller and callee.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "fromUid": { "type": "string", "maxLength": 128 },
+        "candidate": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "fromUid", "candidate", "createdAt"]
+    },
+    "RoomPeerSignal": {
+      "title": "RoomPeerSignal",
+      "description": "WebRTC mesh signaling envelope exchanged between participants inside a live or voice room.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "roomId": { "type": "string", "maxLength": 128 },
+        "fromUid": { "type": "string", "maxLength": 128 },
+        "fromName": { "type": "string", "maxLength": 80 },
+        "toUid": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "enum": ["offer", "answer", "ice", "bye"] },
+        "payload": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "roomId", "fromUid", "toUid", "type", "createdAt"]
+    },
+    "LiveRoom": {
+      "title": "LiveRoom",
+      "description": "Public live streaming broadcast, PK battle room, or multi-seat voice chat room with royal themes and host/moderator controls.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 120 },
+        "hostId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hostName": { "type": "string", "maxLength": 80 },
+        "hostAvatar": { "type": "string", "maxLength": 500 },
+        "coverUrl": { "type": "string", "maxLength": 500 },
+        "category": { "type": "string", "enum": ["pk", "music", "gaming", "talk", "voice"] },
+        "roomType": { "type": "string", "enum": ["live", "voice"] },
+        "themeId": { "type": "string", "enum": ["royal_violet", "royal_gold", "amber_night", "sapphire_palace", "emerald_majlis"] },
+        "notice": { "type": "string", "maxLength": 200 },
+        "isLive": { "type": "boolean" },
+        "isPk": { "type": "boolean" },
+        "isFeatured": { "type": "boolean" },
+        "viewerCount": { "type": "integer" },
+        "likesCount": { "type": "integer" },
+        "diamondsEarned": { "type": "integer" },
+        "pkOpponentName": { "type": "string", "maxLength": 80 },
+        "pkOpponentAvatar": { "type": "string", "maxLength": 500 },
+        "pkHostScore": { "type": "integer" },
+        "pkOpponentScore": { "type": "integer" },
+        "seats": { "type": "array" },
+        "moderatorUids": { "type": "array" },
+        "bannedUids": { "type": "array" },
+        "roomMutedAll": { "type": "boolean" },
+        "activeMembers": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "hostId", "hostName", "coverUrl", "category", "roomType", "isLive", "isPk", "viewerCount", "likesCount", "diamondsEarned", "pkHostScore", "pkOpponentScore", "seats", "createdAt", "updatedAt"]
+    },
+    "RoomMessage": {
+      "title": "RoomMessage",
+      "description": "Real-time chat comment, gift alert, VIP entrance, system moderation event, or live emoji reaction.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "maxLength": 80 },
+        "senderUsername": { "type": "string", "maxLength": 32 },
+        "senderVip": { "type": "string", "enum": ["none", "knight", "prince", "king", "emperor"] },
+        "senderFrame": { "type": "string", "enum": ["none", "gold", "sapphire", "emerald", "crimson", "silver"] },
+        "type": { "type": "string", "enum": ["chat", "gift", "join", "system", "reaction"] },
+        "text": { "type": "string", "maxLength": 300 },
+        "replyToId": { "type": "string", "maxLength": 128 },
+        "replyToSenderName": { "type": "string", "maxLength": 80 },
+        "replyToText": { "type": "string", "maxLength": 160 },
+        "mentions": { "type": "array" },
+        "giftName": { "type": "string", "maxLength": 60 },
+        "giftCoins": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "roomId", "senderId", "senderName", "senderVip", "type", "text", "createdAt"]
+    },
+    "Moment": {
+      "title": "Moment",
+      "description": "Short video or dynamic moment post.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 80 },
+        "caption": { "type": "string", "maxLength": 280 },
+        "category": { "type": "string", "maxLength": 40 },
+        "mediaUrl": { "type": "string", "maxLength": 500 },
+        "likesCount": { "type": "integer" },
+        "commentsCount": { "type": "integer" },
+        "giftsCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "authorId", "authorName", "caption", "category", "mediaUrl", "likesCount", "commentsCount", "giftsCount", "createdAt", "updatedAt"]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Scoped wallet ledger record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "ownerName": { "type": "string", "maxLength": 80 },
+        "type": { "type": "string", "enum": ["topup", "gift", "vip", "payout"] },
+        "amountCoins": { "type": "integer" },
+        "amountUsd": { "type": "number" },
+        "description": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["completed", "pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "ownerName", "type", "amountCoins", "amountUsd", "description", "status", "createdAt"]
+    },
+    "PayoutRequest": {
+      "title": "PayoutRequest",
+      "description": "Creator payout request.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "creatorName": { "type": "string", "maxLength": 80 },
+        "agencyName": { "type": "string", "maxLength": 80 },
+        "diamondsAmount": { "type": "integer" },
+        "usdAmount": { "type": "number" },
+        "method": { "type": "string", "maxLength": 60 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "creatorName", "diamondsAmount", "usdAmount", "method", "status", "createdAt", "updatedAt"]
+    },
+    "ModerationReport": {
+      "title": "ModerationReport",
+      "description": "Moderation report.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "reporterId": { "type": "string", "maxLength": 128 },
+        "reporterName": { "type": "string", "maxLength": 80 },
+        "targetType": { "type": "string", "enum": ["room", "moment", "user"] },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "targetTitle": { "type": "string", "maxLength": 120 },
+        "reason": { "type": "string", "maxLength": 240 },
+        "status": { "type": "string", "enum": ["open", "resolved", "dismissed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "reporterId", "reporterName", "targetType", "targetId", "targetTitle", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "GiftItem": {
+      "title": "GiftItem",
+      "description": "Configurable virtual gift catalog item.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 60 },
+        "coins": { "type": "integer" },
+        "accent": { "type": "string", "maxLength": 20 },
+        "iconKey": { "type": "string", "enum": ["rose", "gem", "car", "crown", "plane", "castle"] },
+        "tagline": { "type": "string", "maxLength": 80 },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "coins", "accent", "iconKey", "tagline", "active", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Platform broadcast banner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "message": { "type": "string", "maxLength": 200 },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "message", "active", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Owner/admin isolated user profile." },
+    "/publicProfiles/{userId}": { "schema": { "$ref": "#/entities/PublicProfile" }, "description": "Publicly viewable profile (no PII) with avatar frame, bio, follows, and gift wall." },
+    "/follows/{followId}": { "schema": { "$ref": "#/entities/Follow" }, "description": "Follower relationships." },
+    "/presence/{userId}": { "schema": { "$ref": "#/entities/Presence" }, "description": "Public online presence (no PII) for direct voice calling." },
+    "/calls/{callId}": { "schema": { "$ref": "#/entities/VoiceCall" }, "description": "Private 1-on-1 WebRTC voice call signaling." },
+    "/calls/{callId}/candidates/{candidateId}": { "schema": { "$ref": "#/entities/CallCandidate" }, "description": "ICE candidates for a 1-on-1 call." },
+    "/liveRooms/{roomId}": { "schema": { "$ref": "#/entities/LiveRoom" }, "description": "Live broadcasts and 9-seat voice rooms (host + 8 speakers)." },
+    "/liveRooms/{roomId}/messages/{messageId}": { "schema": { "$ref": "#/entities/RoomMessage" }, "description": "Real-time room chat and gift alerts." },
+    "/liveRooms/{roomId}/peerSignals/{signalId}": { "schema": { "$ref": "#/entities/RoomPeerSignal" }, "description": "Real-time WebRTC signaling mesh inside a voice room." },
+    "/moments/{momentId}": { "schema": { "$ref": "#/entities/Moment" }, "description": "Short video moments feed." },
+    "/transactions/{txId}": { "schema": { "$ref": "#/entities/WalletTransaction" }, "description": "Scoped wallet ledger." },
+    "/payoutRequests/{requestId}": { "schema": { "$ref": "#/entities/PayoutRequest" }, "description": "Creator withdrawal requests." },
+    "/reports/{reportId}": { "schema": { "$ref": "#/entities/ModerationReport" }, "description": "Moderation reports." },
+    "/giftCatalog/{giftId}": { "schema": { "$ref": "#/entities/GiftItem" }, "description": "Dynamic gift catalog." },
+    "/announcements/{announcementId}": { "schema": { "$ref": "#/entities/Announcement" }, "description": "Global platform announcement." }
+  }
+}

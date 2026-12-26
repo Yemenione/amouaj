@@ -1,0 +1,105 @@
+/**
+ * Shared social chat, username handle, mention parsing, and iframe-safe clipboard utilities.
+ */
+
+export function normalizeUsername(raw: string): string {
+  return raw
+    .trim()
+    .replace(/^@+/, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 24);
+}
+
+export function deriveUsername(displayName?: string, uid?: string): string {
+  const fromName = normalizeUsername(displayName || '');
+  if (fromName.length >= 3) return fromName;
+  const suffix = (uid || 'member').replace(/[^a-zA-Z0-9]/g, '').toLowerCase().slice(0, 6) || 'user';
+  return `mawj_${suffix}`;
+}
+
+export function formatHandle(username?: string, displayName?: string, uid?: string): string {
+  const clean = normalizeUsername(username || '');
+  if (clean.length >= 2) return `@${clean}`;
+  return `@${deriveUsername(displayName, uid)}`;
+}
+
+export function extractMentions(text: string): string[] {
+  const matches = text.match(/@[a-zA-Z0-9_\u0600-\u06FF]{2,30}/g);
+  if (!matches) return [];
+  const unique = Array.from(new Set(matches.map((m) => m.slice(1).toLowerCase())));
+  return unique.slice(0, 10);
+}
+
+export interface MentionSegment {
+  text: string;
+  isMention: boolean;
+  handle?: string;
+}
+
+export function splitTextByMentions(text: string): MentionSegment[] {
+  const regex = /(@[a-zA-Z0-9_\u0600-\u06FF]{2,30})/g;
+  const parts = text.split(regex);
+  return parts
+    .filter((p) => p.length > 0)
+    .map((part) => {
+      if (part.startsWith('@') && part.length > 2) {
+        return { text: part, isMention: true, handle: part.slice(1).toLowerCase() };
+      }
+      return { text: part, isMention: false };
+    });
+}
+
+export async function copyToClipboard(text: string): Promise<boolean> {
+  if (!text) return false;
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fallback below for iframe permissions restrictions
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    area.style.pointerEvents = 'none';
+    document.body.appendChild(area);
+    area.focus();
+    area.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(area);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+export const VIP_RANK: Record<string, number> = {
+  none: 0,
+  knight: 1,
+  prince: 2,
+  king: 3,
+  emperor: 4,
+};
+
+export function meetsVipTier(userTier?: string, minTier?: string): boolean {
+  if (!minTier || minTier === 'none') return true;
+  return (VIP_RANK[userTier || 'none'] || 0) >= (VIP_RANK[minTier] || 0);
+}
+
+export function pairThreadId(uidA: string, uidB: string): string {
+  return [uidA, uidB].sort().join('__');
+}
+
+export function calcGiftEarning(totalCoins: number, rate = 0.2): number {
+  const safe = Math.max(0, Math.floor(totalCoins));
+  if (safe === 0) return 0;
+  return Math.max(1, Math.round(safe * rate));
+}
+
