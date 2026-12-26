@@ -67,13 +67,20 @@ export function TopNav({
     <>
       <header className="sticky top-0 z-40 h-14 md:h-16 bg-[#090A0F]/90 backdrop-blur-md border-b border-white/[0.08]">
         <div className="max-w-[1360px] mx-auto h-full px-4 md:px-6 flex items-center justify-between gap-8">
-          {/* Zone 1: Brand wordmark only */}
+          {/* Zone 1: Luxury Brand Logo + Wordmark */}
           <button
             type="button"
             onClick={() => onSelectTab('voice')}
-            className="font-display text-lg md:text-xl font-bold tracking-tight text-white whitespace-nowrap shrink-0 cursor-pointer hover:text-[#F43F5E] transition-colors"
+            className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer group"
           >
-            موج لايف
+            <img
+              src="/logo.jpg"
+              alt="شعار موج لايف"
+              className="w-9 h-9 md:w-10 md:h-10 rounded-xl object-cover border border-[#F59E0B]/40 shadow-[0_0_16px_rgba(245,158,11,0.3)] group-hover:scale-105 transition-transform"
+            />
+            <span className="font-display text-lg md:text-xl font-extrabold tracking-tight bg-gradient-to-l from-[#FDE047] via-[#F59E0B] to-white bg-clip-text text-transparent">
+              موج لايف
+            </span>
           </button>
 
           {/* Zone 2: 5 clean single-line consumer navigation links */}

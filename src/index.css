@@ -45,6 +45,19 @@
   font-variant-numeric: tabular-nums;
 }
 
+@keyframes frameSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-frame-spin {
+  animation: frameSpin 6s linear infinite;
+}
+
 .balance-text {
   text-wrap: balance;
 }

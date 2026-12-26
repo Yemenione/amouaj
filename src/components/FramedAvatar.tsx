@@ -1,4 +1,4 @@
-import { Crown } from 'lucide-react';
+import { Crown, Sparkles } from 'lucide-react';
 import { getAvatarFrame } from '../lib/royalThemes';
 import { AvatarFrameId } from '../types';
 import { MediaImage } from './MediaImage';
@@ -9,17 +9,15 @@ interface FramedAvatarProps {
   frame?: AvatarFrameId;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   showCrown?: boolean;
-  speakingLevel?: number;
-  isMe?: boolean;
   className?: string;
 }
 
-const SIZE_CLASSES: Record<NonNullable<FramedAvatarProps['size']>, string> = {
-  xs: 'w-8 h-8 text-xs',
-  sm: 'w-10 h-10 text-sm',
-  md: 'w-14 h-14 text-base',
-  lg: 'w-16 h-16 md:w-[74px] md:h-[74px] text-lg',
-  xl: 'w-24 h-24 md:w-28 md:h-28 text-3xl',
+const SIZE_MAP: Record<NonNullable<FramedAvatarProps['size']>, { box: string; pad: string; gem: string }> = {
+  xs: { box: 'w-7 h-7', pad: 'p-[2px]', gem: 'w-2.5 h-2.5 -top-1' },
+  sm: { box: 'w-9 h-9', pad: 'p-[2.5px]', gem: 'w-3 h-3 -top-1' },
+  md: { box: 'w-12 h-12', pad: 'p-[3px]', gem: 'w-3.5 h-3.5 -top-1.5' },
+  lg: { box: 'w-16 h-16', pad: 'p-[3.5px]', gem: 'w-4 h-4 -top-2' },
+  xl: { box: 'w-24 h-24 md:w-28 md:h-28', pad: 'p-[4.5px]', gem: 'w-5 h-5 -top-2.5' },
 };
 
 export function FramedAvatar({
@@ -28,57 +26,61 @@ export function FramedAvatar({
   frame = 'none',
   size = 'md',
   showCrown = false,
-  speakingLevel = 0,
-  isMe = false,
   className = '',
 }: FramedAvatarProps) {
-  const frameCfg = getAvatarFrame(frame);
-  const isSpeaking = speakingLevel > 8;
-  const ringScale = isSpeaking ? 1 + Math.min(speakingLevel, 100) / 420 : 1;
+  const cfg = getAvatarFrame(frame);
+  const sz = SIZE_MAP[size];
+  const isPremium = frame !== 'none';
 
   return (
-    <div className={`relative inline-flex items-center justify-center shrink-0 ${className}`}>
-      {/* Real-time speaking aura ring */}
-      {isSpeaking && (
-        <span
-          aria-hidden="true"
-          className={`absolute -inset-2 rounded-full border-2 transition-transform duration-100 ${
-            isMe ? 'border-[#FCD34D]/90' : 'border-emerald-400/90'
-          }`}
-          style={{ transform: `scale(${ringScale})` }}
-        />
-      )}
-
-      {/* Ornamental gold corner ticks for luxury frames */}
-      {frame !== 'none' && (size === 'lg' || size === 'xl') && (
-        <span
-          aria-hidden="true"
-          className={`absolute -inset-1 rounded-full border ${frameCfg.outerClass} opacity-45 pointer-events-none`}
-        />
-      )}
-
+    <div className={`relative inline-flex items-center justify-center shrink-0 ${sz.box} ${className}`}>
+      {/* Animated rotating luxury conic-gradient ring */}
       <div
-        className={`${SIZE_CLASSES[size]} rounded-full overflow-hidden bg-[#151822] flex items-center justify-center font-bold text-white ${frameCfg.ringClass}`}
-      >
-        {src ? (
-          <MediaImage
-            src={src}
-            alt={name}
-            fallbackTitle={name}
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <span>{(name || 'م').slice(0, 1)}</span>
-        )}
+        className={`absolute inset-0 rounded-full ${cfg.animated ? 'animate-frame-spin' : ''}`}
+        style={{
+          background: cfg.gradientCss,
+          boxShadow: cfg.glowCss,
+        }}
+        aria-hidden="true"
+      />
+
+      {/* Inner separator bevel + real avatar */}
+      <div className={`relative w-full h-full rounded-full ${sz.pad}`}>
+        <div className="w-full h-full rounded-full overflow-hidden bg-[#090A0F] p-[2px]">
+          <div className="w-full h-full rounded-full overflow-hidden bg-[#171A24] flex items-center justify-center">
+            {src ? (
+              <MediaImage
+                src={src}
+                alt={name}
+                fallbackTitle={name}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <span className="font-bold text-white text-xs sm:text-sm select-none">
+                {(name || 'م').slice(0, 1)}
+              </span>
+            )}
+          </div>
+        </div>
       </div>
 
-      {showCrown && (
+      {/* Top royal crown or jewel spark */}
+      {showCrown ? (
         <span
-          aria-label="المضيف"
-          className="absolute -top-2.5 right-0 w-6 h-6 rounded-full bg-gradient-to-br from-[#FCD34D] to-[#D97706] text-slate-950 flex items-center justify-center shadow-md"
+          className={`absolute ${sz.gem} left-1/2 -translate-x-1/2 inline-flex items-center justify-center drop-shadow-[0_2px_8px_rgba(245,158,11,0.9)] z-10`}
+          aria-hidden="true"
         >
-          <Crown className="w-3.5 h-3.5" />
+          <Crown className="w-full h-full text-[#FDE047] fill-[#F59E0B]" />
         </span>
+      ) : (
+        isPremium && (
+          <span
+            className={`absolute ${sz.gem} left-1/2 -translate-x-1/2 inline-flex items-center justify-center rounded-full bg-[#090A0F] p-[1.5px] shadow-md z-10`}
+            aria-hidden="true"
+          >
+            <Sparkles className="w-full h-full" style={{ color: cfg.gemColor }} />
+          </span>
+        )
       )}
     </div>
   );

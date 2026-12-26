@@ -176,12 +176,16 @@ export function AuthModal({
             <X className="w-4 h-4" />
           </button>
 
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#F43F5E] flex items-center justify-center shadow-lg shadow-[#F59E0B]/20 shrink-0">
-              <Sparkles className="w-5 h-5 text-white" />
-            </div>
+          <div className="flex items-center gap-3.5">
+            <img
+              src="/logo.jpg"
+              alt="شعار موج لايف"
+              className="w-14 h-14 rounded-2xl object-cover border border-[#F59E0B]/45 shadow-[0_0_24px_rgba(245,158,11,0.35)] shrink-0"
+            />
             <div>
-              <h2 className="text-lg font-extrabold text-white">{title}</h2>
+              <h2 className="text-xl font-extrabold font-display bg-gradient-to-l from-[#FDE047] via-[#F59E0B] to-white bg-clip-text text-transparent">
+                {title}
+              </h2>
               <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>
             </div>
           </div>

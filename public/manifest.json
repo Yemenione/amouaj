@@ -1,0 +1,20 @@
+{
+  "name": "موج لايف — منصة المجالس الصوتية",
+  "short_name": "موج لايف",
+  "description": "منصة عربية متكاملة للمجالس الصوتية التفاعلية، تحديات PK الصوتية، الهدايا، وعضويات VIP.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090A0F",
+  "theme_color": "#090A0F",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "/logo.jpg",
+      "sizes": "1024x1024",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

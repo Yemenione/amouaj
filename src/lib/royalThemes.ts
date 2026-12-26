@@ -199,6 +199,10 @@ export interface AvatarFrameConfig {
   name: string;
   ringClass: string;
   outerClass: string;
+  gradientCss: string;
+  glowCss: string;
+  gemColor: string;
+  animated: boolean;
   badgeColor: string;
 }
 
@@ -208,42 +212,66 @@ export const AVATAR_FRAMES: AvatarFrameConfig[] = [
     name: 'كلاسيكي',
     ringClass: 'ring-1 ring-white/20',
     outerClass: 'border-white/15',
+    gradientCss: 'linear-gradient(135deg, rgba(255,255,255,0.28), rgba(255,255,255,0.06))',
+    glowCss: 'none',
+    gemColor: '#94A3B8',
+    animated: false,
     badgeColor: '#94A3B8',
   },
   {
-    id: 'gold',
-    name: 'التاج الذهبي',
-    ringClass: 'ring-2 ring-[#F59E0B] shadow-[0_0_18px_rgba(245,158,11,0.45)]',
-    outerClass: 'border-[#FCD34D]',
-    badgeColor: '#F59E0B',
+    id: 'silver',
+    name: 'البلاتين اللامع',
+    ringClass: 'ring-2 ring-slate-200 shadow-[0_0_20px_rgba(226,232,240,0.45)]',
+    outerClass: 'border-slate-200',
+    gradientCss: 'conic-gradient(from 0deg, #f8fafc, #94a3b8, #e2e8f0, #475569, #ffffff, #f8fafc)',
+    glowCss: '0 0 18px rgba(226,232,240,0.45), inset 0 0 8px rgba(255,255,255,0.35)',
+    gemColor: '#E2E8F0',
+    animated: true,
+    badgeColor: '#E2E8F0',
   },
   {
     id: 'sapphire',
     name: 'الياقوت الملكي',
-    ringClass: 'ring-2 ring-sky-400 shadow-[0_0_18px_rgba(56,189,248,0.4)]',
+    ringClass: 'ring-2 ring-sky-400 shadow-[0_0_22px_rgba(56,189,248,0.55)]',
     outerClass: 'border-sky-300',
+    gradientCss: 'conic-gradient(from 0deg, #0ea5e9, #7dd3fc, #1d4ed8, #38bdf8, #bae6fd, #0ea5e9)',
+    glowCss: '0 0 22px rgba(56,189,248,0.55), inset 0 0 8px rgba(125,211,252,0.4)',
+    gemColor: '#38BDF8',
+    animated: true,
     badgeColor: '#38BDF8',
   },
   {
     id: 'emerald',
     name: 'الزمرد الفاخر',
-    ringClass: 'ring-2 ring-emerald-400 shadow-[0_0_18px_rgba(16,185,129,0.4)]',
+    ringClass: 'ring-2 ring-emerald-400 shadow-[0_0_22px_rgba(16,185,129,0.55)]',
     outerClass: 'border-emerald-300',
+    gradientCss: 'conic-gradient(from 0deg, #10b981, #a7f3d0, #047857, #34d399, #d1fae5, #10b981)',
+    glowCss: '0 0 22px rgba(16,185,129,0.55), inset 0 0 8px rgba(110,231,183,0.4)',
+    gemColor: '#10B981',
+    animated: true,
     badgeColor: '#10B981',
   },
   {
     id: 'crimson',
     name: 'القرمزي النبيل',
-    ringClass: 'ring-2 ring-[#F43F5E] shadow-[0_0_18px_rgba(244,63,94,0.45)]',
+    ringClass: 'ring-2 ring-[#F43F5E] shadow-[0_0_24px_rgba(244,63,94,0.65)]',
     outerClass: 'border-[#FDA4AF]',
+    gradientCss: 'conic-gradient(from 0deg, #f43f5e, #fbbf24, #9f1239, #fb7185, #fde047, #f43f5e)',
+    glowCss: '0 0 24px rgba(244,63,94,0.62), inset 0 0 10px rgba(251,113,133,0.45)',
+    gemColor: '#F43F5E',
+    animated: true,
     badgeColor: '#F43F5E',
   },
   {
-    id: 'silver',
-    name: 'البلاتين اللامع',
-    ringClass: 'ring-2 ring-slate-200 shadow-[0_0_14px_rgba(226,232,240,0.3)]',
-    outerClass: 'border-slate-200',
-    badgeColor: '#E2E8F0',
+    id: 'gold',
+    name: 'التاج الذهبي',
+    ringClass: 'ring-2 ring-[#F59E0B] shadow-[0_0_26px_rgba(245,158,11,0.7)]',
+    outerClass: 'border-[#FCD34D]',
+    gradientCss: 'conic-gradient(from 0deg, #f59e0b, #fef08a, #b45309, #fbbf24, #fffbeb, #d97706, #f59e0b)',
+    glowCss: '0 0 26px rgba(245,158,11,0.7), inset 0 0 10px rgba(254,240,138,0.5)',
+    gemColor: '#FBBF24',
+    animated: true,
+    badgeColor: '#F59E0B',
   },
 ];
 
