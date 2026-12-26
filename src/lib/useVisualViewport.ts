@@ -9,10 +9,14 @@ interface ViewportRect {
  * Keeps full-screen room overlays strictly locked to the visible viewport when
  * mobile soft keyboards open or close, preventing the stage & chat from flying upward.
  */
-export function useVisualViewportLock(): ViewportRect {
+export function useVisualViewportLock(enabled = true): ViewportRect {
   const [rect, setRect] = useState<ViewportRect>({ height: null, offsetTop: 0 });
 
   useEffect(() => {
+    if (!enabled) {
+      setRect({ height: null, offsetTop: 0 });
+      return;
+    }
     const html = document.documentElement;
     const body = document.body;
     const prevHtmlOverflow = html.style.overflow;
@@ -52,7 +56,7 @@ export function useVisualViewportLock(): ViewportRect {
       body.style.overflow = prevBodyOverflow;
       body.style.overscrollBehavior = prevBodyOverscroll;
     };
-  }, []);
+  }, [enabled]);
 
   return rect;
 }

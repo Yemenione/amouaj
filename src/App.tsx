@@ -1704,37 +1704,52 @@ function MawjLiveApp() {
 
       <main className="flex-1 max-w-[1360px] w-full mx-auto px-4 md:px-6 pt-4 md:pt-6 pb-24 md:pb-12 space-y-8">
         {(activeTab === 'voice' || activeTab === 'live') && (
-          <section className="space-y-6 md:space-y-8">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/[0.08] pb-5">
-              <div className="space-y-1.5">
-                <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#F59E0B]">
-                  <Mic className="w-4 h-4" />
-                  <span>مجالس صوتية مباشرة</span>
+          <section className="space-y-5 md:space-y-7">
+            {/* Modern voice-first hero banner */}
+            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-[#1C141A] via-[#12131E] to-[#0D131E] border border-[#F59E0B]/20 p-5 md:p-7">
+              <div className="pointer-events-none absolute -top-20 -right-16 w-56 h-56 rounded-full bg-[#F59E0B]/15 blur-3xl" />
+              <div className="pointer-events-none absolute -bottom-24 -left-16 w-60 h-60 rounded-full bg-[#F43F5E]/15 blur-3xl" />
+              <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-bold text-emerald-300">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      مباشر الآن
+                    </span>
+                    <span className="text-[11px] text-slate-300 tabular-nums">
+                      {allRooms.length} غرفة · {allRooms.reduce((s, r) => s + (r.viewerCount || 0), 0).toLocaleString('en-US')} مستمع
+                    </span>
+                    {onlineUsers.length > 0 && (
+                      <span className="text-[11px] text-sky-300 tabular-nums">
+                        · {onlineUsers.length} متصل
+                      </span>
+                    )}
+                  </div>
+                  <h1 className="text-2xl md:text-3xl font-extrabold font-display text-white tracking-tight">
+                    مجالس موج الصوتية
+                  </h1>
+                  <p className="text-xs md:text-sm text-slate-300/90 max-w-xl leading-relaxed">
+                    افتح غرفتك الصوتية مع 8 مقاعد للمتحدثين، هدايا فورية، وتحديات PK صوتية حقيقية.
+                  </p>
                 </div>
-                <h1 className="text-2xl md:text-3xl font-bold font-display text-white">
-                  الغرف الصوتية التفاعلية
-                </h1>
-                <p className="text-sm text-slate-400">
-                  انضم إلى مجالس صوتية تضم المضيف و8 مقاعد للمتحدثين مع هدايا وتحديات PK صوتية.
-                </p>
-              </div>
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('rankings')}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] rounded-xl bg-white/[0.05] hover:bg-white/10 text-xs font-semibold text-[#F59E0B] cursor-pointer whitespace-nowrap"
-                >
-                  <Trophy className="w-4 h-4" />
-                  <span>المتصدرون</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handlePrimaryAction}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[42px] rounded-xl bg-gradient-to-l from-[#F59E0B] to-[#D97706] hover:brightness-110 text-slate-950 text-sm font-bold cursor-pointer whitespace-nowrap"
-                >
-                  <Mic className="w-4 h-4" />
-                  <span>إنشاء غرفة صوتية</span>
-                </button>
+                <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('rankings')}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-bold text-[#FCD34D] cursor-pointer whitespace-nowrap transition-colors"
+                  >
+                    <Trophy className="w-4 h-4" />
+                    <span>المتصدرون</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handlePrimaryAction}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[42px] rounded-2xl bg-gradient-to-l from-[#F59E0B] via-[#F43F5E] to-[#E11D48] hover:brightness-110 text-white text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap shadow-lg shadow-[#F43F5E]/25 transition-all"
+                  >
+                    <Mic className="w-4 h-4" />
+                    <span>افتح غرفتك الآن</span>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -1991,6 +2006,7 @@ function MawjLiveApp() {
             giftCatalog={giftCatalog}
             userProfile={userProfile}
             followedUids={followedUids}
+            minimized={roomMinimized}
             onToggleFollow={(uid) => void handleToggleFollow(uid)}
             onDirectCall={(target) => {
               setRoomMinimized(true);
@@ -2016,20 +2032,20 @@ function MawjLiveApp() {
         </div>
       )}
 
-      {/* Floating Mini-Room Player (keeps voice & chat live while browsing profile, DMs, or notifications) */}
+      {/* Compact Floating Mini-Room Pill (scrolling unlocked, room stays alive!) */}
       {activeRoom && roomMinimized && (
         <div
           dir="rtl"
-          className="fixed bottom-[72px] md:bottom-5 left-3 right-3 md:left-5 md:right-auto md:w-[340px] z-[60] rounded-2xl bg-[#11131B]/95 backdrop-blur-xl border border-[#F59E0B]/40 shadow-2xl p-2.5 flex items-center gap-3"
+          className="fixed bottom-[70px] md:bottom-5 left-3 right-3 md:left-5 md:right-auto md:w-[300px] h-14 z-[60] rounded-full bg-[#11131B]/95 backdrop-blur-xl border border-[#F59E0B]/45 shadow-2xl px-2 flex items-center gap-2.5"
         >
           <button
             type="button"
             onClick={() => setRoomMinimized(false)}
-            className="flex-1 min-w-0 flex items-center gap-3 text-right cursor-pointer"
+            className="flex-1 min-w-0 flex items-center gap-2.5 text-right cursor-pointer"
             aria-label="العودة إلى الغرفة الصوتية"
           >
             <div className="relative shrink-0">
-              <div className="w-11 h-11 rounded-xl overflow-hidden bg-black border border-white/10">
+              <div className="w-10 h-10 rounded-full overflow-hidden bg-black border border-[#F59E0B]/50">
                 <MediaImage
                   src={activeRoom.coverUrl}
                   alt={activeRoom.title}
@@ -2037,28 +2053,22 @@ function MawjLiveApp() {
                   className="w-full h-full object-cover"
                 />
               </div>
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#11131B] animate-pulse absolute -top-0.5 -right-0.5" />
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#11131B] animate-pulse absolute bottom-0 left-0" />
             </div>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 leading-tight">
               <p className="text-xs font-bold text-white truncate">{activeRoom.title}</p>
-              <p className="text-[11px] text-[#FCD34D] truncate inline-flex items-center gap-1.5 mt-0.5">
-                <Mic className="w-3 h-3 shrink-0" />
-                <span className="truncate">{activeRoom.hostName}</span>
-                <span className="text-slate-400 tabular-nums">
-                  · {activeRoom.viewerCount.toLocaleString('en-US')}
-                </span>
-              </p>
+              <p className="text-[10px] text-[#FCD34D] truncate">{activeRoom.hostName}</p>
             </div>
           </button>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0 pl-0.5">
             <button
               type="button"
               onClick={() => setRoomMinimized(false)}
               aria-label="تكبير الغرفة"
-              className="w-9 h-9 rounded-xl bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 text-[#FCD34D] flex items-center justify-center cursor-pointer"
+              className="w-8 h-8 rounded-full bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 text-[#FCD34D] flex items-center justify-center cursor-pointer"
             >
-              <Maximize2 className="w-4 h-4" />
+              <Maximize2 className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
@@ -2068,9 +2078,9 @@ function MawjLiveApp() {
                 showToast('تم مغادرة الغرفة الصوتية.');
               }}
               aria-label="إغلاق الغرفة"
-              className="w-9 h-9 rounded-xl bg-white/[0.06] hover:bg-rose-500/20 text-slate-300 hover:text-rose-200 flex items-center justify-center cursor-pointer"
+              className="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-rose-500/20 text-slate-300 hover:text-rose-200 flex items-center justify-center cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              <X className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>

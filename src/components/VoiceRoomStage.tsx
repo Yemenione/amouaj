@@ -104,6 +104,7 @@ interface VoiceRoomStageProps {
   followedUids: Set<string>;
   onToggleFollow: (targetUid: string) => void;
   onDirectCall?: (target: ProfileModalTarget) => void;
+  minimized?: boolean;
   onMinimize?: () => void;
   onClose: (notice?: string) => void;
   onRequireAuth: () => void;
@@ -225,6 +226,7 @@ export function VoiceRoomStage({
   followedUids,
   onToggleFollow,
   onDirectCall,
+  minimized = false,
   onMinimize,
   onClose,
   onRequireAuth,
@@ -288,7 +290,7 @@ export function VoiceRoomStage({
   const [sendingChat, setSendingChat] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
 
-  const viewport = useVisualViewportLock();
+  const viewport = useVisualViewportLock(!minimized);
   const micHandleRef = useRef<MicMeterHandle | null>(null);
   const meshRef = useRef<RoomVoiceMesh | null>(null);
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
