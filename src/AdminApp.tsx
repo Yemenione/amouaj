@@ -14,6 +14,7 @@ import {
   getDocs,
   handleFirestoreError,
   limit,
+  onSnapshot,
   orderBy,
   query,
   safeId,
@@ -171,10 +172,72 @@ function StandaloneAdminShell() {
   }, [isVerifiedAdmin]);
 
   useEffect(() => {
-    if (authReady) {
-      void loadData();
+    if (!authReady) return;
+    void loadData();
+
+    const unsubs: Array<() => void> = [];
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, 'liveRooms'), orderBy('createdAt', 'desc'), limit(40)),
+        (snap) => {
+          setPersistedRooms(snap.docs.map((d) => ({ id: d.id, ...d.data(), isDemo: false }) as LiveRoom));
+        },
+        () => {},
+      ),
+    );
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, 'giftCatalog'), limit(30)),
+        (snap) => {
+          if (!snap.empty) {
+            const remote = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as VirtualGift);
+            setGiftCatalog((prev) => {
+              const map = new Map(prev.map((g) => [g.id, g]));
+              remote.forEach((rg) => map.set(rg.id, rg));
+              return Array.from(map.values());
+            });
+          }
+        },
+        () => {},
+      ),
+    );
+    unsubs.push(
+      onSnapshot(
+        doc(db, 'announcements', 'global'),
+        (snap) => {
+          if (snap.exists()) {
+            setAnnouncement(snap.data() as AnnouncementBanner);
+          }
+        },
+        () => {},
+      ),
+    );
+
+    if (isVerifiedAdmin) {
+      unsubs.push(
+        onSnapshot(
+          query(collection(db, 'payoutRequests'), limit(50)),
+          (snap) => {
+            setPersistedPayouts(snap.docs.map((d) => ({ id: d.id, ...d.data(), isDemo: false }) as PayoutRequest));
+          },
+          () => {},
+        ),
+      );
+      unsubs.push(
+        onSnapshot(
+          query(collection(db, 'reports'), limit(50)),
+          (snap) => {
+            setPersistedReports(snap.docs.map((d) => ({ id: d.id, ...d.data(), isDemo: false }) as ModerationReport));
+          },
+          () => {},
+        ),
+      );
     }
-  }, [authReady, loadData]);
+
+    return () => {
+      unsubs.forEach((u) => u());
+    };
+  }, [authReady, isVerifiedAdmin, loadData]);
 
   const handleSignIn = async () => {
     setAuthModalOpen(true);
