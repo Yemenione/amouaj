@@ -174,6 +174,13 @@ export interface VoiceSeat {
   isSpeaking?: boolean;
 }
 
+export interface PinnedMessage {
+  id: string;
+  senderName: string;
+  text: string;
+  pinnedAt: number;
+}
+
 export interface LiveRoom {
   id: string;
   title: string;
@@ -204,6 +211,7 @@ export interface LiveRoom {
   roomMutedAll?: boolean;
   activeMembers?: RoomMemberEntry[];
   handRequests?: HandRequestEntry[];
+  pinnedMessage?: PinnedMessage | null;
   createdAt?: unknown;
   updatedAt?: unknown;
   isDemo?: boolean;
@@ -217,6 +225,8 @@ export interface RoomMessage {
   senderUsername?: string;
   senderVip: VipTier;
   senderFrame?: AvatarFrameId;
+  senderBubble?: string;
+  senderBadge?: string;
   type: 'chat' | 'gift' | 'join' | 'system' | 'reaction';
   text: string;
   replyToId?: string;

@@ -2354,6 +2354,7 @@ function MawjLiveApp() {
             giftCatalog={giftCatalog}
             userProfile={userProfile}
             followedUids={followedUids}
+            ownedInventoryKeys={ownedInventoryKeys}
             minimized={roomMinimized}
             onToggleFollow={(uid) => void handleToggleFollow(uid)}
             onDirectCall={(target) => {

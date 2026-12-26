@@ -3,6 +3,7 @@ import {
   ArrowDown,
   AtSign,
   AudioLines,
+  Award,
   Check,
   Coins,
   Copy,
@@ -21,6 +22,7 @@ import {
   Minimize2,
   MoreHorizontal,
   Palette,
+  Pin,
   Power,
   Reply,
   Send,
@@ -108,6 +110,7 @@ interface VoiceRoomStageProps {
   giftCatalog: VirtualGift[];
   userProfile: UserProfile | null;
   followedUids: Set<string>;
+  ownedInventoryKeys?: Set<string>;
   onToggleFollow: (targetUid: string) => void;
   onDirectCall?: (target: ProfileModalTarget) => void;
   minimized?: boolean;
@@ -227,11 +230,14 @@ function SoundWaveArcs({
   );
 }
 
+const EMPTY_OWNED_KEYS = new Set<string>();
+
 export function VoiceRoomStage({
   room,
   giftCatalog,
   userProfile,
   followedUids,
+  ownedInventoryKeys = EMPTY_OWNED_KEYS,
   onToggleFollow,
   onDirectCall,
   minimized = false,
@@ -484,6 +490,49 @@ export function VoiceRoomStage({
 
   const handRequests = liveRoom.handRequests || [];
   const hasRaisedHand = Boolean(userProfile && handRequests.some((h) => h.uid === userProfile.uid));
+
+  const myBubbleId = ownedInventoryKeys.has('badge:bubble_crimson')
+    ? 'bubble_crimson'
+    : ownedInventoryKeys.has('badge:bubble_neon')
+      ? 'bubble_neon'
+      : ownedInventoryKeys.has('badge:bubble_gold')
+        ? 'bubble_gold'
+        : undefined;
+  const myBadgeId = ownedInventoryKeys.has('badge:badge_top')
+    ? 'badge_top'
+    : ownedInventoryKeys.has('badge:badge_legend')
+      ? 'badge_legend'
+      : undefined;
+
+  const handlePinMessage = async (msg: RoomMessage) => {
+    if (!canModerate || room.isDemo) return;
+    try {
+      await updateDoc(doc(db, 'liveRooms', room.id), {
+        pinnedMessage: {
+          id: msg.id,
+          senderName: msg.senderName,
+          text: msg.text.slice(0, 200),
+          pinnedAt: Date.now(),
+        },
+        updatedAt: serverTimestamp(),
+      });
+      setMicHint('📌 تم تثبيت الرسالة في أعلى الدردشة.');
+    } catch {
+      setMicHint('تعذر تثبيت الرسالة.');
+    }
+  };
+
+  const handleUnpinMessage = async () => {
+    if (!canModerate || room.isDemo) return;
+    try {
+      await updateDoc(doc(db, 'liveRooms', room.id), {
+        pinnedMessage: null,
+        updatedAt: serverTimestamp(),
+      });
+    } catch {
+      // ignore
+    }
+  };
 
   const handleToggleRaiseHand = async () => {
     if (!userProfile) {
@@ -1492,6 +1541,8 @@ export function VoiceRoomStage({
       senderUsername: myHandle,
       senderVip: userProfile.vipTier,
       senderFrame: userProfile.avatarFrame || 'none',
+      ...(myBubbleId ? { senderBubble: myBubbleId } : {}),
+      ...(myBadgeId ? { senderBadge: myBadgeId } : {}),
       type: 'chat',
       text: text.slice(0, 300),
       ...(currentReply
@@ -2501,6 +2552,30 @@ export function VoiceRoomStage({
           </div>
 
           {/* Independently Scrollable Message Stream */}
+          {liveRoom.pinnedMessage?.text && (
+            <div className="mx-3.5 mt-1.5 mb-0.5 px-3 py-1.5 rounded-xl bg-amber-500/18 border border-amber-400/40 backdrop-blur-md flex items-center justify-between gap-2 shrink-0">
+              <div className="min-w-0 flex items-center gap-2 text-[11px]">
+                <Pin className="w-3.5 h-3.5 text-[#FCD34D] shrink-0" />
+                <div className="min-w-0 truncate">
+                  <span className="font-bold text-[#FCD34D] ml-1.5">
+                    {liveRoom.pinnedMessage.senderName}:
+                  </span>
+                  <span className="text-amber-50">{liveRoom.pinnedMessage.text}</span>
+                </div>
+              </div>
+              {canModerate && (
+                <button
+                  type="button"
+                  onClick={() => void handleUnpinMessage()}
+                  aria-label="إلغاء تثبيت الرسالة"
+                  className="text-amber-200/80 hover:text-white cursor-pointer shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          )}
+
           <div
             ref={chatScrollRef}
             onScroll={handleChatScroll}
@@ -2566,6 +2641,17 @@ export function VoiceRoomStage({
                   );
                 }
 
+                const bubbleClass =
+                  m.senderBubble === 'bubble_crimson'
+                    ? 'bg-gradient-to-l from-rose-600/35 via-rose-500/25 to-amber-500/20 border border-rose-300/50 shadow-[0_2px_14px_rgba(244,63,94,0.22)]'
+                    : m.senderBubble === 'bubble_neon'
+                      ? 'bg-gradient-to-l from-purple-600/35 via-fuchsia-500/25 to-indigo-600/25 border border-fuchsia-300/50 shadow-[0_2px_14px_rgba(168,85,247,0.22)]'
+                      : m.senderBubble === 'bubble_gold'
+                        ? 'bg-gradient-to-l from-amber-500/30 via-yellow-500/20 to-amber-700/25 border border-amber-300/55 shadow-[0_2px_14px_rgba(245,158,11,0.22)]'
+                        : isMine
+                          ? 'bg-white/[0.12]'
+                          : 'bg-white/[0.08]';
+
                 return (
                   <div
                     key={m.id}
@@ -2575,9 +2661,7 @@ export function VoiceRoomStage({
                         ? 'bg-[#F59E0B]/25 ring-1 ring-[#F59E0B]'
                         : mentionsMe && !isMine
                           ? 'bg-[#8B5CF6]/22 ring-1 ring-[#A78BFA]/45'
-                          : isMine
-                            ? 'bg-white/[0.12]'
-                            : 'bg-white/[0.08]'
+                          : bubbleClass
                     } ${isPending ? 'opacity-70' : 'opacity-100'}`}
                   >
                     <button
@@ -2629,6 +2713,18 @@ export function VoiceRoomStage({
                           {isMsgHost && <Crown className="w-3 h-3 shrink-0" />}
                           {!isMsgHost && isMsgMod && <Shield className="w-3 h-3 text-sky-400 shrink-0" />}
                           <span className="truncate">{m.senderName}</span>
+                          {m.senderBadge && (
+                            <span
+                              className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold shrink-0 ${
+                                m.senderBadge === 'badge_top'
+                                  ? 'bg-gradient-to-l from-amber-400/30 to-rose-400/30 border border-amber-300/60 text-amber-100'
+                                  : 'bg-sky-500/25 border border-sky-300/50 text-sky-100'
+                              }`}
+                            >
+                              <Award className="w-2.5 h-2.5" />
+                              {m.senderBadge === 'badge_top' ? 'داعم القمة' : 'الأسطورة'}
+                            </span>
+                          )}
                           <span dir="ltr" className="hidden lg:inline text-[10px] font-mono text-white/45 shrink-0">
                             {senderHandle}
                           </span>
@@ -2645,6 +2741,17 @@ export function VoiceRoomStage({
                             <span className="hidden lg:inline text-[10px] text-white/40 tabular-nums ml-1">
                               {timeLabel}
                             </span>
+                          )}
+                          {canModerate && !room.isDemo && (
+                            <button
+                              type="button"
+                              onClick={() => void handlePinMessage(m)}
+                              aria-label="تثبيت الرسالة"
+                              title="تثبيت الرسالة"
+                              className="p-1 rounded-full text-white/50 hover:text-[#FCD34D] hover:bg-white/10 cursor-pointer transition-colors"
+                            >
+                              <Pin className="w-3 h-3" />
+                            </button>
                           )}
                           <button
                             type="button"
