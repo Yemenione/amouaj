@@ -3,6 +3,7 @@ import {
   auth,
   onAuthStateChanged,
   signOutAccount,
+  supabase,
   type AppAuthUser as User,
 } from './lib/supabase';
 import {
@@ -31,6 +32,7 @@ import {
   OperationType,
   PayoutRequest,
   UserProfile,
+  VipTier,
   VirtualGift,
 } from './types';
 import { AdminPortal } from './components/AdminPortal';
@@ -106,13 +108,21 @@ function StandaloneAdminShell() {
   const isVerifiedAdmin = Boolean(authUser?.email === ADMIN_EMAIL && authUser?.emailVerified);
 
   const loadData = useCallback(async () => {
+    if (!isVerifiedAdmin) {
+      setPersistedRooms([]);
+      setPersistedPayouts([]);
+      setPersistedReports([]);
+      setUsersList([]);
+      return;
+    }
+
     try {
       const roomsSnap = await getDocs(
         query(collection(db, 'liveRooms'), orderBy('createdAt', 'desc'), limit(40)),
       );
       setPersistedRooms(roomsSnap.docs.map((d) => ({ id: d.id, ...d.data(), isDemo: false }) as LiveRoom));
     } catch {
-      // keep preview
+      // ignore
     }
 
     try {
@@ -138,27 +148,25 @@ function StandaloneAdminShell() {
       // none
     }
 
-    if (isVerifiedAdmin) {
-      try {
-        const pSnap = await getDocs(query(collection(db, 'payoutRequests'), limit(50)));
-        setPersistedPayouts(pSnap.docs.map((d) => ({ id: d.id, ...d.data(), isDemo: false }) as PayoutRequest));
-      } catch (error) {
-        handleFirestoreError(error, OperationType.LIST, 'payoutRequests');
-      }
+    try {
+      const pSnap = await getDocs(query(collection(db, 'payoutRequests'), limit(50)));
+      setPersistedPayouts(pSnap.docs.map((d) => ({ id: d.id, ...d.data(), isDemo: false }) as PayoutRequest));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.LIST, 'payoutRequests');
+    }
 
-      try {
-        const rSnap = await getDocs(query(collection(db, 'reports'), limit(50)));
-        setPersistedReports(rSnap.docs.map((d) => ({ id: d.id, ...d.data(), isDemo: false }) as ModerationReport));
-      } catch (error) {
-        handleFirestoreError(error, OperationType.LIST, 'reports');
-      }
+    try {
+      const rSnap = await getDocs(query(collection(db, 'reports'), limit(50)));
+      setPersistedReports(rSnap.docs.map((d) => ({ id: d.id, ...d.data(), isDemo: false }) as ModerationReport));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.LIST, 'reports');
+    }
 
-      try {
-        const uSnap = await getDocs(query(collection(db, 'users'), limit(60)));
-        setUsersList(uSnap.docs.map((d) => d.data() as UserProfile));
-      } catch {
-        // ignore
-      }
+    try {
+      const uSnap = await getDocs(query(collection(db, 'users'), limit(100)));
+      setUsersList(uSnap.docs.map((d) => d.data() as UserProfile));
+    } catch {
+      // ignore
     }
   }, [isVerifiedAdmin]);
 
@@ -335,11 +343,50 @@ function StandaloneAdminShell() {
       return;
     }
     try {
-      await updateDoc(doc(db, 'payoutRequests', req.id), { status, updatedAt: serverTimestamp() });
+      const { error } = await supabase.rpc('admin_moderate_payout_tx', {
+        p_request_id: req.id,
+        p_status: status,
+      });
+      if (error) throw error;
       setPersistedPayouts((prev) => prev.map((p) => (p.id === req.id ? { ...p, status } : p)));
-      showToast(status === 'approved' ? 'تم اعتماد الطلب وحفظه.' : 'تم رفض الطلب.');
+      showToast(status === 'approved' ? 'تم اعتماد الطلب وحفظه.' : 'تم رفض الطلب وإرجاع الماسات للمستخدم.');
     } catch (error) {
       handleFirestoreError(error, OperationType.UPDATE, `payoutRequests/${req.id}`);
+    }
+  };
+
+  const handleAdminUpdateUser = async (
+    targetUid: string,
+    patch: { isVerified?: boolean; vipTier?: VipTier; coinsDelta?: number },
+  ) => {
+    if (!isVerifiedAdmin) {
+      showToast('غير مصرح لك بتعديل حسابات المستخدمين.', 'error');
+      return;
+    }
+    try {
+      const { data, error } = await supabase.rpc('admin_update_user_tx', {
+        p_target_uid: targetUid,
+        p_is_verified: patch.isVerified ?? null,
+        p_vip_tier: patch.vipTier ?? null,
+        p_coins_delta: patch.coinsDelta ?? 0,
+      });
+      if (error) throw error;
+      const res = (data || {}) as { coins?: number; vipTier?: VipTier; isVerified?: boolean };
+      setUsersList((prev) =>
+        prev.map((u) =>
+          u.uid !== targetUid
+            ? u
+            : {
+                ...u,
+                coins: typeof res.coins === 'number' ? res.coins : u.coins,
+                vipTier: res.vipTier || u.vipTier,
+                isVerified: typeof res.isVerified === 'boolean' ? res.isVerified : u.isVerified,
+              },
+        ),
+      );
+      showToast('تم تحديث صلاحيات وبيانات الحساب بنجاح.');
+    } catch {
+      showToast('تعذر تحديث بيانات المستخدم.', 'error');
     }
   };
 
@@ -418,6 +465,7 @@ function StandaloneAdminShell() {
         onModeratePayout={handleModeratePayout}
         onModerateReport={handleModerateReport}
         onSaveAnnouncement={handleSaveAnnouncement}
+        onAdminUpdateUser={handleAdminUpdateUser}
         standaloneMode
       />
     </>

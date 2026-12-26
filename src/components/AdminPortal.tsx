@@ -12,13 +12,17 @@ import {
 } from 'recharts';
 import {
   ArrowRight,
+  BadgeCheck,
+  Coins,
   Flag,
   Gift,
   LayoutDashboard,
+  Lock,
   Menu,
   Plus,
   Radio,
   Search,
+  ShieldAlert,
   Star,
   Trash2,
   Users,
@@ -27,7 +31,6 @@ import {
 } from 'lucide-react';
 import {
   ADMIN_EMAIL,
-  ADMIN_PREVIEW_USERS,
   ADMIN_REVENUE_SERIES,
   CATEGORY_LABELS,
   VIP_LABELS,
@@ -39,6 +42,7 @@ import {
   ModerationReport,
   PayoutRequest,
   UserProfile,
+  VipTier,
   VirtualGift,
 } from '../types';
 import { GiftIcon } from './GiftIcon';
@@ -61,6 +65,10 @@ interface AdminPortalProps {
   onModeratePayout: (req: PayoutRequest, status: 'approved' | 'rejected') => Promise<void>;
   onModerateReport: (rep: ModerationReport, status: 'resolved' | 'dismissed') => Promise<void>;
   onSaveAnnouncement: (message: string, active: boolean) => Promise<void>;
+  onAdminUpdateUser?: (
+    targetUid: string,
+    patch: { isVerified?: boolean; vipTier?: VipTier; coinsDelta?: number },
+  ) => Promise<void>;
   standaloneMode?: boolean;
 }
 
@@ -91,6 +99,7 @@ export function AdminPortal({
   onModeratePayout,
   onModerateReport,
   onSaveAnnouncement,
+  onAdminUpdateUser,
   standaloneMode = false,
 }: AdminPortalProps) {
   const [section, setSection] = useState<AdminSection>('overview');
@@ -134,19 +143,59 @@ export function AdminPortal({
   }, [payouts, payoutFilter, payoutSearch]);
 
   const displayUsers = useMemo(() => {
-    if (usersList.length > 0) {
-      return usersList.map((u) => ({
-        uid: u.uid,
-        displayName: u.displayName,
-        email: u.email,
-        vipTier: u.vipTier,
-        coins: u.coins,
-        diamonds: u.diamonds,
-        status: 'موثق',
-      }));
-    }
-    return ADMIN_PREVIEW_USERS;
+    return usersList.map((u) => ({
+      uid: u.uid,
+      displayName: u.displayName,
+      email: u.email,
+      vipTier: u.vipTier,
+      isVerified: Boolean(u.isVerified),
+      coins: u.coins,
+      diamonds: u.diamonds,
+      status: u.isVerified ? 'موثق' : 'نشط',
+    }));
   }, [usersList]);
+
+  if (!isAdmin) {
+    return (
+      <div
+        dir="rtl"
+        className="min-h-[100dvh] bg-[#07080C] text-[#F8FAFC] flex items-center justify-center p-4"
+      >
+        <div className="w-full max-w-md rounded-3xl bg-[#0F1118] border border-white/[0.1] p-7 text-center space-y-5 shadow-2xl">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-[#F43F5E]/15 border border-[#F43F5E]/30 flex items-center justify-center text-[#F43F5E]">
+            {userProfile ? <ShieldAlert className="w-8 h-8" /> : <Lock className="w-8 h-8" />}
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-xl font-bold font-display text-white">
+              بوابة إدارة موج لايف المغلقة
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
+              {userProfile
+                ? `الحساب الحالي (${userProfile.email || userProfile.displayName}) غير مصرح له بالدخول. هذه البوابة مخصصة لحساب المشرف الرئيسي فقط.`
+                : 'لا يمكن استعراض أو دخول لوحة الإدارة إلا بعد تسجيل الدخول بحساب المشرف الرئيسي المعتمد.'}
+            </p>
+          </div>
+          {userProfile ? (
+            <button
+              type="button"
+              onClick={onExitPortal}
+              className="w-full py-3 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-white text-sm font-bold cursor-pointer"
+            >
+              تسجيل الخروج
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onRequireAuth}
+              className="w-full py-3 rounded-xl bg-[#F43F5E] hover:bg-[#E11D48] text-white text-sm font-bold cursor-pointer"
+            >
+              تسجيل دخول المشرف الرئيسي
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   const activeSectionLabel = SIDEBAR_ITEMS.find((i) => i.id === section)?.label || 'نظرة عامة';
 
@@ -486,24 +535,71 @@ export function AdminPortal({
                 <table className="w-full text-sm text-right">
                   <thead className="bg-[#07080C]/70 text-xs text-slate-400 border-b border-white/[0.06]">
                     <tr>
-                      <th className="px-5 py-3 font-medium">الاسم</th>
+                      <th className="px-5 py-3 font-medium">الاسم والتوثيق</th>
                       <th className="px-5 py-3 font-medium">البريد</th>
-                      <th className="px-5 py-3 font-medium">المستوى</th>
+                      <th className="px-5 py-3 font-medium">المستوى (VIP)</th>
                       <th className="px-5 py-3 font-medium">العملات</th>
                       <th className="px-5 py-3 font-medium">الماسات</th>
+                      <th className="px-5 py-3 font-medium">صلاحيات المشرف</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/[0.05]">
                     {displayUsers.map((u) => (
                       <tr key={u.uid} className="hover:bg-white/[0.02]">
-                        <td className="px-5 py-3.5 text-white font-medium">{u.displayName}</td>
+                        <td className="px-5 py-3.5 text-white font-medium">
+                          <span className="inline-flex items-center gap-1.5">
+                            <span>{u.displayName}</span>
+                            {u.isVerified && (
+                              <BadgeCheck className="w-4 h-4 text-sky-400 shrink-0" aria-label="حساب موثق" />
+                            )}
+                          </span>
+                        </td>
                         <td className="px-5 py-3.5 text-xs text-slate-400 font-mono">{u.email}</td>
-                        <td className="px-5 py-3.5 text-xs text-[#F59E0B]">{VIP_LABELS[u.vipTier]}</td>
+                        <td className="px-5 py-3.5 text-xs">
+                          <select
+                            value={u.vipTier}
+                            onChange={(e) =>
+                              void onAdminUpdateUser?.(u.uid, { vipTier: e.target.value as VipTier })
+                            }
+                            className="px-2.5 py-1 rounded-lg bg-[#07080C] border border-white/10 text-[#F59E0B] text-xs cursor-pointer"
+                          >
+                            {(Object.keys(VIP_LABELS) as VipTier[]).map((tier) => (
+                              <option key={tier} value={tier}>
+                                {VIP_LABELS[tier]}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
                         <td className="px-5 py-3.5 font-mono text-xs tabular-nums">
                           {u.coins.toLocaleString('en-US')}
                         </td>
                         <td className="px-5 py-3.5 font-mono text-xs text-sky-400 tabular-nums">
                           {u.diamonds.toLocaleString('en-US')}
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void onAdminUpdateUser?.(u.uid, { isVerified: !u.isVerified })
+                              }
+                              className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
+                                u.isVerified
+                                  ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
+                                  : 'bg-white/[0.06] text-slate-200 hover:bg-white/[0.12]'
+                              }`}
+                            >
+                              {u.isVerified ? 'إلغاء التوثيق' : 'توثيق الحساب'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void onAdminUpdateUser?.(u.uid, { coinsDelta: 1000 })}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F59E0B]/15 text-[#FCD34D] hover:bg-[#F59E0B]/25 text-xs font-semibold cursor-pointer"
+                            >
+                              <Coins className="w-3 h-3" />
+                              +1,000
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}

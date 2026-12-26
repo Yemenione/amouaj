@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Award,
+  BadgeCheck,
   Camera,
   Coins,
   Crown,
@@ -251,8 +252,11 @@ export function ProfileView({
                 showCrown={userProfile.vipTier === 'king' || userProfile.vipTier === 'emperor'}
               />
               <div className="space-y-1.5 pb-1">
-                <h1 className="text-2xl md:text-3xl font-bold font-display text-white">
-                  {userProfile.displayName}
+                <h1 className="text-2xl md:text-3xl font-bold font-display text-white inline-flex items-center gap-2">
+                  <span>{userProfile.displayName}</span>
+                  {userProfile.isVerified && (
+                    <BadgeCheck className="w-6 h-6 text-sky-400 shrink-0" aria-label="حساب موثق" />
+                  )}
                 </h1>
                 <div className="flex items-center gap-2 flex-wrap text-xs text-slate-300">
                   <span className="text-[#FCD34D] font-semibold inline-flex items-center gap-1">

@@ -61,6 +61,7 @@ export interface UserProfile {
   spentCoins?: number;
   diamonds: number;
   vipTier: VipTier;
+  isVerified?: boolean;
   followersCount?: number;
   followingCount?: number;
   likesReceived?: number;
@@ -80,6 +81,7 @@ export interface PublicProfile {
   avatarFrame?: AvatarFrameId;
   dmPrivacy?: DmPrivacy;
   vipTier: VipTier;
+  isVerified?: boolean;
   spentCoins?: number;
   diamonds?: number;
   followersCount?: number;
@@ -147,6 +149,7 @@ export interface RoomMemberEntry {
   displayName: string;
   photoURL?: string;
   vipTier: VipTier;
+  isVerified?: boolean;
   avatarFrame?: AvatarFrameId;
 }
 
@@ -326,6 +329,7 @@ export interface LeaderboardEntry {
   name: string;
   avatar: string;
   vipTier: VipTier;
+  isVerified?: boolean;
   score: number;
   level: number;
   subtitle: string;
@@ -344,6 +348,7 @@ export interface PresenceEntry {
   displayName: string;
   photoURL?: string;
   vipTier: VipTier;
+  isVerified?: boolean;
   status: PresenceStatus;
   activeRoomId?: string;
   lastSeen?: unknown;
