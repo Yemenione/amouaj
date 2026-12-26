@@ -2251,7 +2251,6 @@ function MawjLiveApp() {
             onPurchaseVip={handlePurchaseVip}
             onRequestPayout={handleRequestPayout}
             onConvertDiamonds={handleConvertDiamonds}
-            onTransferCoins={handleTransferCoins}
             onClaimDailyReward={handleClaimDailyReward}
             ownedInventoryKeys={ownedInventoryKeys}
             onBuyStoreItem={handleBuyStoreItem}
