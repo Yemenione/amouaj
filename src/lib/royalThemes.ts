@@ -1,4 +1,65 @@
-import { AvatarFrameId, RoomThemeId } from '../types';
+import { AvatarFrameId, RoomThemeId, VipTier } from '../types';
+
+export interface VipVisualStyle {
+  id: Exclude<VipTier, 'none'>;
+  bannerClass: string;
+  cardClass: string;
+  titleClass: string;
+  badgeClass: string;
+  buttonClass: string;
+  glowShadow: string;
+}
+
+export const VIP_STYLES: Record<Exclude<VipTier, 'none'>, VipVisualStyle> = {
+  knight: {
+    id: 'knight',
+    bannerClass:
+      'bg-gradient-to-l from-slate-700 via-sky-600 to-cyan-500 border border-sky-300/60 text-white shadow-[0_12px_40px_rgba(56,189,248,0.45)]',
+    cardClass:
+      'bg-gradient-to-b from-sky-500/15 via-[#111520] to-[#0D1018] border-sky-400/35 hover:border-sky-300/70',
+    titleClass:
+      'bg-gradient-to-l from-slate-100 via-sky-200 to-cyan-300 bg-clip-text text-transparent',
+    badgeClass: 'bg-sky-500/20 text-sky-200 border border-sky-400/40',
+    buttonClass: 'bg-gradient-to-l from-sky-500 to-cyan-400 hover:brightness-110 text-slate-950',
+    glowShadow: 'shadow-[0_0_24px_rgba(56,189,248,0.22)]',
+  },
+  prince: {
+    id: 'prince',
+    bannerClass:
+      'bg-gradient-to-l from-indigo-900 via-purple-600 to-fuchsia-500 border border-purple-300/60 text-white shadow-[0_12px_40px_rgba(168,85,247,0.5)]',
+    cardClass:
+      'bg-gradient-to-b from-purple-500/15 via-[#151122] to-[#0E0C17] border-purple-400/40 hover:border-purple-300/75',
+    titleClass:
+      'bg-gradient-to-l from-purple-100 via-fuchsia-200 to-violet-300 bg-clip-text text-transparent',
+    badgeClass: 'bg-purple-500/20 text-purple-200 border border-purple-400/45',
+    buttonClass: 'bg-gradient-to-l from-violet-500 to-fuchsia-500 hover:brightness-110 text-white',
+    glowShadow: 'shadow-[0_0_26px_rgba(168,85,247,0.26)]',
+  },
+  king: {
+    id: 'king',
+    bannerClass:
+      'bg-gradient-to-l from-amber-800 via-amber-500 to-yellow-300 border border-yellow-200/80 text-slate-950 shadow-[0_12px_44px_rgba(245,158,11,0.55)]',
+    cardClass:
+      'bg-gradient-to-b from-amber-500/18 via-[#19140E] to-[#100D09] border-amber-400/45 hover:border-yellow-300/80',
+    titleClass:
+      'bg-gradient-to-l from-yellow-100 via-amber-300 to-yellow-500 bg-clip-text text-transparent',
+    badgeClass: 'bg-amber-500/20 text-amber-200 border border-amber-400/50',
+    buttonClass: 'bg-gradient-to-l from-amber-400 to-yellow-300 hover:brightness-110 text-slate-950',
+    glowShadow: 'shadow-[0_0_30px_rgba(245,158,11,0.3)]',
+  },
+  emperor: {
+    id: 'emperor',
+    bannerClass:
+      'bg-gradient-to-l from-rose-950 via-rose-600 to-amber-400 border border-amber-200/80 text-white shadow-[0_12px_48px_rgba(244,63,94,0.6)]',
+    cardClass:
+      'bg-gradient-to-b from-rose-500/20 via-[#1D1016] to-[#110B0E] border-rose-400/50 hover:border-amber-300/80',
+    titleClass:
+      'bg-gradient-to-l from-amber-200 via-rose-200 to-yellow-300 bg-clip-text text-transparent',
+    badgeClass: 'bg-gradient-to-l from-rose-500/25 to-amber-500/25 text-amber-100 border border-amber-300/50',
+    buttonClass: 'bg-gradient-to-l from-rose-600 via-rose-500 to-amber-400 hover:brightness-110 text-white',
+    glowShadow: 'shadow-[0_0_32px_rgba(244,63,94,0.32)]',
+  },
+};
 
 export interface RoomThemeConfig {
   id: RoomThemeId;

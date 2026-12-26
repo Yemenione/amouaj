@@ -9,7 +9,8 @@ import {
   Diamond,
 } from 'lucide-react';
 import { COIN_PACKAGES, VIP_LABELS, VIP_TIERS } from '../data/catalog';
-import { CoinPackage, UserProfile, VipTierConfig, WalletTransaction } from '../types';
+import { VIP_STYLES } from '../lib/royalThemes';
+import { CoinPackage, UserProfile, VipTier, VipTierConfig, WalletTransaction } from '../types';
 
 interface WalletVipViewProps {
   userProfile: UserProfile | null;
@@ -33,9 +34,11 @@ export function WalletVipView({
   onRequestPayout,
   onConvertDiamonds,
 }: WalletVipViewProps) {
-  const [previewVehicle, setPreviewVehicle] = useState<string | null>(null);
-  const [payoutDiamonds, setPayoutDiamonds] = useState('10000');
-  const [payoutMethod, setPayoutMethod] = useState('تحويل بنكي');
+  const [previewVehicle, setPreviewVehicle] = useState<{
+    name: string;
+    tierId: Exclude<VipTier, 'none'>;
+    tierName: string;
+  } | null>(null);
   const [convertAmount, setConvertAmount] = useState('500');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [stripeNotice, setStripeNotice] = useState('');
@@ -91,21 +94,6 @@ export function WalletVipView({
     }
   };
 
-  const handlePayoutSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!userProfile) {
-      onRequireAuth();
-      return;
-    }
-    const amt = Math.max(1000, Math.floor(Number(payoutDiamonds) || 0));
-    setBusyId('payout');
-    try {
-      await onRequestPayout({ diamondsAmount: amt, method: payoutMethod });
-    } finally {
-      setBusyId(null);
-    }
-  };
-
   const handleConvertSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!userProfile) {
@@ -121,19 +109,24 @@ export function WalletVipView({
     }
   };
 
-  const triggerPreview = (vehicleName: string) => {
-    setPreviewVehicle(vehicleName);
-    window.setTimeout(() => setPreviewVehicle(null), 3800);
+  const triggerPreview = (tier: VipTierConfig) => {
+    setPreviewVehicle({ name: tier.vehicleName, tierId: tier.id, tierName: tier.name });
+    window.setTimeout(() => setPreviewVehicle(null), 4000);
   };
 
   return (
-    <section className="space-y-12 relative">
+    <section className="space-y-10 relative">
       {previewVehicle && (
-        <div className="fixed top-20 right-6 z-50 animate-entrance-banner bg-gradient-to-l from-[#F59E0B] to-[#D97706] text-slate-950 px-5 py-3 rounded-xl flex items-center gap-3 shadow-xl">
-          <CarFront className="w-5 h-5 shrink-0" />
-          <span className="text-sm font-bold whitespace-nowrap">
-            معاينة دخول VIP: {previewVehicle}
+        <div
+          className={`fixed top-20 left-1/2 -translate-x-1/2 z-[100] animate-entrance-banner px-5 py-3 rounded-2xl flex items-center gap-3 max-w-[92vw] ${VIP_STYLES[previewVehicle.tierId].bannerClass}`}
+        >
+          <span className="w-9 h-9 rounded-full bg-black/25 flex items-center justify-center shrink-0">
+            <CarFront className="w-5 h-5" />
           </span>
+          <div className="min-w-0 leading-tight">
+            <p className="text-[11px] font-semibold opacity-90">معاينة دخول {previewVehicle.tierName}</p>
+            <p className="text-sm font-extrabold font-display truncate">{previewVehicle.name}</p>
+          </div>
         </div>
       )}
 
@@ -260,22 +253,30 @@ export function WalletVipView({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {VIP_TIERS.map((tier) => {
             const isCurrent = userProfile?.vipTier === tier.id;
+            const style = VIP_STYLES[tier.id];
             return (
               <div
                 key={tier.id}
-                className="p-5 rounded-2xl bg-[#11131B] border border-white/[0.08] flex flex-col justify-between gap-5"
+                className={`p-5 rounded-3xl border flex flex-col justify-between gap-5 transition-all ${style.cardClass} ${style.glowShadow}`}
               >
                 <div className="space-y-4">
-                  <div className="space-y-1">
-                    <h3 className="text-lg font-bold font-display" style={{ color: tier.badgeColor }}>
+                  <div className="space-y-2">
+                    <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${style.badgeClass}`}>
+                      <Crown className="w-3 h-3" />
+                      <span>{tier.name}</span>
+                    </span>
+                    <h3 className={`text-xl font-extrabold font-display ${style.titleClass}`}>
                       {tier.name}
                     </h3>
-                    <p className="text-sm text-white font-semibold tabular-nums">
+                    <p className="text-sm text-white font-bold tabular-nums">
                       {tier.priceCoins.toLocaleString('en-US')} عملة
                     </p>
-                    <p className="text-xs text-slate-400">المركبة: {tier.vehicleName}</p>
+                    <p className="text-xs text-slate-300/90 inline-flex items-center gap-1.5">
+                      <CarFront className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+                      <span>{tier.vehicleName}</span>
+                    </p>
                   </div>
-                  <ul className="space-y-2 text-xs text-slate-300">
+                  <ul className="space-y-2 text-xs text-slate-200/90">
                     {tier.perks.map((perk) => (
                       <li key={perk} className="flex items-start gap-2">
                         <Check className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#F59E0B]" />
@@ -288,26 +289,26 @@ export function WalletVipView({
                 <div className="space-y-2">
                   <button
                     type="button"
-                    onClick={() => triggerPreview(tier.vehicleName)}
-                    className="w-full py-2 rounded-lg border border-white/10 text-xs font-medium text-slate-200 hover:bg-white/5 transition-colors cursor-pointer"
+                    onClick={() => triggerPreview(tier)}
+                    className="w-full py-2.5 rounded-xl border border-white/15 bg-black/25 text-xs font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
                   >
-                    معاينة تأثير الدخول
+                    معاينة تأثير الدخول الملكي
                   </button>
                   <button
                     type="button"
                     disabled={isCurrent || busyId === tier.id}
                     onClick={() => handleVip(tier)}
-                    className={`w-full py-2.5 min-h-[40px] rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                    className={`w-full py-2.5 min-h-[42px] rounded-xl text-sm font-extrabold transition-all cursor-pointer ${
                       isCurrent
-                        ? 'bg-emerald-500/15 text-emerald-300 cursor-default'
-                        : 'bg-[#F43F5E] hover:bg-[#E11D48] text-white'
+                        ? 'bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 cursor-default'
+                        : style.buttonClass
                     }`}
                   >
                     {isCurrent
-                      ? 'العضوية مفعلة'
+                      ? 'العضوية مفعلة ✓'
                       : busyId === tier.id
                         ? 'جاري التفعيل...'
-                        : 'تفعيل العضوية'}
+                        : 'تفعيل العضوية الآن'}
                   </button>
                 </div>
               </div>
@@ -383,58 +384,8 @@ export function WalletVipView({
         </div>
       </form>
 
-      {/* Payout Request + Transaction History */}
-      <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-6">
-        <form
-          onSubmit={handlePayoutSubmit}
-          className="p-5 rounded-2xl bg-[#11131B] border border-white/[0.08] space-y-4 h-fit"
-        >
-          <div className="space-y-1">
-            <h2 className="text-lg font-bold font-display text-white">طلب سحب أرباح المضيفين</h2>
-            <p className="text-xs text-slate-400">
-              يتم إرسال الطلب مباشرة إلى لوحة الإدارة للمراجعة والاعتماد.
-            </p>
-          </div>
-          <div className="space-y-1.5">
-            <label htmlFor="payout-diamonds" className="text-xs text-slate-300 block">
-              عدد الماسات (الحد الأدنى 1,000)
-            </label>
-            <input
-              id="payout-diamonds"
-              type="number"
-              min={1000}
-              step={500}
-              value={payoutDiamonds}
-              onChange={(e) => setPayoutDiamonds(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-lg bg-[#090A0F] border border-white/10 text-sm text-white tabular-nums focus:outline-none focus:border-[#F59E0B]"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <label htmlFor="payout-method" className="text-xs text-slate-300 block">
-              وسيلة التحويل
-            </label>
-            <select
-              id="payout-method"
-              value={payoutMethod}
-              onChange={(e) => setPayoutMethod(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-lg bg-[#090A0F] border border-white/10 text-sm text-white"
-            >
-              <option value="تحويل بنكي">تحويل بنكي</option>
-              <option value="STC Pay">STC Pay</option>
-              <option value="USDT (TRC20)">USDT (TRC20)</option>
-              <option value="PayPal">PayPal</option>
-            </select>
-          </div>
-          <button
-            type="submit"
-            disabled={busyId === 'payout'}
-            className="w-full py-2.5 min-h-[42px] rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-slate-950 text-sm font-semibold transition-colors cursor-pointer"
-          >
-            {busyId === 'payout' ? 'جاري الإرسال...' : 'إرسال طلب السحب'}
-          </button>
-        </form>
-
-        <div className="rounded-2xl bg-[#11131B] border border-white/[0.08] overflow-hidden">
+      {/* Full-width Transaction History (money payouts intentionally removed) */}
+      <div className="rounded-3xl bg-[#11131B] border border-white/[0.08] overflow-hidden">
           <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
             <h2 className="text-lg font-bold font-display text-white">سجل العمليات المالية</h2>
             <span className="text-xs text-slate-400 tabular-nums">{transactions.length} حركة</span>
@@ -495,7 +446,6 @@ export function WalletVipView({
             </div>
           )}
         </div>
-      </div>
     </section>
   );
 }

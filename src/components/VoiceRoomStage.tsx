@@ -76,6 +76,7 @@ import {
   PROFILE_COVER_PRESETS,
   ROOM_REACTION_EMOJIS,
   ROOM_THEMES,
+  VIP_STYLES,
 } from '../lib/royalThemes';
 import { useVisualViewportLock } from '../lib/useVisualViewport';
 import { RoomVoiceMesh } from '../lib/webrtc';
@@ -249,7 +250,11 @@ export function VoiceRoomStage({
   const [unreadCount, setUnreadCount] = useState(0);
   const [chatInput, setChatInput] = useState('');
   const [floatingReactions, setFloatingReactions] = useState<FloatingReaction[]>([]);
-  const [vipEntranceBanner, setVipEntranceBanner] = useState<{ id: string; text: string } | null>(null);
+  const [vipEntranceBanner, setVipEntranceBanner] = useState<{
+    id: string;
+    text: string;
+    vipTier: Exclude<VipTier, 'none'>;
+  } | null>(null);
   const vipJoinSentRef = useRef<string | null>(null);
 
   // Drawers & modals
@@ -599,7 +604,11 @@ export function VoiceRoomStage({
               spawnReaction(change.doc.id, m.text);
             }
             if (m.type === 'join' && m.senderVip && m.senderVip !== 'none') {
-              setVipEntranceBanner({ id: change.doc.id, text: m.text });
+              setVipEntranceBanner({
+                id: change.doc.id,
+                text: m.text,
+                vipTier: m.senderVip,
+              });
               window.setTimeout(() => {
                 setVipEntranceBanner((cur) => (cur?.id === change.doc.id ? null : cur));
               }, 4500);
@@ -2018,10 +2027,14 @@ export function VoiceRoomStage({
             </div>
           )}
 
-          {/* VIP Entrance Notification Banner */}
+          {/* VIP Entrance Notification Banner (distinct royal styling per tier) */}
           {vipEntranceBanner && (
-            <div className="pointer-events-none relative z-30 mx-auto mt-1 px-4 py-2 rounded-full bg-gradient-to-l from-[#F59E0B] via-[#FBBF24] to-[#D97706] text-slate-950 text-xs sm:text-sm font-bold shadow-xl flex items-center gap-2 animate-entrance-banner max-w-[92vw]">
-              <Crown className="w-4 h-4 shrink-0" />
+            <div
+              className={`pointer-events-none relative z-30 mx-auto mt-1.5 px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold font-display flex items-center gap-2.5 animate-entrance-banner max-w-[92vw] ${VIP_STYLES[vipEntranceBanner.vipTier].bannerClass}`}
+            >
+              <span className="w-7 h-7 rounded-full bg-black/25 flex items-center justify-center shrink-0">
+                <Crown className="w-4 h-4" />
+              </span>
               <span className="truncate">{vipEntranceBanner.text}</span>
             </div>
           )}
