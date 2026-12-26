@@ -95,6 +95,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { FramedAvatar } from './components/FramedAvatar';
 import { FriendsChatView, FriendsSubTab } from './components/FriendsChatView';
 import { GoLiveModal } from './components/GoLiveModal';
+import { LegalModal } from './components/LegalModal';
 import { MediaImage } from './components/MediaImage';
 import { MomentsView } from './components/MomentsView';
 import { ProfileView } from './components/ProfileView';
@@ -127,6 +128,7 @@ function MawjLiveApp() {
   });
   const [roomMinimized, setRoomMinimized] = useState(false);
   const [goLiveOpen, setGoLiveOpen] = useState(false);
+  const [legalTab, setLegalTab] = useState<'terms' | 'privacy' | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [momentCreateTick, setMomentCreateTick] = useState(0);
   const [toast, setToast] = useState<{ text: string; tone: 'success' | 'error' } | null>(null);
@@ -2344,6 +2346,12 @@ function MawjLiveApp() {
             <button type="button" onClick={() => setActiveTab('wallet')} className="hover:text-slate-300 cursor-pointer">
               المحفظة و VIP
             </button>
+            <button type="button" onClick={() => setLegalTab('terms')} className="hover:text-slate-300 cursor-pointer">
+              الشروط والأحكام
+            </button>
+            <button type="button" onClick={() => setLegalTab('privacy')} className="hover:text-slate-300 cursor-pointer">
+              الخصوصية
+            </button>
           </div>
         </div>
       </footer>
@@ -2460,6 +2468,12 @@ function MawjLiveApp() {
         open={goLiveOpen}
         onClose={() => setGoLiveOpen(false)}
         onSubmit={handleCreateRoom}
+      />
+
+      <LegalModal
+        tab={legalTab}
+        onClose={() => setLegalTab(null)}
+        onSwitchTab={(t) => setLegalTab(t)}
       />
 
       {/* PIN Lock Gate Modal */}
