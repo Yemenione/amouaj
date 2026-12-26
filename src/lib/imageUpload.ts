@@ -7,6 +7,7 @@
 export interface CompressOptions {
   maxWidth?: number;
   maxHeight?: number;
+  maxSide?: number;
   quality?: number;
   maxBytes?: number;
 }
@@ -28,8 +29,8 @@ export async function compressImageFile(
   file: File,
   options: CompressOptions = {},
 ): Promise<string> {
-  const maxWidth = options.maxWidth ?? 900;
-  const maxHeight = options.maxHeight ?? 900;
+  const maxWidth = options.maxWidth ?? options.maxSide ?? 900;
+  const maxHeight = options.maxHeight ?? options.maxSide ?? 900;
   const initialQuality = options.quality ?? 0.72;
   const maxBytes = options.maxBytes ?? 220_000;
 

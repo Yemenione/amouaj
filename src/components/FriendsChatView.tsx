@@ -269,8 +269,8 @@ export function FriendsChatView({
       ).catch(() => null);
       const existingThread = dmThreads.find((t) => t.id === activeThreadId);
       const preview = payload.imageUrl ? '📷 صورة' : (payload.text || '').slice(0, 120);
-      const participants = [userProfile.uid, selectedPeer.uid].sort();
-      const participantInfo = {
+      const participantUids = [userProfile.uid, selectedPeer.uid].sort();
+      const participantMap = {
         [userProfile.uid]: {
           displayName: userProfile.displayName,
           photoURL: userProfile.photoURL || '',
@@ -286,25 +286,27 @@ export function FriendsChatView({
       if (!existingThread && (!threadSnap || threadSnap.empty)) {
         await setDoc(threadRef, {
           id: activeThreadId,
-          participants,
-          participantInfo,
-          lastMessageText: preview,
-          lastMessageSenderId: userProfile.uid,
+          participantUids,
+          participantMap,
+          lastMessage: preview,
+          lastSenderId: userProfile.uid,
+          createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
       } else {
         await updateDoc(threadRef, {
-          participantInfo,
-          lastMessageText: preview,
-          lastMessageSenderId: userProfile.uid,
+          participantMap,
+          lastMessage: preview,
+          lastSenderId: userProfile.uid,
           updatedAt: serverTimestamp(),
         }).catch(async () => {
           await setDoc(threadRef, {
             id: activeThreadId,
-            participants,
-            participantInfo,
-            lastMessageText: preview,
-            lastMessageSenderId: userProfile.uid,
+            participantUids,
+            participantMap,
+            lastMessage: preview,
+            lastSenderId: userProfile.uid,
+            createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
         });
@@ -316,7 +318,7 @@ export function FriendsChatView({
         threadId: activeThreadId,
         senderId: userProfile.uid,
         senderName: userProfile.displayName,
-        text: (payload.text || '').slice(0, 600),
+        text: (payload.text || '').slice(0, 500),
         ...(payload.imageUrl ? { imageUrl: payload.imageUrl } : {}),
         ...(replyTarget
           ? {
@@ -521,8 +523,8 @@ export function FriendsChatView({
                 </div>
               ) : (
                 dmThreads.map((thread) => {
-                  const otherUid = thread.participants.find((id) => id !== myUid) || '';
-                  const info = thread.participantInfo?.[otherUid];
+                  const otherUid = thread.participantUids.find((id) => id !== myUid) || '';
+                  const info = thread.participantMap?.[otherUid];
                   const profile = profilesByUid.get(otherUid);
                   const name = profile?.displayName || info?.displayName || 'عضو';
                   const avatar = profile?.photoURL || info?.photoURL || '';
@@ -557,7 +559,7 @@ export function FriendsChatView({
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-semibold text-white truncate">{name}</p>
                         <p className="text-xs text-slate-400 truncate">
-                          {thread.lastMessageText || 'ابدأ المحادثة...'}
+                          {thread.lastMessage || 'ابدأ المحادثة...'}
                         </p>
                       </div>
                     </button>

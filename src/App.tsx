@@ -401,7 +401,7 @@ function MawjLiveApp() {
     const unsubThreads = onSnapshot(
       query(
         collection(db, 'dmThreads'),
-        where('participants', 'array-contains', authUser.uid),
+        where('participantUids', 'array-contains', authUser.uid),
         limit(40),
       ),
       (snap) => {
