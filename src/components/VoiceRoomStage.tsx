@@ -107,6 +107,8 @@ interface VoiceRoomStageProps {
   onDirectCall?: (target: ProfileModalTarget) => void;
   minimized?: boolean;
   onMinimize?: () => void;
+  onOpenMessages?: () => void;
+  messagesBadgeCount?: number;
   onClose: (notice?: string) => void;
   onRequireAuth: () => void;
   onUpdateSeats: (room: LiveRoom, seats: VoiceSeat[]) => Promise<void>;
@@ -229,6 +231,8 @@ export function VoiceRoomStage({
   onDirectCall,
   minimized = false,
   onMinimize,
+  onOpenMessages,
+  messagesBadgeCount = 0,
   onClose,
   onRequireAuth,
   onUpdateSeats,
@@ -1955,6 +1959,22 @@ export function VoiceRoomStage({
               >
                 <Flag className="w-4 h-4" />
               </button>
+              {onOpenMessages && (
+                <button
+                  type="button"
+                  onClick={onOpenMessages}
+                  aria-label="الرسائل الخاصة"
+                  title="الرسائل الخاصة"
+                  className="relative min-h-[36px] min-w-[36px] flex items-center justify-center rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-white/90 cursor-pointer transition-colors"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  {messagesBadgeCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#F43F5E] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                      {messagesBadgeCount > 9 ? '9+' : messagesBadgeCount}
+                    </span>
+                  )}
+                </button>
+              )}
               {onMinimize && (
                 <button
                   type="button"

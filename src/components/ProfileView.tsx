@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Award,
+  Backpack,
   BadgeCheck,
   Camera,
+  CarFront,
+  Check,
   Coins,
   Crown,
   Diamond,
@@ -22,7 +25,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import { VIP_LABELS } from '../data/catalog';
+import { VIP_LABELS, VIP_TIERS } from '../data/catalog';
 import { calcCharmLevel, calcWealthLevel } from '../lib/audioEngine';
 import { formatHandle, normalizeUsername } from '../lib/chatUtils';
 import { compressImageFile } from '../lib/imageUpload';
@@ -65,7 +68,7 @@ interface ProfileViewProps {
   onSignOut?: () => void;
 }
 
-type ProfileTab = 'overview' | 'gifts' | 'moments';
+type ProfileTab = 'overview' | 'bag' | 'gifts' | 'moments';
 
 function renderCoverBg(coverUrl?: string) {
   if (!coverUrl || coverUrl.startsWith('preset:')) {
@@ -390,11 +393,11 @@ export function ProfileView({
       </div>
 
       {/* Sub-navigation Tabs (full-width clean grid on mobile) */}
-      <div className="grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 bg-[#11131B] rounded-2xl border border-white/[0.08] w-full sm:w-fit">
+      <div className="grid grid-cols-4 sm:inline-flex items-center gap-1 p-1 bg-[#11131B] rounded-2xl border border-white/[0.08] w-full sm:w-fit">
         <button
           type="button"
           onClick={() => setSubTab('overview')}
-          className={`px-3 sm:px-5 py-2.5 min-h-[40px] rounded-xl text-xs font-bold cursor-pointer transition-all whitespace-nowrap ${
+          className={`px-2.5 sm:px-5 py-2.5 min-h-[40px] rounded-xl text-[11px] sm:text-xs font-bold cursor-pointer transition-all whitespace-nowrap ${
             subTab === 'overview'
               ? 'bg-gradient-to-l from-[#F59E0B] to-[#D97706] text-slate-950 shadow-sm'
               : 'text-slate-400 hover:text-white'
@@ -404,8 +407,20 @@ export function ProfileView({
         </button>
         <button
           type="button"
+          onClick={() => setSubTab('bag')}
+          className={`px-2.5 sm:px-5 py-2.5 min-h-[40px] rounded-xl text-[11px] sm:text-xs font-bold cursor-pointer transition-all whitespace-nowrap inline-flex items-center justify-center gap-1 ${
+            subTab === 'bag'
+              ? 'bg-gradient-to-l from-[#F59E0B] to-[#D97706] text-slate-950 shadow-sm'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <Backpack className="w-3.5 h-3.5 shrink-0" />
+          <span>الشنطة</span>
+        </button>
+        <button
+          type="button"
           onClick={() => setSubTab('gifts')}
-          className={`px-3 sm:px-5 py-2.5 min-h-[40px] rounded-xl text-xs font-bold cursor-pointer transition-all whitespace-nowrap ${
+          className={`px-2.5 sm:px-5 py-2.5 min-h-[40px] rounded-xl text-[11px] sm:text-xs font-bold cursor-pointer transition-all whitespace-nowrap ${
             subTab === 'gifts'
               ? 'bg-gradient-to-l from-[#F59E0B] to-[#D97706] text-slate-950 shadow-sm'
               : 'text-slate-400 hover:text-white'
@@ -416,7 +431,7 @@ export function ProfileView({
         <button
           type="button"
           onClick={() => setSubTab('moments')}
-          className={`px-3 sm:px-5 py-2.5 min-h-[40px] rounded-xl text-xs font-bold cursor-pointer transition-all whitespace-nowrap ${
+          className={`px-2.5 sm:px-5 py-2.5 min-h-[40px] rounded-xl text-[11px] sm:text-xs font-bold cursor-pointer transition-all whitespace-nowrap ${
             subTab === 'moments'
               ? 'bg-gradient-to-l from-[#F59E0B] to-[#D97706] text-slate-950 shadow-sm'
               : 'text-slate-400 hover:text-white'
@@ -425,6 +440,91 @@ export function ProfileView({
           الصور ({myMoments.length})
         </button>
       </div>
+
+      {subTab === 'bag' && (
+        <div className="space-y-5">
+          {/* Avatar Frames Inventory */}
+          <div className="rounded-3xl bg-[#11131B] border border-white/[0.08] p-5 md:p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base sm:text-lg font-bold font-display text-white inline-flex items-center gap-2">
+                <Backpack className="w-5 h-5 text-[#F59E0B]" />
+                <span>إطارات الصورة الشخصية</span>
+              </h2>
+              <span className="text-xs text-slate-400">اضغط لتجهيز الإطار فوراً</span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+              {AVATAR_FRAMES.map((fr) => {
+                const equipped = (userProfile.avatarFrame || 'none') === fr.id;
+                return (
+                  <button
+                    key={fr.id}
+                    type="button"
+                    onClick={() => {
+                      if (equipped) return;
+                      void onUpdateFullProfile({
+                        displayName: userProfile.displayName,
+                        username:
+                          userProfile.username ||
+                          formatHandle(userProfile.username, userProfile.displayName, userProfile.uid).slice(1),
+                        bio: userProfile.bio || '',
+                        country: userProfile.country || 'السعودية',
+                        avatarFrame: fr.id,
+                        coverUrl: userProfile.coverUrl || PROFILE_COVER_PRESETS[0]?.url || 'preset:royal_gold',
+                        photoURL: userProfile.photoURL,
+                        dmPrivacy: userProfile.dmPrivacy || 'friends',
+                      });
+                    }}
+                    className={`p-3 rounded-2xl border flex flex-col items-center gap-2.5 text-center transition-all cursor-pointer ${
+                      equipped
+                        ? 'bg-[#F59E0B]/15 border-[#F59E0B] shadow-lg shadow-[#F59E0B]/15'
+                        : 'bg-[#090A0F]/60 border-white/[0.08] hover:border-white/25'
+                    }`}
+                  >
+                    <FramedAvatar
+                      src={userProfile.photoURL}
+                      name={userProfile.displayName}
+                      frame={fr.id}
+                      size="md"
+                    />
+                    <span className="text-xs font-bold text-white truncate max-w-full">{fr.name}</span>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        equipped ? 'bg-[#F59E0B] text-slate-950' : 'bg-white/[0.06] text-slate-300'
+                      }`}
+                    >
+                      {equipped && <Check className="w-3 h-3" />}
+                      <span>{equipped ? 'مُجهَّز' : 'تجهيز'}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Active VIP Entry Vehicle */}
+          <div className="rounded-3xl bg-gradient-to-l from-[#1C1612] via-[#12131B] to-[#0E131D] border border-[#F59E0B]/25 p-5 md:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-[#F59E0B]/15 border border-[#F59E0B]/35 text-[#FCD34D] flex items-center justify-center shrink-0">
+                <CarFront className="w-6 h-6" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-[#FCD34D]">مركبة الدخول الملكي</p>
+                <p className="text-sm sm:text-base font-bold text-white">
+                  {VIP_TIERS.find((t) => t.id === userProfile.vipTier)?.vehicleName ||
+                    'لا توجد مركبة مفعّلة بعد — فعّل VIP لامتلاك مركبة دخول حصرية'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenWallet}
+              className="px-4 py-2.5 min-h-[42px] rounded-xl bg-gradient-to-l from-[#F59E0B] to-[#D97706] text-slate-950 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
+            >
+              {userProfile.vipTier === 'none' ? 'استكشاف عضويات VIP' : 'ترقية VIP والمركبة'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {subTab === 'overview' && (
         <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-6">

@@ -2054,6 +2054,12 @@ function MawjLiveApp() {
               setRoomMinimized(true);
               showToast('تم تصغير الغرفة — ما زلت متصلاً بالصوت والدردشة.');
             }}
+            onOpenMessages={() => {
+              setRoomMinimized(true);
+              setFriendsSubTab('chats');
+              setActiveTab('friends');
+            }}
+            messagesBadgeCount={pendingFriendCount}
             onClose={(notice) => {
               setActiveRoomId(null);
               setRoomMinimized(false);
