@@ -1883,11 +1883,39 @@ function MawjLiveApp() {
           setActiveTab('friends');
         }}
         notifications={[
+          // Live rooms opened by friends or followed hosts (with owner background + listener count)
+          ...persistedRooms
+            .filter((r) => {
+              if (!userProfile || !r.isLive || r.hostId === userProfile.uid) return false;
+              const isFriend = friendRequests.some(
+                (fr) =>
+                  fr.status === 'accepted' &&
+                  ((fr.fromUid === userProfile.uid && fr.toUid === r.hostId) ||
+                    (fr.toUid === userProfile.uid && fr.fromUid === r.hostId)),
+              );
+              return isFriend || followedUids.has(r.hostId);
+            })
+            .slice(0, 4)
+            .map((r) => {
+              const hostProf = allProfiles.find((p) => p.uid === r.hostId);
+              const ownerCover = hostProf?.coverUrl || r.coverUrl || hostProf?.photoURL || r.hostAvatar;
+              return {
+                id: `live-${r.id}`,
+                text: `${r.hostName} فتح غرفة مباشرة الآن`,
+                subtitle: r.title,
+                badge: `${r.viewerCount.toLocaleString('en-US')}`,
+                coverUrl: ownerCover,
+                isLive: true,
+                tab: 'voice' as NavTab,
+                onAction: () => handleEnterRoom(r),
+              };
+            }),
           ...friendRequests
             .filter((r) => userProfile && r.toUid === userProfile.uid && r.status === 'pending')
             .map((r) => ({
               id: `fr-${r.id}`,
               text: `طلب صداقة جديد من ${r.fromName}`,
+              coverUrl: r.fromAvatar,
               tab: 'friends' as NavTab,
             })),
           ...transactions
@@ -2331,11 +2359,17 @@ function MawjLiveApp() {
         </div>
       )}
 
-      {/* Compact Floating Mini-Room Pill (scrolling unlocked, room stays alive!) */}
-      {activeRoom && roomMinimized && (
+      {/* Compact Floating Mini-Room Pill (owner background icon + live listener count!) */}
+      {activeRoom && roomMinimized && (() => {
+        const miniHost = allProfiles.find((p) => p.uid === activeRoom.hostId);
+        const miniCoverUrl = miniHost?.coverUrl || activeRoom.coverUrl || miniHost?.photoURL || activeRoom.hostAvatar || '';
+        const miniPreset = miniCoverUrl.startsWith('preset:')
+          ? PROFILE_COVER_PRESETS.find((p) => p.url === miniCoverUrl)
+          : null;
+        return (
         <div
           dir="rtl"
-          className="fixed bottom-[70px] md:bottom-5 left-3 right-3 md:left-5 md:right-auto md:w-[300px] h-14 z-[60] rounded-full bg-[#11131B]/95 backdrop-blur-xl border border-[#F59E0B]/45 shadow-2xl px-2 flex items-center gap-2.5"
+          className="fixed bottom-[70px] md:bottom-5 left-3 right-3 md:left-5 md:right-auto md:w-[310px] h-14 z-[60] rounded-full bg-[#11131B]/95 backdrop-blur-xl border border-[#F59E0B]/45 shadow-2xl px-2 flex items-center gap-2.5"
         >
           <button
             type="button"
@@ -2344,19 +2378,26 @@ function MawjLiveApp() {
             aria-label="العودة إلى الغرفة الصوتية"
           >
             <div className="relative shrink-0">
-              <div className="w-10 h-10 rounded-full overflow-hidden bg-black border border-[#F59E0B]/50">
-                <MediaImage
-                  src={activeRoom.coverUrl}
-                  alt={activeRoom.title}
-                  fallbackTitle={activeRoom.hostName}
-                  className="w-full h-full object-cover"
-                />
+              <div className="w-10 h-10 rounded-full overflow-hidden bg-black border border-[#F59E0B]/60">
+                {miniPreset ? (
+                  <div className={`w-full h-full ${miniPreset.previewClass}`} />
+                ) : (
+                  <MediaImage
+                    src={miniCoverUrl}
+                    alt={activeRoom.title}
+                    fallbackTitle={activeRoom.hostName}
+                    className="w-full h-full object-cover"
+                  />
+                )}
               </div>
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#11131B] animate-pulse absolute bottom-0 left-0" />
             </div>
             <div className="min-w-0 flex-1 leading-tight">
               <p className="text-xs font-bold text-white truncate">{activeRoom.title}</p>
-              <p className="text-[10px] text-[#FCD34D] truncate">{activeRoom.hostName}</p>
+              <p className="text-[10px] text-[#FCD34D] truncate inline-flex items-center gap-1.5">
+                <span>{activeRoom.hostName}</span>
+                <span className="text-slate-400 tabular-nums">· {activeRoom.viewerCount.toLocaleString('en-US')} مستمع</span>
+              </p>
             </div>
           </button>
 
@@ -2383,7 +2424,8 @@ function MawjLiveApp() {
             </button>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       <GoLiveModal
         open={goLiveOpen}

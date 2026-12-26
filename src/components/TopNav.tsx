@@ -1,11 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, Image as ImageIcon, Mic, Phone, Plus, User, Users, Wallet } from 'lucide-react';
+import { Bell, Image as ImageIcon, Mic, Phone, Plus, Radio, User, Users, Wallet } from 'lucide-react';
+import { PROFILE_COVER_PRESETS } from '../lib/royalThemes';
 import { NavTab, UserProfile } from '../types';
+import { MediaImage } from './MediaImage';
 
 export interface TopNotificationItem {
   id: string;
   text: string;
+  subtitle?: string;
+  badge?: string;
+  coverUrl?: string;
+  isLive?: boolean;
   tab: NavTab;
+  onAction?: () => void;
 }
 
 interface TopNavProps {
@@ -157,28 +164,77 @@ export function TopNav({
             )}
 
             {userProfile && notifOpen && (
-              <div className="absolute left-0 top-[calc(100%+8px)] w-72 rounded-2xl bg-[#11131B]/98 border border-white/15 backdrop-blur-md shadow-2xl p-2 space-y-1 z-50">
-                <p className="px-3 py-1.5 text-xs font-bold text-[#FCD34D] border-b border-white/[0.06]">
-                  الإشعارات
-                </p>
+              <div className="absolute left-0 top-[calc(100%+8px)] w-80 max-w-[92vw] rounded-2xl bg-[#11131B]/98 border border-white/15 backdrop-blur-md shadow-2xl p-2 space-y-1 z-50">
+                <div className="px-3 py-1.5 flex items-center justify-between border-b border-white/[0.06]">
+                  <p className="text-xs font-bold text-[#FCD34D]">الإشعارات</p>
+                  {notifications.length > 0 && (
+                    <span className="text-[10px] text-slate-400 tabular-nums">
+                      {notifications.length} تنبيه
+                    </span>
+                  )}
+                </div>
                 {notifications.length === 0 ? (
                   <p className="px-3 py-5 text-center text-xs text-slate-400">
                     لا توجد إشعارات جديدة حالياً.
                   </p>
                 ) : (
-                  notifications.slice(0, 6).map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        setNotifOpen(false);
-                        onSelectTab(item.tab);
-                      }}
-                      className="w-full text-right px-3 py-2.5 rounded-xl hover:bg-white/[0.08] text-xs text-slate-200 leading-relaxed cursor-pointer transition-colors"
-                    >
-                      {item.text}
-                    </button>
-                  ))
+                  <div className="max-h-80 overflow-y-auto space-y-1">
+                    {notifications.slice(0, 8).map((item) => {
+                      const preset = item.coverUrl?.startsWith('preset:')
+                        ? PROFILE_COVER_PRESETS.find((p) => p.url === item.coverUrl)
+                        : null;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setNotifOpen(false);
+                            if (item.onAction) item.onAction();
+                            else onSelectTab(item.tab);
+                          }}
+                          className={`w-full text-right px-2.5 py-2 rounded-xl flex items-center gap-2.5 cursor-pointer transition-colors ${
+                            item.isLive
+                              ? 'bg-[#F43F5E]/12 hover:bg-[#F43F5E]/20 border border-[#F43F5E]/25'
+                              : 'hover:bg-white/[0.08]'
+                          }`}
+                        >
+                          {item.coverUrl && (
+                            <div className="relative w-10 h-10 rounded-xl overflow-hidden shrink-0 border border-white/15 bg-black">
+                              {preset ? (
+                                <div className={`w-full h-full ${preset.previewClass}`} />
+                              ) : (
+                                <MediaImage
+                                  src={item.coverUrl}
+                                  alt={item.text}
+                                  fallbackTitle={item.text}
+                                  className="w-full h-full object-cover"
+                                />
+                              )}
+                              {item.isLive && (
+                                <span className="absolute bottom-0.5 left-0.5 w-2.5 h-2.5 rounded-full bg-[#F43F5E] border border-[#11131B] animate-pulse" />
+                              )}
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <p className="text-xs font-semibold text-white leading-snug line-clamp-1">
+                              {item.text}
+                            </p>
+                            {item.subtitle && (
+                              <p className="text-[11px] text-slate-400 truncate">
+                                {item.subtitle}
+                              </p>
+                            )}
+                          </div>
+                          {item.badge && (
+                            <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F43F5E]/20 border border-[#F43F5E]/40 text-[#FDA4AF] text-[10px] font-bold tabular-nums">
+                              {item.isLive && <Radio className="w-2.5 h-2.5 animate-pulse" />}
+                              {item.badge}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
                 )}
               </div>
             )}
