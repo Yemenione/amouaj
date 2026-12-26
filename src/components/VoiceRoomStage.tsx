@@ -98,6 +98,7 @@ import { ActiveGiftAnimation, GiftAnimationOverlay } from './GiftAnimationOverla
 import { GiftIcon } from './GiftIcon';
 import { MediaImage } from './MediaImage';
 import { ProfileModalTarget, PublicProfileModal } from './PublicProfileModal';
+import { RoomShareModal } from './RoomShareModal';
 import { VIP_VEHICLE_LABELS, VipEntranceOverlay } from './VipEntranceOverlay';
 
 interface VoiceRoomStageProps {
@@ -252,6 +253,7 @@ export function VoiceRoomStage({
   const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
   const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
   const [roomLinkCopied, setRoomLinkCopied] = useState(false);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
   const [prevSpeakerVol, setPrevSpeakerVol] = useState(85);
   const [unreadCount, setUnreadCount] = useState(0);
   const [chatInput, setChatInput] = useState('');
@@ -2967,22 +2969,8 @@ export function VoiceRoomStage({
               <button
                 type="button"
                 onClick={() => {
-                  const shareUrl = `${window.location.origin}/?room=${liveRoom.id}`;
-                  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-                    void navigator
-                      .share({
-                        title: liveRoom.title,
-                        text: `انضم إلى غرفة "${liveRoom.title}" على موج لايف`,
-                        url: shareUrl,
-                      })
-                      .catch(() => {});
-                  }
-                  void copyToClipboard(shareUrl).then((ok) => {
-                    if (ok) {
-                      setRoomLinkCopied(true);
-                      window.setTimeout(() => setRoomLinkCopied(false), 1800);
-                    }
-                  });
+                  setControlsOpen(false);
+                  setShareModalOpen(true);
                 }}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/[0.09] hover:bg-white/[0.16] text-white text-xs font-medium cursor-pointer"
               >
@@ -3692,6 +3680,15 @@ export function VoiceRoomStage({
           </form>
         </div>
       )}
+
+      <RoomShareModal
+        room={liveRoom}
+        open={shareModalOpen}
+        onClose={() => {
+          setShareModalOpen(false);
+          setRoomLinkCopied(false);
+        }}
+      />
 
       {/* Member Public Profile + Full Host/Mod Controls Modal */}
       {selectedProfile && (
