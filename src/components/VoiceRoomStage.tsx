@@ -10,6 +10,7 @@ import {
   Diamond,
   Flag,
   Gift,
+  Hand,
   ImagePlus,
   KeyRound,
   Lock,
@@ -28,6 +29,7 @@ import {
   SlidersHorizontal,
   Smile,
   Sparkles,
+  Trophy,
   Unlock,
   UserMinus,
   Users,
@@ -81,6 +83,7 @@ import { useVisualViewportLock } from '../lib/useVisualViewport';
 import { RoomVoiceMesh } from '../lib/webrtc';
 import {
   GiftRecipient,
+  AvatarFrameId,
   GiftSendOptions,
   LiveRoom,
   OperationType,
@@ -273,7 +276,8 @@ export function VoiceRoomStage({
   const [floatingGifts, setFloatingGifts] = useState<FloatingVoiceGift[]>([]);
   const [activeGiftAnim, setActiveGiftAnim] = useState<ActiveGiftAnimation | null>(null);
   const [membersOpen, setMembersOpen] = useState(false);
-  const [membersTab, setMembersTab] = useState<'active' | 'banned'>('active');
+  const [membersTab, setMembersTab] = useState<'active' | 'hands' | 'banned'>('active');
+  const [supportersOpen, setSupportersOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState('');
@@ -435,27 +439,139 @@ export function VoiceRoomStage({
     : undefined;
   const isForceMutedByHost = Boolean(mySeat?.hostMuted) || (roomMutedAll && !canModerate);
 
-  // Compute Top Supporter in this room from live gift messages
-  const topSupporter = useMemo(() => {
-    const totals = new Map<string, { uid: string; name: string; coins: number }>();
+  // Compute ranked supporters list for this room session
+  const { supportersList, totalRoomSupport, topSupporter } = useMemo(() => {
+    const totals = new Map<
+      string,
+      { uid: string; name: string; coins: number; avatar?: string; frame?: AvatarFrameId; vipTier: VipTier }
+    >();
+    let sum = 0;
     for (const m of messages) {
       if (m.type !== 'gift' || !m.senderId) continue;
       const amt = Number(m.giftCoins || 0);
       if (amt <= 0) continue;
+      sum += amt;
       const prev = totals.get(m.senderId);
+      const seat = normalizedSeats.find((s) => s.occupiedByUid === m.senderId);
+      const member = (liveRoom.activeMembers || []).find((am) => am.uid === m.senderId);
       if (prev) {
         prev.coins += amt;
         prev.name = m.senderName || prev.name;
       } else {
-        totals.set(m.senderId, { uid: m.senderId, name: m.senderName || 'داعم', coins: amt });
+        totals.set(m.senderId, {
+          uid: m.senderId,
+          name: m.senderName || member?.displayName || seat?.occupiedByName || 'داعم',
+          coins: amt,
+          avatar: member?.photoURL || seat?.occupiedByAvatar || '',
+          frame: m.senderFrame || member?.avatarFrame || seat?.occupiedByFrame || 'none',
+          vipTier: m.senderVip || member?.vipTier || 'none',
+        });
       }
     }
-    let best: { uid: string; name: string; coins: number } | null = null;
-    for (const entry of totals.values()) {
-      if (!best || entry.coins > best.coins) best = entry;
+    const list = Array.from(totals.values())
+      .sort((a, b) => b.coins - a.coins)
+      .map((entry, idx) => ({
+        ...entry,
+        rank: idx + 1,
+        pct: sum > 0 ? Math.max(1, Math.round((entry.coins / sum) * 100)) : 0,
+      }));
+    return {
+      supportersList: list,
+      totalRoomSupport: sum,
+      topSupporter: list[0] || null,
+    };
+  }, [messages, normalizedSeats, liveRoom.activeMembers]);
+
+  const handRequests = liveRoom.handRequests || [];
+  const hasRaisedHand = Boolean(userProfile && handRequests.some((h) => h.uid === userProfile.uid));
+
+  const handleToggleRaiseHand = async () => {
+    if (!userProfile) {
+      onRequireAuth();
+      return;
     }
-    return best;
-  }, [messages]);
+    if (mySeat) return;
+    if (room.isDemo) {
+      setMicHint('هذه غرفة تجريبية. افتح غرفتك بحسابك لاستخدام طلب المايك.');
+      return;
+    }
+    const existing = handRequests.filter((h) => h.uid !== userProfile.uid);
+    const next = hasRaisedHand
+      ? existing
+      : [
+          ...existing,
+          {
+            uid: userProfile.uid,
+            displayName: userProfile.displayName,
+            photoURL: userProfile.photoURL || '',
+            vipTier: userProfile.vipTier || 'none',
+            avatarFrame: userProfile.avatarFrame || 'none',
+            requestedAt: Date.now(),
+          },
+        ];
+    try {
+      await updateDoc(doc(db, 'liveRooms', room.id), {
+        handRequests: next,
+        updatedAt: serverTimestamp(),
+      });
+      setMicHint(hasRaisedHand ? 'تم إلغاء طلب المايك.' : '✋ تم إرسال طلب المايك للمضيف.');
+    } catch {
+      setMicHint('تعذر تحديث طلب المايك الآن.');
+    }
+  };
+
+  const handleApproveHandRequest = async (req: {
+    uid: string;
+    displayName: string;
+    photoURL?: string;
+    avatarFrame?: AvatarFrameId;
+  }) => {
+    if (!canModerate) return;
+    const freeSeat = normalizedSeats.find(
+      (s) => s.seatIndex > 0 && !s.occupiedByUid && !s.locked,
+    );
+    if (!freeSeat) {
+      setMicHint('لا يوجد مقعد شاغر غير مقفل حالياً.');
+      return;
+    }
+    const nextSeats = normalizedSeats.map((s) =>
+      s.seatIndex === freeSeat.seatIndex
+        ? {
+            ...s,
+            occupiedByUid: req.uid,
+            occupiedByName: req.displayName,
+            occupiedByAvatar: req.photoURL || '',
+            occupiedByFrame: req.avatarFrame || 'none',
+            muted: true,
+            hostMuted: false,
+          }
+        : s,
+    );
+    const nextHands = handRequests.filter((h) => h.uid !== req.uid);
+    try {
+      await onUpdateSeats(liveRoom, nextSeats);
+      await updateDoc(doc(db, 'liveRooms', room.id), {
+        handRequests: nextHands,
+        updatedAt: serverTimestamp(),
+      });
+      setMicHint(`تم إصعاد ${req.displayName} إلى المقعد ${freeSeat.seatIndex + 1}.`);
+    } catch {
+      setMicHint('تعذر إصعاد العضو.');
+    }
+  };
+
+  const handleRejectHandRequest = async (uid: string) => {
+    if (!canModerate) return;
+    const nextHands = handRequests.filter((h) => h.uid !== uid);
+    try {
+      await updateDoc(doc(db, 'liveRooms', room.id), {
+        handRequests: nextHands,
+        updatedAt: serverTimestamp(),
+      });
+    } catch {
+      // ignore
+    }
+  };
 
   // Enforce real-time kick/ban ejection
   useEffect(() => {
@@ -1979,11 +2095,19 @@ export function VoiceRoomStage({
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => setMembersOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-full bg-white/[0.1] hover:bg-white/[0.16] text-xs font-medium text-white cursor-pointer tabular-nums transition-colors"
+                onClick={() => {
+                  if (canModerate && handRequests.length > 0) setMembersTab('hands');
+                  setMembersOpen(true);
+                }}
+                className="relative inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-full bg-white/[0.1] hover:bg-white/[0.16] text-xs font-medium text-white cursor-pointer tabular-nums transition-colors"
               >
                 <Users className="w-3.5 h-3.5" />
                 <span>{Math.max(liveRoom.viewerCount, roster.length).toLocaleString('en-US')}</span>
+                {canModerate && handRequests.length > 0 && (
+                  <span className="absolute -top-1 -left-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#F43F5E] text-white text-[10px] font-bold flex items-center justify-center animate-pulse">
+                    {handRequests.length}
+                  </span>
+                )}
               </button>
               {canModerate && (
                 <button
@@ -2129,18 +2253,11 @@ export function VoiceRoomStage({
                 {topSupporter && (
                   <button
                     type="button"
-                    onClick={() =>
-                      setSelectedProfile({
-                        uid: topSupporter.uid,
-                        displayName: topSupporter.name,
-                        isHost: topSupporter.uid === liveRoom.hostId,
-                        isSeated: normalizedSeats.some((s) => s.occupiedByUid === topSupporter.uid),
-                      })
-                    }
-                    title="أكبر داعم في هذه الغرفة"
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-l from-amber-500/25 to-yellow-400/20 border border-amber-300/50 text-[#FDE68A] text-[10px] sm:text-[11px] font-bold cursor-pointer hover:brightness-110 max-w-[175px]"
+                    onClick={() => setSupportersOpen(true)}
+                    title="لوحة داعمي الغرفة"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-l from-amber-500/25 to-yellow-400/20 border border-amber-300/50 text-[#FDE68A] text-[10px] sm:text-[11px] font-bold cursor-pointer hover:brightness-110 max-w-[190px]"
                   >
-                    <Crown className="w-3 h-3 text-[#FCD34D] shrink-0" />
+                    <Trophy className="w-3 h-3 text-[#FCD34D] shrink-0" />
                     <span className="truncate">{topSupporter.name}</span>
                     <span className="font-mono tabular-nums text-amber-200/90 shrink-0">
                       {topSupporter.coins.toLocaleString('en-US')}
@@ -2872,6 +2989,23 @@ export function VoiceRoomStage({
             )}
           </form>
 
+          {/* Circular Raise Hand Button (for listeners not on a seat) */}
+          {!mySeat && (
+            <button
+              type="button"
+              onClick={() => void handleToggleRaiseHand()}
+              aria-label={hasRaisedHand ? 'إلغاء طلب المايك' : 'رفع اليد لطلب المايك'}
+              title={hasRaisedHand ? 'إلغاء طلب المايك' : 'رفع اليد لطلب المايك'}
+              className={`w-[42px] h-[42px] rounded-full flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
+                hasRaisedHand
+                  ? 'bg-amber-400 text-slate-950 shadow-lg shadow-amber-400/35 animate-pulse'
+                  : 'bg-white/[0.12] text-amber-200 hover:bg-white/[0.18]'
+              }`}
+            >
+              <Hand className="w-[18px] h-[18px]" />
+            </button>
+          )}
+
           {/* Circular Mic / Climb Button */}
           <button
             type="button"
@@ -3387,6 +3521,20 @@ export function VoiceRoomStage({
                 {canModerate && (
                   <button
                     type="button"
+                    onClick={() => setMembersTab('hands')}
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer inline-flex items-center gap-1 ${
+                      membersTab === 'hands'
+                        ? 'bg-amber-400 text-slate-950'
+                        : 'text-amber-200 hover:text-white'
+                    }`}
+                  >
+                    <Hand className="w-3.5 h-3.5" />
+                    <span>الطلبات ({handRequests.length})</span>
+                  </button>
+                )}
+                {canModerate && (
+                  <button
+                    type="button"
                     onClick={() => setMembersTab('banned')}
                     className={`px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer ${
                       membersTab === 'banned' ? 'bg-[#F43F5E] text-white' : 'text-slate-300 hover:text-white'
@@ -3456,6 +3604,48 @@ export function VoiceRoomStage({
                           <UserX className="w-4 h-4" />
                         </button>
                       )}
+                    </div>
+                  ))
+                )
+              ) : membersTab === 'hands' ? (
+                handRequests.length === 0 ? (
+                  <p className="text-center text-xs text-slate-400 py-8">
+                    لا توجد طلبات مايك حالياً.
+                  </p>
+                ) : (
+                  handRequests.map((req) => (
+                    <div
+                      key={req.uid}
+                      className="flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-amber-500/10 border border-amber-400/25"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        <FramedAvatar
+                          src={req.photoURL}
+                          name={req.displayName}
+                          frame={req.avatarFrame || 'none'}
+                          size="sm"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-white truncate">{req.displayName}</p>
+                          <p className="text-[10px] text-amber-200">يطلب الصعود للمايك</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => void handleApproveHandRequest(req)}
+                          className="px-3 py-1.5 rounded-full bg-emerald-500 hover:brightness-110 text-slate-950 text-[11px] font-bold cursor-pointer"
+                        >
+                          موافقة
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleRejectHandRequest(req.uid)}
+                          className="px-2.5 py-1.5 rounded-full bg-white/[0.08] hover:bg-rose-500/25 text-slate-200 text-[11px] font-semibold cursor-pointer"
+                        >
+                          رفض
+                        </button>
+                      </div>
                     </div>
                   ))
                 )
@@ -3719,6 +3909,149 @@ export function VoiceRoomStage({
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* In-Room Supporters Ranking Podium Modal */}
+      {supportersOpen && (
+        <div
+          className="fixed inset-0 z-[125] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setSupportersOpen(false)}
+        >
+          <div
+            className="w-full sm:max-w-md max-h-[85vh] rounded-t-3xl sm:rounded-3xl bg-[#11131B] border border-amber-400/25 flex flex-col overflow-hidden shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-4 border-b border-white/[0.08] flex items-center justify-between bg-gradient-to-l from-amber-500/15 to-transparent">
+              <div className="flex items-center gap-2">
+                <Trophy className="w-5 h-5 text-[#FCD34D]" />
+                <div>
+                  <h2 className="text-base font-bold font-display text-white">ترتيب داعمي الغرفة</h2>
+                  <p className="text-[11px] text-amber-200/85 tabular-nums">
+                    {supportersList.length} داعم · إجمالي الجلسة {totalRoomSupport.toLocaleString('en-US')} عملة
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSupportersOpen(false)}
+                aria-label="إغلاق"
+                className="text-slate-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              {supportersList.length === 0 ? (
+                <p className="text-center text-xs text-slate-400 py-10">
+                  لم تُرسل هدايا بعد في هذه الجلسة. كن أول داعم!
+                </p>
+              ) : (
+                <>
+                  {/* Top 3 Podium */}
+                  <div className="grid grid-cols-3 gap-2 items-end pt-2">
+                    {[1, 0, 2].map((pos) => {
+                      const s = supportersList[pos];
+                      if (!s) return <div key={pos} />;
+                      const isFirst = s.rank === 1;
+                      const ringColor =
+                        s.rank === 1
+                          ? 'from-amber-400/25 to-yellow-300/10 border-amber-300/60'
+                          : s.rank === 2
+                            ? 'from-slate-300/20 to-slate-500/10 border-slate-300/45'
+                            : 'from-orange-500/20 to-amber-800/10 border-orange-400/45';
+                      return (
+                        <button
+                          key={s.uid}
+                          type="button"
+                          onClick={() => {
+                            setSupportersOpen(false);
+                            setSelectedProfile({
+                              uid: s.uid,
+                              displayName: s.name,
+                              photoURL: s.avatar,
+                              isHost: s.uid === liveRoom.hostId,
+                              isSeated: normalizedSeats.some((st) => st.occupiedByUid === s.uid),
+                            });
+                          }}
+                          className={`p-2.5 rounded-2xl border bg-gradient-to-b flex flex-col items-center text-center gap-1.5 cursor-pointer hover:brightness-110 ${ringColor} ${
+                            isFirst ? 'pb-4' : ''
+                          }`}
+                        >
+                          <span className="text-[10px] font-extrabold text-[#FDE68A]">
+                            #{s.rank}
+                          </span>
+                          <FramedAvatar
+                            src={s.avatar}
+                            name={s.name}
+                            frame={s.frame || 'none'}
+                            size={isFirst ? 'md' : 'sm'}
+                            showCrown={isFirst}
+                          />
+                          <p className="text-[11px] font-bold text-white truncate w-full">
+                            {s.name}
+                          </p>
+                          <p className="text-[10px] font-mono font-bold text-[#FCD34D] tabular-nums">
+                            {s.coins.toLocaleString('en-US')}
+                          </p>
+                          <span className="text-[9px] text-slate-300 tabular-nums">{s.pct}%</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Ranks #4+ */}
+                  {supportersList.length > 3 && (
+                    <div className="space-y-2 pt-2 border-t border-white/[0.08]">
+                      {supportersList.slice(3).map((s) => (
+                        <button
+                          key={s.uid}
+                          type="button"
+                          onClick={() => {
+                            setSupportersOpen(false);
+                            setSelectedProfile({
+                              uid: s.uid,
+                              displayName: s.name,
+                              photoURL: s.avatar,
+                              isHost: s.uid === liveRoom.hostId,
+                              isSeated: normalizedSeats.some((st) => st.occupiedByUid === s.uid),
+                            });
+                          }}
+                          className="w-full flex items-center gap-2.5 p-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] text-right cursor-pointer"
+                        >
+                          <span className="w-6 text-center text-xs font-bold text-slate-400 tabular-nums">
+                            #{s.rank}
+                          </span>
+                          <FramedAvatar
+                            src={s.avatar}
+                            name={s.name}
+                            frame={s.frame || 'none'}
+                            size="xs"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-bold text-white truncate">{s.name}</p>
+                            <div className="mt-1 h-1 rounded-full bg-white/10 overflow-hidden">
+                              <div
+                                className="h-full bg-gradient-to-l from-[#F59E0B] to-[#F43F5E]"
+                                style={{ width: `${s.pct}%` }}
+                              />
+                            </div>
+                          </div>
+                          <div className="text-left shrink-0 tabular-nums">
+                            <p className="text-xs font-mono font-bold text-[#FCD34D]">
+                              {s.coins.toLocaleString('en-US')}
+                            </p>
+                            <p className="text-[10px] text-slate-400">{s.pct}%</p>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
         </div>
       )}
 

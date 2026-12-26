@@ -153,6 +153,15 @@ export interface RoomMemberEntry {
   avatarFrame?: AvatarFrameId;
 }
 
+export interface HandRequestEntry {
+  uid: string;
+  displayName: string;
+  photoURL?: string;
+  vipTier: VipTier;
+  avatarFrame?: AvatarFrameId;
+  requestedAt: number;
+}
+
 export interface VoiceSeat {
   seatIndex: number;
   occupiedByUid: string;
@@ -194,6 +203,7 @@ export interface LiveRoom {
   bannedUids?: string[];
   roomMutedAll?: boolean;
   activeMembers?: RoomMemberEntry[];
+  handRequests?: HandRequestEntry[];
   createdAt?: unknown;
   updatedAt?: unknown;
   isDemo?: boolean;
