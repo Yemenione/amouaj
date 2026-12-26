@@ -284,6 +284,8 @@ export function VoiceRoomStage({
   const [membersOpen, setMembersOpen] = useState(false);
   const [membersTab, setMembersTab] = useState<'active' | 'hands' | 'banned'>('active');
   const [supportersOpen, setSupportersOpen] = useState(false);
+  const [pkSecondsLeft, setPkSecondsLeft] = useState(0);
+  const [pkWinnerText, setPkWinnerText] = useState('');
   const [themeOpen, setThemeOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState('');
@@ -709,6 +711,51 @@ export function VoiceRoomStage({
       setFloatingReactions((prev) => prev.filter((r) => r.id !== id));
     }, 2400);
   };
+
+  useEffect(() => {
+    if (pkSecondsLeft <= 0) return undefined;
+    const t = window.setInterval(() => {
+      setPkSecondsLeft((prev) => {
+        if (prev <= 1) {
+          const h = liveRoom.pkHostScore || 0;
+          const o = liveRoom.pkOpponentScore || 0;
+          const msg =
+            h === o
+              ? 'انتهت الجولة بتعادل مشوّق!'
+              : h > o
+                ? `🏆 فاز ${liveRoom.hostName} بجولة PK!`
+                : `🏆 فاز ${liveRoom.pkOpponentName || 'المنافس'} بجولة PK!`;
+          setPkWinnerText(msg);
+          playRoomEffect('pkWin', speakerVolume / 100);
+          window.setTimeout(() => setPkWinnerText(''), 5000);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [pkSecondsLeft, liveRoom.pkHostScore, liveRoom.pkOpponentScore, liveRoom.hostName, liveRoom.pkOpponentName, speakerVolume]);
+
+  useEffect(() => {
+    if (!userProfile || room.isDemo || typeof window === 'undefined') return;
+    if (userProfile.vipTier !== 'none') return;
+    const eqId = window.localStorage.getItem(`mawj_equipped_vehicle:${userProfile.uid}`);
+    if (!eqId) return;
+    const tierMap: Record<string, Exclude<VipTier, 'none'>> = {
+      veh_bmw: 'knight',
+      veh_maybach: 'prince',
+      veh_rolls: 'king',
+      veh_yacht: 'emperor',
+    };
+    const tier = tierMap[eqId];
+    if (!tier) return;
+    setVipEntranceBanner({
+      id: `eq-veh-${userProfile.uid}-${Date.now()}`,
+      vipTier: tier,
+      text: `دخل ${userProfile.displayName} على متن ${VIP_VEHICLE_LABELS[tier]}`,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [room.id, userProfile?.uid]);
 
   // Real-time chat, gift alerts, system moderation logs & live emoji reactions
   useEffect(() => {
@@ -2402,6 +2449,49 @@ export function VoiceRoomStage({
 
             {/* Pinned Notice / Autoplay Recovery / Mic Warning */}
             <div className="max-w-2xl w-full mx-auto space-y-1.5">
+              {liveRoom.isPk && (() => {
+                const hScore = liveRoom.pkHostScore || 0;
+                const oScore = liveRoom.pkOpponentScore || 0;
+                const total = Math.max(1, hScore + oScore);
+                const hostPct = hScore === 0 && oScore === 0 ? 50 : Math.round((hScore / total) * 100);
+                return (
+                  <div className="rounded-2xl bg-[#11131B]/90 border border-[#F43F5E]/35 p-3 space-y-2 backdrop-blur-md">
+                    <div className="flex items-center justify-between gap-2 text-xs font-bold">
+                      <span className="text-[#FCD34D] truncate">
+                        {liveRoom.hostName} ({formatCompactK(hScore)})
+                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="px-2 py-0.5 rounded-full bg-[#F43F5E]/25 border border-[#F43F5E]/50 text-[#FDA4AF] font-mono text-[10px] tabular-nums">
+                          {pkSecondsLeft > 0 ? formatDuration(pkSecondsLeft) : 'PK'}
+                        </span>
+                        {isHost && (
+                          <button
+                            type="button"
+                            onClick={() => setPkSecondsLeft((v) => (v > 0 ? 0 : 180))}
+                            className="px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-[10px] font-bold cursor-pointer"
+                          >
+                            {pkSecondsLeft > 0 ? 'إيقاف' : 'بدء 3د'}
+                          </button>
+                        )}
+                      </div>
+                      <span className="text-sky-300 truncate">
+                        {liveRoom.pkOpponentName || 'المنافس'} ({formatCompactK(oScore)})
+                      </span>
+                    </div>
+                    <div className="h-2.5 rounded-full overflow-hidden bg-sky-500/40 flex">
+                      <div
+                        className="h-full bg-gradient-to-l from-[#F59E0B] to-[#F43F5E] transition-all duration-500"
+                        style={{ width: `${hostPct}%` }}
+                      />
+                    </div>
+                    {pkWinnerText && (
+                      <p className="text-center text-xs font-extrabold text-[#FDE047] animate-pulse">
+                        {pkWinnerText}
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
               {liveRoom.notice && (
                 <div className="rounded-xl bg-black/25 px-3.5 py-1.5 flex items-center gap-2 text-xs text-white/85">
                   <Megaphone className="w-3.5 h-3.5 shrink-0" style={{ color: theme.accentHex }} />

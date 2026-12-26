@@ -2279,6 +2279,7 @@ function MawjLiveApp() {
             userProfile={userProfile}
             moments={allMoments}
             giftCatalog={giftCatalog}
+            ownedInventoryKeys={ownedInventoryKeys}
             onRequireAuth={() => void handleSignIn()}
             onUpdateFullProfile={handleUpdateFullProfile}
             onOpenWallet={() => setActiveTab('wallet')}

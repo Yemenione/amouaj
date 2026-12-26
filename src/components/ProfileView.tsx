@@ -44,11 +44,13 @@ import {
 import { FramedAvatar } from './FramedAvatar';
 import { GiftIcon } from './GiftIcon';
 import { MediaImage } from './MediaImage';
+import { STORE_EXTRAS, STORE_VEHICLES } from './StoreSection';
 
 interface ProfileViewProps {
   userProfile: UserProfile | null;
   moments: MomentItem[];
   giftCatalog: VirtualGift[];
+  ownedInventoryKeys?: Set<string>;
   onRequireAuth: () => void;
   onUpdateFullProfile: (payload: {
     displayName: string;
@@ -82,6 +84,7 @@ export function ProfileView({
   userProfile,
   moments,
   giftCatalog,
+  ownedInventoryKeys = new Set<string>(),
   onRequireAuth,
   onUpdateFullProfile,
   onOpenWallet,
@@ -92,6 +95,18 @@ export function ProfileView({
   onSignOut,
 }: ProfileViewProps) {
   const [subTab, setSubTab] = useState<ProfileTab>('overview');
+  const [equippedVehicleId, setEquippedVehicleId] = useState<string>(() => {
+    if (typeof window === 'undefined' || !userProfile?.uid) return '';
+    return window.localStorage.getItem(`mawj_equipped_vehicle:${userProfile.uid}`) || '';
+  });
+
+  const handleEquipVehicle = (vehicleId: string) => {
+    if (!userProfile?.uid || typeof window === 'undefined') return;
+    const next = equippedVehicleId === vehicleId ? '' : vehicleId;
+    setEquippedVehicleId(next);
+    if (next) window.localStorage.setItem(`mawj_equipped_vehicle:${userProfile.uid}`, next);
+    else window.localStorage.removeItem(`mawj_equipped_vehicle:${userProfile.uid}`);
+  };
   const [editOpen, setEditOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -500,6 +515,70 @@ export function ProfileView({
               })}
             </div>
           </div>
+
+          {/* Owned Store Vehicles — 1-Tap Equip */}
+          <div className="rounded-3xl bg-[#11131B] border border-white/[0.08] p-5 md:p-6 space-y-4">
+            <h2 className="text-base sm:text-lg font-bold font-display text-white inline-flex items-center gap-2">
+              <CarFront className="w-5 h-5 text-[#F59E0B]" />
+              <span>مركبات الدخول المملوكة (BMW · مايباخ · رولز رويس · اليخت)</span>
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {STORE_VEHICLES.filter((v) => ownedInventoryKeys.has(`vehicle:${v.id}`)).length === 0 ? (
+                <p className="text-xs text-slate-400 col-span-full py-2">
+                  لم تشترِ مركبة من السوق بعد. يمكنك امتلاك BMW أو Maybach أو Rolls-Royce من قسم المحفظة ← السوق.
+                </p>
+              ) : (
+                STORE_VEHICLES.filter((v) => ownedInventoryKeys.has(`vehicle:${v.id}`)).map((v) => {
+                  const isEq = equippedVehicleId === v.id;
+                  return (
+                    <div
+                      key={v.id}
+                      className={`p-3.5 rounded-2xl border flex items-center justify-between gap-3 ${
+                        isEq
+                          ? 'bg-[#F59E0B]/15 border-[#F59E0B]'
+                          : 'bg-black/30 border-white/10'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs sm:text-sm font-bold text-white truncate">{v.name}</p>
+                        <p className="text-[11px] text-slate-400 truncate">{v.tagline}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleEquipVehicle(v.id)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer shrink-0 ${
+                          isEq
+                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+                            : 'bg-[#F59E0B] text-slate-950'
+                        }`}
+                      >
+                        {isEq ? 'مُجهَّزة ✓' : 'تجهيز للدخول'}
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* Owned Chat Bubbles & Prestige Badges */}
+          {STORE_EXTRAS.some((e) => ownedInventoryKeys.has(`badge:${e.id}`)) && (
+            <div className="rounded-3xl bg-[#11131B] border border-white/[0.08] p-5 md:p-6 space-y-3">
+              <h2 className="text-base sm:text-lg font-bold font-display text-white">
+                فقاعات الدردشة والشارات المفعّلة
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                {STORE_EXTRAS.filter((e) => ownedInventoryKeys.has(`badge:${e.id}`)).map((e) => (
+                  <span
+                    key={e.id}
+                    className={`px-3.5 py-1.5 rounded-full border bg-gradient-to-l text-xs font-bold ${e.gradientClass}`}
+                  >
+                    {e.name} ✓
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Active VIP Entry Vehicle */}
           <div className="rounded-3xl bg-gradient-to-l from-[#1C1612] via-[#12131B] to-[#0E131D] border border-[#F59E0B]/25 p-5 md:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
