@@ -28,6 +28,7 @@ import {
   writeBatch,
 } from './lib/db';
 import {
+  BadgeCheck,
   Coins,
   Crown,
   Diamond,
@@ -60,7 +61,7 @@ import {
   normalizeUsername,
   pairThreadId,
 } from './lib/chatUtils';
-import { PROFILE_COVER_PRESETS } from './lib/royalThemes';
+import { PROFILE_COVER_PRESETS, VIP_STYLES } from './lib/royalThemes';
 import { DirectCallController } from './lib/webrtc';
 import {
   AnnouncementBanner,
@@ -91,6 +92,7 @@ import {
 } from './types';
 import { CallOverlay } from './components/CallOverlay';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { FramedAvatar } from './components/FramedAvatar';
 import { FriendsChatView, FriendsSubTab } from './components/FriendsChatView';
 import { GoLiveModal } from './components/GoLiveModal';
 import { MediaImage } from './components/MediaImage';
@@ -2026,12 +2028,34 @@ function MawjLiveApp() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
                 {voiceRooms.map((room) => {
                   const occupied = room.seats.filter((s) => Boolean(s.occupiedByUid));
+                  const hostProfile = allProfiles.find((p) => p.uid === room.hostId);
+                  const hostVip: VipTier = hostProfile?.vipTier || 'none';
+                  const vipStyle = hostVip !== 'none' ? VIP_STYLES[hostVip] : null;
+                  const defaultVipFrame: AvatarFrameId =
+                    hostVip === 'emperor'
+                      ? 'crimson'
+                      : hostVip === 'king' || hostVip === 'prince'
+                        ? 'gold'
+                        : hostVip === 'knight'
+                          ? 'sapphire'
+                          : 'none';
+                  const hostFrame: AvatarFrameId =
+                    hostProfile?.avatarFrame && hostProfile.avatarFrame !== 'none'
+                      ? hostProfile.avatarFrame
+                      : defaultVipFrame;
+                  const hostAvatar = hostProfile?.photoURL || room.hostAvatar || '';
+                  const showHostCrown = hostVip === 'king' || hostVip === 'emperor';
+
                   return (
                     <button
                       key={room.id}
                       type="button"
                       onClick={() => handleEnterRoom(room)}
-                      className="text-right group rounded-2xl overflow-hidden bg-[#11131B] border border-white/[0.08] hover:border-[#F59E0B]/40 transition-colors cursor-pointer"
+                      className={`text-right group rounded-2xl overflow-hidden border transition-all duration-300 cursor-pointer ${
+                        vipStyle
+                          ? `${vipStyle.cardClass} ${vipStyle.glowShadow}`
+                          : 'bg-[#11131B] border-white/[0.08] hover:border-[#F59E0B]/40'
+                      }`}
                     >
                       <div className="relative aspect-[16/10] overflow-hidden bg-black">
                         <MediaImage
@@ -2040,7 +2064,7 @@ function MawjLiveApp() {
                           fallbackTitle={room.hostName}
                           className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#090A0F] via-[#090A0F]/45 to-transparent" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#090A0F] via-[#090A0F]/55 to-transparent" />
                         <div className="absolute top-3 right-3 left-3 flex items-center justify-between text-[11px] text-white">
                           <span className="inline-flex items-center gap-1 bg-black/65 backdrop-blur-sm px-2.5 py-1 rounded-lg">
                             {room.isPk ? (
@@ -2055,37 +2079,82 @@ function MawjLiveApp() {
                               </>
                             )}
                           </span>
-                          <span className="inline-flex items-center gap-1 bg-black/65 backdrop-blur-sm px-2.5 py-1 rounded-lg tabular-nums">
-                            <Users className="w-3.5 h-3.5" />
-                            {room.viewerCount.toLocaleString('en-US')}
-                          </span>
-                        </div>
-                        <div className="absolute bottom-3 inset-x-4 space-y-1">
-                          <div className="flex items-center gap-2 text-xs text-[#F59E0B]">
-                            <span>{room.hostName}</span>
-                            {room.isLocked && <Lock className="w-3 h-3 text-amber-300" />}
+                          <div className="flex items-center gap-1.5">
+                            {vipStyle && (
+                              <span
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold backdrop-blur-sm ${vipStyle.badgeClass}`}
+                              >
+                                <Crown className="w-3 h-3" />
+                                {VIP_LABELS[hostVip]}
+                              </span>
+                            )}
+                            <span className="inline-flex items-center gap-1 bg-black/65 backdrop-blur-sm px-2.5 py-1 rounded-lg tabular-nums">
+                              <Users className="w-3.5 h-3.5" />
+                              {room.viewerCount.toLocaleString('en-US')}
+                            </span>
                           </div>
-                          <h2 className="text-base font-bold font-display text-white line-clamp-1">
-                            {room.title}
-                          </h2>
+                        </div>
+                        <div className="absolute bottom-3 inset-x-3.5 flex items-end gap-3">
+                          <FramedAvatar
+                            src={hostAvatar}
+                            name={room.hostName}
+                            frame={hostFrame}
+                            size="md"
+                            showCrown={showHostCrown}
+                          />
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <div className="flex items-center gap-1.5 text-xs font-bold">
+                              <span
+                                className={`truncate ${
+                                  vipStyle ? vipStyle.titleClass : 'text-[#F59E0B]'
+                                }`}
+                              >
+                                {room.hostName}
+                              </span>
+                              {hostProfile?.isVerified && (
+                                <BadgeCheck className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                              )}
+                              {room.isLocked && <Lock className="w-3 h-3 text-amber-300 shrink-0" />}
+                            </div>
+                            <h2
+                              className={`text-base font-bold font-display line-clamp-1 ${
+                                vipStyle ? vipStyle.titleClass : 'text-white'
+                              }`}
+                            >
+                              {room.title}
+                            </h2>
+                          </div>
                         </div>
                       </div>
 
-                      <div className="p-4 flex items-center justify-between gap-3">
+                      <div className="p-3.5 flex items-center justify-between gap-3">
                         <div className="flex items-center -space-x-2 space-x-reverse">
-                          {occupied.slice(0, 5).map((seat) => (
-                            <div
-                              key={seat.seatIndex}
-                              className="w-8 h-8 rounded-full overflow-hidden border-2 border-[#11131B] bg-[#171A24]"
-                            >
-                              <MediaImage
-                                src={seat.occupiedByAvatar}
-                                alt={seat.occupiedByName}
-                                fallbackTitle={seat.occupiedByName}
-                                className="w-full h-full object-cover"
+                          {occupied.slice(0, 5).map((seat) => {
+                            const seatProfile = allProfiles.find((p) => p.uid === seat.occupiedByUid);
+                            const seatVip: VipTier = seatProfile?.vipTier || 'none';
+                            const seatFrame: AvatarFrameId =
+                              seat.occupiedByFrame && seat.occupiedByFrame !== 'none'
+                                ? seat.occupiedByFrame
+                                : seatProfile?.avatarFrame && seatProfile.avatarFrame !== 'none'
+                                  ? seatProfile.avatarFrame
+                                  : seatVip === 'emperor'
+                                    ? 'crimson'
+                                    : seatVip === 'king' || seatVip === 'prince'
+                                      ? 'gold'
+                                      : seatVip === 'knight'
+                                        ? 'sapphire'
+                                        : 'none';
+                            return (
+                              <FramedAvatar
+                                key={seat.seatIndex}
+                                src={seatProfile?.photoURL || seat.occupiedByAvatar}
+                                name={seat.occupiedByName}
+                                frame={seatFrame}
+                                size="xs"
+                                showCrown={seatVip === 'king' || seatVip === 'emperor'}
                               />
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
                         <div className="flex items-center gap-3 text-xs text-slate-300 tabular-nums">
                           <span>{occupied.length} / 9 مقاعد</span>
