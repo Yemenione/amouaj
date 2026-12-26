@@ -59,17 +59,21 @@ function sanitizeCandidate(candidate: RTCIceCandidate): Record<string, unknown> 
   return clean;
 }
 
+let singletonAnalyserCtx: AudioContext | null = null;
+
 function getSharedAnalyserContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   const Ctx =
     window.AudioContext ||
     (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   if (!Ctx) return null;
-  const ctx = new Ctx();
-  if (ctx.state === 'suspended') {
-    void ctx.resume().catch(() => {});
+  if (!singletonAnalyserCtx || singletonAnalyserCtx.state === 'closed') {
+    singletonAnalyserCtx = new Ctx();
   }
-  return ctx;
+  if (singletonAnalyserCtx.state === 'suspended') {
+    void singletonAnalyserCtx.resume().catch(() => {});
+  }
+  return singletonAnalyserCtx;
 }
 
 export function createAudioLevelMonitor(
@@ -80,7 +84,8 @@ export function createAudioLevelMonitor(
   if (!ctx) return () => {};
 
   let stopped = false;
-  let rafId = 0;
+  let timerId = 0;
+  let lastLevel = -1;
   let source: MediaStreamAudioSourceNode | null = null;
   let analyser: AnalyserNode | null = null;
 
@@ -88,12 +93,15 @@ export function createAudioLevelMonitor(
     source = ctx.createMediaStreamSource(stream);
     analyser = ctx.createAnalyser();
     analyser.fftSize = 256;
-    analyser.smoothingTimeConstant = 0.72;
+    analyser.smoothingTimeConstant = 0.78;
     source.connect(analyser);
 
     const data = new Uint8Array(analyser.frequencyBinCount);
-    const tick = () => {
+    const sample = () => {
       if (stopped || !analyser) return;
+      if (ctx.state === 'suspended') {
+        void ctx.resume().catch(() => {});
+      }
       analyser.getByteTimeDomainData(data);
       let sum = 0;
       for (let i = 0; i < data.length; i++) {
@@ -101,23 +109,27 @@ export function createAudioLevelMonitor(
         sum += v * v;
       }
       const rms = Math.sqrt(sum / data.length);
-      onLevel(Math.min(100, Math.round(rms * 340)));
-      rafId = window.requestAnimationFrame(tick);
+      const raw = Math.min(100, Math.round(rms * 340));
+      const level = raw < 6 ? 0 : raw;
+      if (lastLevel < 0 || Math.abs(level - lastLevel) >= 4 || (level === 0 && lastLevel !== 0)) {
+        lastLevel = level;
+        onLevel(level);
+      }
     };
-    tick();
+    sample();
+    timerId = window.setInterval(sample, 140);
   } catch {
     onLevel(0);
   }
 
   return () => {
     stopped = true;
-    if (rafId) window.cancelAnimationFrame(rafId);
+    if (timerId) window.clearInterval(timerId);
     try {
       source?.disconnect();
       analyser?.disconnect();
-      void ctx.close().catch(() => {});
     } catch {
-      // ignore
+      // ignore disconnect errors (keep shared AudioContext alive for other peers!)
     }
     onLevel(0);
   };
@@ -566,7 +578,9 @@ interface PeerEntry {
   peerUid: string;
   pc: RTCPeerConnection;
   audioEl: HTMLAudioElement | null;
+  trackId: string | null;
   stopMeter: (() => void) | null;
+  reconnectTimer: number | null;
   pendingIce: RTCIceCandidateInit[];
   remoteDescSet: boolean;
   creatingOffer: boolean;
@@ -591,6 +605,9 @@ export class RoomVoiceMesh {
   private localMuted = false;
   private speakerVolume = 0.8;
   private mutedPeers = new Set<string>();
+  private seenSignalIds = new Set<string>();
+  private levelEmitTimer: number | null = null;
+  private levelsDirty = false;
   private unsubSignals: Unsubscribe | null = null;
   private disposed = false;
 
@@ -622,7 +639,14 @@ export class RoomVoiceMesh {
       (snap) => {
         snap.docChanges().forEach((change) => {
           if (change.type !== 'added') return;
-          const sig = { id: change.doc.id, ...change.doc.data() } as RoomPeerSignal;
+          const sigId = change.doc.id;
+          if (this.seenSignalIds.has(sigId)) return;
+          this.seenSignalIds.add(sigId);
+          if (this.seenSignalIds.size > 500) {
+            const first = this.seenSignalIds.values().next().value;
+            if (first) this.seenSignalIds.delete(first);
+          }
+          const sig = { id: sigId, ...change.doc.data() } as RoomPeerSignal;
           void this.handleSignal(sig);
           // Delete consumed signal to keep subcollection clean
           void deleteDoc(change.doc.ref).catch(() => {});
@@ -639,7 +663,15 @@ export class RoomVoiceMesh {
   }
 
   private emitLevels(): void {
-    this.callbacks.onPeerLevels({ ...this.peerLevels });
+    this.levelsDirty = true;
+    if (this.levelEmitTimer !== null) return;
+    this.levelEmitTimer = window.setTimeout(() => {
+      this.levelEmitTimer = null;
+      if (!this.disposed && this.levelsDirty) {
+        this.levelsDirty = false;
+        this.callbacks.onPeerLevels({ ...this.peerLevels });
+      }
+    }, 140);
   }
 
   private async sendSignal(
@@ -675,7 +707,9 @@ export class RoomVoiceMesh {
       peerUid,
       pc,
       audioEl: null,
+      trackId: null,
       stopMeter: null,
+      reconnectTimer: null,
       pendingIce: [],
       remoteDescSet: false,
       creatingOffer: false,
@@ -702,7 +736,17 @@ export class RoomVoiceMesh {
     };
 
     pc.ontrack = (event) => {
+      const incomingTrackId = event.track?.id || null;
       const stream = event.streams[0] || new MediaStream([event.track]);
+      if (entry.audioEl && entry.trackId === incomingTrackId) {
+        if (entry.audioEl.paused) {
+          void entry.audioEl.play().catch(() => {
+            this.callbacks.onAutoplayBlocked?.();
+          });
+        }
+        return;
+      }
+      entry.trackId = incomingTrackId;
       if (entry.audioEl) {
         entry.audioEl.srcObject = stream;
         void entry.audioEl.play().catch(() => {
@@ -727,12 +771,27 @@ export class RoomVoiceMesh {
       entry.state = pc.connectionState;
       this.peerStates[peerUid] = pc.connectionState;
       this.emitStates();
+      if (entry.reconnectTimer !== null) {
+        window.clearTimeout(entry.reconnectTimer);
+        entry.reconnectTimer = null;
+      }
       if (pc.connectionState === 'failed' && !this.disposed) {
         try {
           pc.restartIce?.();
         } catch {
           // ignore if unsupported
         }
+      } else if (pc.connectionState === 'disconnected' && !this.disposed) {
+        entry.reconnectTimer = window.setTimeout(() => {
+          entry.reconnectTimer = null;
+          if (!this.disposed && pc.connectionState === 'disconnected') {
+            try {
+              pc.restartIce?.();
+            } catch {
+              // ignore
+            }
+          }
+        }, 3500);
       }
     };
 
@@ -922,9 +981,14 @@ export class RoomVoiceMesh {
   private closePeer(peerUid: string): void {
     const entry = this.peers.get(peerUid);
     if (!entry) return;
+    if (entry.reconnectTimer !== null) {
+      window.clearTimeout(entry.reconnectTimer);
+      entry.reconnectTimer = null;
+    }
     entry.stopMeter?.();
     removeAudioElement(entry.audioEl);
     entry.audioEl = null;
+    entry.trackId = null;
     entry.pc.close();
     this.peers.delete(peerUid);
     delete this.peerLevels[peerUid];
@@ -935,12 +999,17 @@ export class RoomVoiceMesh {
 
   dispose(): void {
     this.disposed = true;
+    if (this.levelEmitTimer !== null) {
+      window.clearTimeout(this.levelEmitTimer);
+      this.levelEmitTimer = null;
+    }
     this.unsubSignals?.();
     this.unsubSignals = null;
     for (const peerUid of Array.from(this.peers.keys())) {
       void this.sendSignal(peerUid, 'bye');
       this.closePeer(peerUid);
     }
+    this.seenSignalIds.clear();
     this.localStream = null;
   }
 }

@@ -470,7 +470,8 @@ export async function startMicLevelMonitor(
   }
 
   const ctx = getAudioContext();
-  let rafId = 0;
+  let timerId = 0;
+  let lastLevel = -1;
   let stopped = false;
   let muted = false;
   let source: MediaStreamAudioSourceNode | null = null;
@@ -481,28 +482,35 @@ export async function startMicLevelMonitor(
       source = ctx.createMediaStreamSource(stream);
       analyser = ctx.createAnalyser();
       analyser.fftSize = 256;
-      analyser.smoothingTimeConstant = 0.72;
+      analyser.smoothingTimeConstant = 0.78;
       source.connect(analyser);
 
       const data = new Uint8Array(analyser.frequencyBinCount);
-      const tick = () => {
+      const sample = () => {
         if (stopped || !analyser) return;
         if (muted) {
-          onLevel(0);
-        } else {
-          analyser.getByteTimeDomainData(data);
-          let sum = 0;
-          for (let i = 0; i < data.length; i++) {
-            const v = (data[i] - 128) / 128;
-            sum += v * v;
+          if (lastLevel !== 0) {
+            lastLevel = 0;
+            onLevel(0);
           }
-          const rms = Math.sqrt(sum / data.length);
-          const level = Math.min(100, Math.round(rms * 320));
+          return;
+        }
+        analyser.getByteTimeDomainData(data);
+        let sum = 0;
+        for (let i = 0; i < data.length; i++) {
+          const v = (data[i] - 128) / 128;
+          sum += v * v;
+        }
+        const rms = Math.sqrt(sum / data.length);
+        const raw = Math.min(100, Math.round(rms * 320));
+        const level = raw < 6 ? 0 : raw;
+        if (lastLevel < 0 || Math.abs(level - lastLevel) >= 4 || (level === 0 && lastLevel !== 0)) {
+          lastLevel = level;
           onLevel(level);
         }
-        rafId = window.requestAnimationFrame(tick);
       };
-      tick();
+      sample();
+      timerId = window.setInterval(sample, 140);
     } catch {
       onLevel(0);
     }
@@ -515,11 +523,14 @@ export async function startMicLevelMonitor(
       stream.getAudioTracks().forEach((t) => {
         t.enabled = !nextMuted;
       });
-      if (nextMuted) onLevel(0);
+      if (nextMuted && lastLevel !== 0) {
+        lastLevel = 0;
+        onLevel(0);
+      }
     },
     stop: () => {
       stopped = true;
-      if (rafId) window.cancelAnimationFrame(rafId);
+      if (timerId) window.clearInterval(timerId);
       try {
         source?.disconnect();
         analyser?.disconnect();
