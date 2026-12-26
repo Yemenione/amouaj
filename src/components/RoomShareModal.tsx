@@ -1,17 +1,37 @@
 import { useState } from 'react';
-import { Check, Copy, ExternalLink, Mic, Radio, Share2, Users, X } from 'lucide-react';
+import { Check, Copy, ExternalLink, Mic, Radio, Send, Share2, Sparkles, Users, X } from 'lucide-react';
 import { LiveRoom } from '../types';
 import { copyToClipboard } from '../lib/chatUtils';
 import { MediaImage } from './MediaImage';
+
+export interface ShareFriendOption {
+  uid: string;
+  displayName: string;
+  photoURL?: string;
+}
 
 interface RoomShareModalProps {
   room: LiveRoom;
   open: boolean;
   onClose: () => void;
+  friends?: ShareFriendOption[];
+  onShareToFriend?: (friend: ShareFriendOption) => Promise<void>;
+  onShareToMoments?: () => Promise<void>;
 }
 
-export function RoomShareModal({ room, open, onClose }: RoomShareModalProps) {
+export function RoomShareModal({
+  room,
+  open,
+  onClose,
+  friends = [],
+  onShareToFriend,
+  onShareToMoments,
+}: RoomShareModalProps) {
   const [copied, setCopied] = useState(false);
+  const [sentFriendIds, setSentFriendIds] = useState<Set<string>>(() => new Set());
+  const [sendingId, setSendingId] = useState<string | null>(null);
+  const [momentShared, setMomentShared] = useState(false);
+  const [momentBusy, setMomentBusy] = useState(false);
 
   if (!open) return null;
 
@@ -27,6 +47,28 @@ export function RoomShareModal({ room, open, onClose }: RoomShareModalProps) {
     if (ok) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  const handleSendFriend = async (friend: ShareFriendOption) => {
+    if (!onShareToFriend || sentFriendIds.has(friend.uid) || sendingId) return;
+    setSendingId(friend.uid);
+    try {
+      await onShareToFriend(friend);
+      setSentFriendIds((prev) => new Set(prev).add(friend.uid));
+    } finally {
+      setSendingId(null);
+    }
+  };
+
+  const handleShareMoment = async () => {
+    if (!onShareToMoments || momentShared || momentBusy) return;
+    setMomentBusy(true);
+    try {
+      await onShareToMoments();
+      setMomentShared(true);
+    } finally {
+      setMomentBusy(false);
     }
   };
 
@@ -77,7 +119,7 @@ export function RoomShareModal({ room, open, onClose }: RoomShareModalProps) {
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-[#11131B] border border-white/[0.12] p-5 space-y-4 shadow-2xl"
+        className="w-full sm:max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#11131B] border border-white/[0.12] p-5 space-y-4 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -88,7 +130,7 @@ export function RoomShareModal({ room, open, onClose }: RoomShareModalProps) {
             </span>
             <div>
               <h3 className="text-base font-bold font-display text-white">مشاركة الغرفة</h3>
-              <p className="text-[11px] text-slate-400">تظهر كبطاقة غنية في واتساب وتويتر وتيليجرام</p>
+              <p className="text-[11px] text-slate-400">للأصدقاء داخل التطبيق، اللحظات، أو الشبكات</p>
             </div>
           </div>
           <button
@@ -101,9 +143,9 @@ export function RoomShareModal({ room, open, onClose }: RoomShareModalProps) {
           </button>
         </div>
 
-        {/* Social Link Preview Card (like X / TikTok / WhatsApp) */}
+        {/* Social Link Preview Card */}
         <div className="rounded-2xl overflow-hidden bg-[#090A0F] border border-white/[0.1]">
-          <div className="relative h-32 bg-black">
+          <div className="relative h-28 bg-black">
             <MediaImage
               src={room.coverUrl}
               alt={room.title}
@@ -120,17 +162,88 @@ export function RoomShareModal({ room, open, onClose }: RoomShareModalProps) {
               {room.viewerCount.toLocaleString('en-US')}
             </span>
           </div>
-          <div className="p-3 space-y-1">
-            <p className="text-[10px] text-[#F59E0B] font-semibold uppercase tracking-wide">
-              www.maoouj.space
-            </p>
+          <div className="p-3 space-y-0.5">
             <p className="text-sm font-bold text-white line-clamp-1">{room.title}</p>
             <p className="text-[11px] text-slate-400 inline-flex items-center gap-1">
               <Mic className="w-3 h-3 text-[#F59E0B]" />
-              <span>بضيافة {room.hostName} · اضغط للدخول مباشرة</span>
+              <span>بضيافة {room.hostName}</span>
             </p>
           </div>
         </div>
+
+        {/* In-App Share: Publish to Moments */}
+        {onShareToMoments && (
+          <button
+            type="button"
+            disabled={momentShared || momentBusy}
+            onClick={() => void handleShareMoment()}
+            className={`w-full py-2.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors ${
+              momentShared
+                ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
+                : 'bg-[#F59E0B]/18 border-[#F59E0B]/45 hover:bg-[#F59E0B]/28 text-[#FDE68A]'
+            }`}
+          >
+            {momentShared ? (
+              <>
+                <Check className="w-4 h-4" />
+                <span>تم نشر دعوة الغرفة في اللحظات ✓</span>
+              </>
+            ) : (
+              <>
+                <Sparkles className="w-4 h-4" />
+                <span>{momentBusy ? 'جاري النشر...' : 'نشر الغرفة في «اللحظات» (تظهر مباشرة)'}</span>
+              </>
+            )}
+          </button>
+        )}
+
+        {/* In-App Share: Send Direct to Added Friends */}
+        {onShareToFriend && (
+          <div className="space-y-2">
+            <p className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+              <Send className="w-3.5 h-3.5 text-[#F59E0B]" />
+              <span>إرسال دعوة للأصدقاء المضافين</span>
+            </p>
+            {friends.length === 0 ? (
+              <p className="text-[11px] text-slate-400 bg-black/30 rounded-xl p-3 text-center">
+                أضف أصدقاء من تبويب الدردشة لتتمكن من دعوتهم بضغطة واحدة.
+              </p>
+            ) : (
+              <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
+                {friends.map((f) => {
+                  const sent = sentFriendIds.has(f.uid);
+                  const busy = sendingId === f.uid;
+                  return (
+                    <button
+                      key={f.uid}
+                      type="button"
+                      disabled={sent || busy}
+                      onClick={() => void handleSendFriend(f)}
+                      className="flex flex-col items-center gap-1 shrink-0 w-16 cursor-pointer disabled:cursor-default group"
+                    >
+                      <div className="relative w-11 h-11 rounded-full overflow-hidden border border-white/15 bg-[#171A24] group-hover:border-[#F59E0B]">
+                        <MediaImage
+                          src={f.photoURL}
+                          alt={f.displayName}
+                          fallbackTitle={f.displayName}
+                          className="w-full h-full object-cover"
+                        />
+                        {sent && (
+                          <div className="absolute inset-0 bg-emerald-500/80 flex items-center justify-center">
+                            <Check className="w-5 h-5 text-white" />
+                          </div>
+                        )}
+                      </div>
+                      <span className="text-[10px] text-slate-200 truncate w-full text-center">
+                        {sent ? 'أُرسلت' : busy ? '...' : f.displayName}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Copyable URL Box */}
         <div className="flex items-center gap-2 p-1.5 pr-3 rounded-xl bg-[#090A0F] border border-white/10">
@@ -159,7 +272,7 @@ export function RoomShareModal({ room, open, onClose }: RoomShareModalProps) {
               href={ch.href}
               target="_blank"
               rel="noopener noreferrer"
-              className={`py-2.5 px-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1 transition-colors ${ch.cls}`}
+              className={`py-2 px-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1 transition-colors ${ch.cls}`}
             >
               <span>{ch.label}</span>
               <ExternalLink className="w-3 h-3 opacity-70" />
@@ -171,7 +284,7 @@ export function RoomShareModal({ room, open, onClose }: RoomShareModalProps) {
         <button
           type="button"
           onClick={handleNativeShare}
-          className="w-full py-3 rounded-xl bg-gradient-to-l from-[#F59E0B] to-[#F43F5E] hover:brightness-110 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full py-2.5 rounded-xl bg-gradient-to-l from-[#F59E0B] to-[#F43F5E] hover:brightness-110 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
         >
           <Share2 className="w-4 h-4" />
           <span>مشاركة عبر تطبيقات الجهاز (تيك توك، سناب...)</span>

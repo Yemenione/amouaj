@@ -102,7 +102,7 @@ import { ActiveGiftAnimation, GiftAnimationOverlay } from './GiftAnimationOverla
 import { GiftIcon } from './GiftIcon';
 import { MediaImage } from './MediaImage';
 import { ProfileModalTarget, PublicProfileModal } from './PublicProfileModal';
-import { RoomShareModal } from './RoomShareModal';
+import { RoomShareModal, ShareFriendOption } from './RoomShareModal';
 import { VIP_VEHICLE_LABELS, VipEntranceOverlay } from './VipEntranceOverlay';
 
 interface VoiceRoomStageProps {
@@ -111,6 +111,9 @@ interface VoiceRoomStageProps {
   userProfile: UserProfile | null;
   followedUids: Set<string>;
   ownedInventoryKeys?: Set<string>;
+  shareFriends?: ShareFriendOption[];
+  onShareRoomToFriend?: (room: LiveRoom, friend: ShareFriendOption) => Promise<void>;
+  onShareRoomToMoments?: (room: LiveRoom) => Promise<void>;
   onToggleFollow: (targetUid: string) => void;
   onDirectCall?: (target: ProfileModalTarget) => void;
   minimized?: boolean;
@@ -238,6 +241,9 @@ export function VoiceRoomStage({
   userProfile,
   followedUids,
   ownedInventoryKeys = EMPTY_OWNED_KEYS,
+  shareFriends = [],
+  onShareRoomToFriend,
+  onShareRoomToMoments,
   onToggleFollow,
   onDirectCall,
   minimized = false,
@@ -4355,6 +4361,13 @@ export function VoiceRoomStage({
           setShareModalOpen(false);
           setRoomLinkCopied(false);
         }}
+        friends={shareFriends}
+        onShareToFriend={
+          onShareRoomToFriend ? (f) => onShareRoomToFriend(liveRoom, f) : undefined
+        }
+        onShareToMoments={
+          onShareRoomToMoments ? () => onShareRoomToMoments(liveRoom) : undefined
+        }
       />
 
       {/* Member Public Profile + Full Host/Mod Controls Modal */}

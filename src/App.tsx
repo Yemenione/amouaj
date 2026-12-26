@@ -2256,6 +2256,8 @@ function MawjLiveApp() {
         {activeTab === 'moments' && (
           <MomentsView
             moments={allMoments}
+            liveRooms={persistedRooms}
+            onEnterRoom={handleEnterRoom}
             userProfile={userProfile}
             onRequireAuth={() => void handleSignIn()}
             onLikeMoment={handleLikeMoment}
@@ -2335,7 +2337,7 @@ function MawjLiveApp() {
               الأصدقاء والدردشة
             </button>
             <button type="button" onClick={() => setActiveTab('moments')} className="hover:text-slate-300 cursor-pointer">
-              الصور
+              اللحظات
             </button>
             <button type="button" onClick={() => setActiveTab('rankings')} className="hover:text-slate-300 cursor-pointer">
               المتصدرون
@@ -2364,6 +2366,64 @@ function MawjLiveApp() {
             userProfile={userProfile}
             followedUids={followedUids}
             ownedInventoryKeys={ownedInventoryKeys}
+            shareFriends={
+              userProfile
+                ? friendRequests
+                    .filter((fr) => fr.status === 'accepted')
+                    .map((fr) =>
+                      fr.fromUid === userProfile.uid
+                        ? { uid: fr.toUid, displayName: fr.toName, photoURL: fr.toAvatar }
+                        : { uid: fr.fromUid, displayName: fr.fromName, photoURL: fr.fromAvatar },
+                    )
+                : []
+            }
+            onShareRoomToFriend={async (room, friend) => {
+              if (!userProfile) return;
+              const threadId = pairThreadId(userProfile.uid, friend.uid);
+              const shareUrl = `${window.location.origin}/r/${encodeURIComponent(room.id)}`;
+              const inviteText = `🎙️ تعال انضم معي إلى غرفة "${room.title}" الآن: ${shareUrl}`;
+              await setDoc(
+                doc(db, 'dmThreads', threadId),
+                {
+                  id: threadId,
+                  participantUids: [userProfile.uid, friend.uid].sort(),
+                  participantMap: {
+                    [userProfile.uid]: {
+                      displayName: userProfile.displayName,
+                      photoURL: userProfile.photoURL || '',
+                      vipTier: userProfile.vipTier,
+                    },
+                    [friend.uid]: {
+                      displayName: friend.displayName,
+                      photoURL: friend.photoURL || '',
+                    },
+                  },
+                  lastMessage: inviteText.slice(0, 120),
+                  lastSenderId: userProfile.uid,
+                  updatedAt: serverTimestamp(),
+                },
+                { merge: true },
+              );
+              const msgId = safeId('dm');
+              await setDoc(doc(db, `dmThreads/${threadId}/messages`, msgId), {
+                id: msgId,
+                threadId,
+                senderId: userProfile.uid,
+                senderName: userProfile.displayName,
+                text: inviteText.slice(0, 480),
+                createdAt: serverTimestamp(),
+              });
+              showToast(`تم إرسال دعوة الغرفة إلى ${friend.displayName} ✨`);
+            }}
+            onShareRoomToMoments={async (room) => {
+              const shareUrl = `${window.location.origin}/r/${encodeURIComponent(room.id)}`;
+              await handleCreateMoment({
+                caption: `🎙️ مباشر الآن: ${room.title} — ادخل الغرفة الصوتية: ${shareUrl}`.slice(0, 280),
+                category: room.category || 'voice',
+                mediaUrl: room.coverUrl,
+              });
+              showToast('تم نشر دعوة الغرفة في اللحظات بنجاح ✨');
+            }}
             minimized={roomMinimized}
             onToggleFollow={(uid) => void handleToggleFollow(uid)}
             onDirectCall={(target) => {
