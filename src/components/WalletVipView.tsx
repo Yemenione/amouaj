@@ -85,14 +85,9 @@ export function WalletVipView({
         }
       }
       const errBody = (await res.json().catch(() => ({}))) as { code?: string; error?: string };
-      if (errBody.code === 'STRIPE_NOT_CONFIGURED' || res.status === 404 || res.status === 503) {
-        setStripeNotice('بوابة Stripe جاهزة وتنتظر إضافة STRIPE_SECRET_KEY في Vercel — تم تنفيذ الشحن التجريبي مؤقتاً.');
-        await onTopUp(pack);
-        return;
-      }
-      setStripeNotice(errBody.error || 'تعذر بدء الدفع عبر Stripe.');
+      setStripeNotice(errBody.error || `تعذر بدء الدفع عبر Stripe (${res.status}). يرجى المحاولة مجدداً.`);
     } catch {
-      await onTopUp(pack);
+      setStripeNotice('تعذر الاتصال ببوابة الدفع Stripe حالياً. يرجى المحاولة مجدداً.');
     } finally {
       setBusyId(null);
     }
