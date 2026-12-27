@@ -194,8 +194,9 @@ export function ProfileView({
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const coverInputRef = useRef<HTMLInputElement | null>(null);
 
+  // Only hydrate draft fields when opening the modal (never overwrite what the user is typing on background profile refreshes!)
   useEffect(() => {
-    if (!userProfile) return;
+    if (!editOpen || !userProfile) return;
     setDraftName(userProfile.displayName || '');
     setDraftUsername(
       normalizeUsername(userProfile.username || '') ||
@@ -208,7 +209,8 @@ export function ProfileView({
     setDraftPhoto(userProfile.photoURL || '');
     setDraftDmPrivacy(userProfile.dmPrivacy || 'friends');
     setUploadError('');
-  }, [userProfile, editOpen]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editOpen]);
 
   if (!userProfile) {
     return (
