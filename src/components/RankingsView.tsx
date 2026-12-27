@@ -292,8 +292,8 @@ export function RankingsView({
             </p>
           </div>
 
-          <div className="pt-3 border-t border-white/[0.08]">
-            {!userProfile ? (
+          {!userProfile && (
+            <div className="pt-3 border-t border-white/[0.08]">
               <button
                 type="button"
                 onClick={onRequireAuth}
@@ -301,12 +301,8 @@ export function RankingsView({
               >
                 تسجيل الدخول لتتبّع مستواك
               </button>
-            ) : (
-              <p className="text-[11px] text-slate-400 text-center">
-                لتعديل الاسم أو الصورة الشخصية، انتقل إلى صفحة <strong className="text-slate-200">حسابي</strong>.
-              </p>
-            )}
-          </div>
+            </div>
+          )}
         </aside>
       </div>
     </section>
