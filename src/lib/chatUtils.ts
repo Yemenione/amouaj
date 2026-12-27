@@ -20,6 +20,32 @@ export function getNumericId(uid?: string, overrideNumericId?: string | null): s
 }
 
 /**
+ * Calculates a live Room Heat / Flame ("شعلة") score from listeners, speakers, support, likes, and trending boost.
+ */
+export function calcRoomHeat(room: {
+  viewerCount?: number;
+  diamondsEarned?: number;
+  likesCount?: number;
+  trendingUntil?: unknown;
+  seats?: Array<{ occupiedByUid?: string }>;
+}): number {
+  const viewers = Math.max(0, Number(room.viewerCount || 0));
+  const diamonds = Math.max(0, Number(room.diamondsEarned || 0));
+  const likes = Math.max(0, Number(room.likesCount || 0));
+  const speakers = Array.isArray(room.seats)
+    ? room.seats.filter((s) => Boolean(s.occupiedByUid)).length
+    : 0;
+  const trendBonus = getTrendingRemainingMinutes(room.trendingUntil) > 0 ? 5000 : 0;
+  return viewers * 120 + speakers * 80 + diamonds * 2 + likes * 10 + trendBonus;
+}
+
+export function formatHeatScore(score: number): string {
+  if (score >= 1_000_000) return `${(score / 1_000_000).toFixed(1)}M`;
+  if (score >= 1_000) return `${(score / 1_000).toFixed(1)}K`;
+  return String(Math.max(0, Math.round(score)));
+}
+
+/**
  * Returns remaining active trending minutes for a room (0 if not trending / expired).
  */
 export function getTrendingRemainingMinutes(trendingUntil: unknown): number {

@@ -57,7 +57,9 @@ import {
 import { calcWealthLevel, playCallEndTone, startRingtone } from './lib/audioEngine';
 import {
   calcGiftEarning,
+  calcRoomHeat,
   deriveUsername,
+  formatHeatScore,
   getNumericId,
   getTrendingRemainingMinutes,
   meetsVipTier,
@@ -2336,14 +2338,20 @@ function MawjLiveApp() {
                               </span>
                             ) : null}
                           </div>
-                          <span className="inline-flex items-center gap-1 bg-black/65 backdrop-blur-sm px-1.5 py-0.5 rounded-md tabular-nums shrink-0">
-                            <span className="inline-flex items-end gap-[2px] h-2" aria-hidden="true">
-                              <span className="w-[2px] h-full bg-[#F43F5E] rounded-full animate-pulse" />
-                              <span className="w-[2px] h-2/3 bg-[#F59E0B] rounded-full animate-pulse" style={{ animationDelay: '0.15s' }} />
-                              <span className="w-[2px] h-full bg-[#F43F5E] rounded-full animate-pulse" style={{ animationDelay: '0.3s' }} />
+                          <div className="flex items-center gap-1 shrink-0">
+                            <span className="inline-flex items-center gap-0.5 bg-orange-500/25 border border-orange-400/40 backdrop-blur-sm px-1.5 py-0.5 rounded-md tabular-nums text-[9px] font-extrabold text-orange-200">
+                              <Flame className="w-2.5 h-2.5 text-orange-400" />
+                              {formatHeatScore(calcRoomHeat(room))}
                             </span>
-                            <span className="text-[10px] font-bold">{room.viewerCount.toLocaleString('en-US')}</span>
-                          </span>
+                            <span className="inline-flex items-center gap-1 bg-black/65 backdrop-blur-sm px-1.5 py-0.5 rounded-md tabular-nums shrink-0">
+                              <span className="inline-flex items-end gap-[2px] h-2" aria-hidden="true">
+                                <span className="w-[2px] h-full bg-[#F43F5E] rounded-full animate-pulse" />
+                                <span className="w-[2px] h-2/3 bg-[#F59E0B] rounded-full animate-pulse" style={{ animationDelay: '0.15s' }} />
+                                <span className="w-[2px] h-full bg-[#F43F5E] rounded-full animate-pulse" style={{ animationDelay: '0.3s' }} />
+                              </span>
+                              <span className="text-[10px] font-bold">{room.viewerCount.toLocaleString('en-US')}</span>
+                            </span>
+                          </div>
                         </div>
                         <div className="absolute bottom-2 inset-x-2 sm:bottom-2.5 sm:inset-x-2.5 flex items-end gap-2">
                           <FramedAvatar
@@ -2575,6 +2583,7 @@ function MawjLiveApp() {
         <div className={roomMinimized ? 'hidden' : 'contents'}>
           <VoiceRoomStage
             room={activeRoom}
+            roomRank={voiceRooms.findIndex((r) => r.id === activeRoom.id) + 1}
             giftCatalog={giftCatalog}
             userProfile={userProfile}
             followedUids={followedUids}

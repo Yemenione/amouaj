@@ -68,10 +68,12 @@ import {
 } from '../lib/audioEngine';
 import {
   calcGiftEarning,
+  calcRoomHeat,
   copyToClipboard,
   deriveUsername,
   extractMentions,
   formatHandle,
+  formatHeatScore,
   getNumericId,
   splitTextByMentions,
 } from '../lib/chatUtils';
@@ -113,6 +115,7 @@ interface VoiceRoomStageProps {
   room: LiveRoom;
   giftCatalog: VirtualGift[];
   userProfile: UserProfile | null;
+  roomRank?: number;
   followedUids: Set<string>;
   ownedInventoryKeys?: Set<string>;
   shareFriends?: ShareFriendOption[];
@@ -243,6 +246,7 @@ export function VoiceRoomStage({
   room,
   giftCatalog,
   userProfile,
+  roomRank,
   followedUids,
   ownedInventoryKeys = EMPTY_OWNED_KEYS,
   shareFriends = [],
@@ -2293,6 +2297,28 @@ export function VoiceRoomStage({
                   <span className="inline-flex items-center gap-1 tabular-nums text-white/80">
                     <Diamond className="w-3 h-3" style={{ color: theme.accentHex }} />
                     {formatCompactK(liveRoom.diamondsEarned)}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSupportersOpen(true);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setSupportersOpen(true);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-gradient-to-l from-orange-500/25 to-rose-500/25 border border-orange-400/40 text-[10px] font-extrabold text-orange-200 tabular-nums shrink-0"
+                    title="ترتيب الغرفة وشعلة التفاعل"
+                  >
+                    <Flame className="w-2.5 h-2.5 text-orange-400" />
+                    <span>{roomRank && roomRank > 0 ? `#${roomRank}` : '•'}</span>
+                    <span>{formatHeatScore(calcRoomHeat(liveRoom))}</span>
                   </span>
                 </div>
               </button>
