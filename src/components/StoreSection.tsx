@@ -285,9 +285,25 @@ export function StoreSection({
                 className={`p-5 rounded-3xl border flex flex-col justify-between gap-4 ${style.cardClass} ${style.glowShadow}`}
               >
                 <div className="space-y-3">
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${style.badgeClass}`}>
-                    <CarFront className="w-6 h-6" />
-                  </div>
+                  {v.id === 'veh_bmw' || v.id === 'veh_maybach' || v.id === 'veh_rolls' ? (
+                    <div className="w-full h-24 rounded-2xl bg-black/80 border border-white/10 overflow-hidden flex items-center justify-center">
+                      <img
+                        src={
+                          v.id === 'veh_bmw'
+                            ? '/vehicles/bmw_m8.jpg'
+                            : v.id === 'veh_maybach'
+                              ? '/vehicles/maybach_s680.jpg'
+                              : '/vehicles/rolls_royce.jpg'
+                        }
+                        alt={v.name}
+                        className="w-full h-full object-contain mix-blend-screen"
+                      />
+                    </div>
+                  ) : (
+                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${style.badgeClass}`}>
+                      <CarFront className="w-6 h-6" />
+                    </div>
+                  )}
                   <div className="space-y-1">
                     <h3 className={`text-lg font-extrabold font-display ${style.titleClass}`}>
                       {v.name}

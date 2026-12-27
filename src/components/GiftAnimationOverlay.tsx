@@ -81,72 +81,13 @@ export function GiftAnimationOverlay({
           <div className="absolute top-1/4 right-1/4 w-64 h-24 rounded-full bg-white/10 blur-3xl animate-pulse" />
           <div className="absolute bottom-1/3 left-1/4 w-72 h-28 rounded-full bg-rose-400/15 blur-3xl animate-pulse" />
 
-          <div className="animate-plane-fly relative flex items-center">
-            {/* Glowing jet contrail ribbon behind airplane */}
-            <div className="relative -ml-10 mr-0 flex flex-col gap-1.5 items-end animate-contrail">
-              <div className="h-2.5 w-52 sm:w-80 rounded-full bg-gradient-to-l from-amber-300 via-rose-400/80 to-transparent blur-[2px] shadow-[0_0_24px_rgba(251,191,36,0.85)]" />
-              <div className="h-1.5 w-40 sm:w-64 rounded-full bg-gradient-to-l from-white/95 via-sky-200/70 to-transparent blur-[1px]" />
-              <div className="h-2 w-48 sm:w-72 rounded-full bg-gradient-to-l from-rose-400 via-amber-300/60 to-transparent blur-[2px]" />
-            </div>
-
-            {/* Detailed Luxury Private Jet SVG */}
-            <svg
-              viewBox="0 0 260 120"
-              className="w-56 sm:w-80 md:w-96 h-auto drop-shadow-[0_18px_40px_rgba(244,63,94,0.65)] shrink-0"
-              fill="none"
-            >
-              <defs>
-                <linearGradient id="jetBody" x1="0" y1="0" x2="260" y2="120" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#FFFBEB" />
-                  <stop offset="45%" stopColor="#FDE68A" />
-                  <stop offset="78%" stopColor="#F59E0B" />
-                  <stop offset="100%" stopColor="#F43F5E" />
-                </linearGradient>
-                <linearGradient id="jetWing" x1="40" y1="20" x2="170" y2="110" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#FB7185" />
-                  <stop offset="55%" stopColor="#F59E0B" />
-                  <stop offset="100%" stopColor="#B45309" />
-                </linearGradient>
-                <linearGradient id="jetGlass" x1="180" y1="36" x2="230" y2="60" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#0EA5E9" />
-                  <stop offset="100%" stopColor="#1E1B4B" />
-                </linearGradient>
-              </defs>
-
-              {/* Back tail fin */}
-              <path d="M22 50 L4 12 L28 16 L54 46 Z" fill="url(#jetWing)" stroke="#FEF08A" strokeWidth="1.5" />
-              {/* Lower horizontal stabilizer */}
-              <path d="M20 62 L6 78 L34 76 L50 64 Z" fill="#E11D48" opacity="0.9" />
-              {/* Main fuselage */}
-              <path
-                d="M18 56 C48 40, 140 34, 212 43 C235 46, 252 54, 254 60 C252 68, 224 76, 192 77 L46 74 C28 73, 14 66, 18 56 Z"
-                fill="url(#jetBody)"
-                stroke="#FEF3C7"
-                strokeWidth="1.8"
-              />
-              {/* Luxury crimson stripe */}
-              <path
-                d="M32 63 C95 62, 168 61, 224 58"
-                stroke="#E11D48"
-                strokeWidth="3.5"
-                strokeLinecap="round"
-              />
-              {/* Cockpit windows */}
-              <path d="M198 44 C214 45, 228 49, 232 54 L202 53 Z" fill="url(#jetGlass)" />
-              {/* Cabin windows */}
-              {[95, 114, 133, 152, 171, 188].map((x) => (
-                <rect key={x} x={x} y={48} width="10" height="7" rx="3.5" fill="#1E293B" stroke="#FEF08A" strokeWidth="0.8" />
-              ))}
-              {/* Swept lower wing */}
-              <path d="M110 66 L76 112 L104 114 L156 71 Z" fill="url(#jetWing)" stroke="#FEF08A" strokeWidth="1.4" />
-              {/* Turbine glow under wing */}
-              <ellipse cx="118" cy="84" rx="16" ry="7" fill="#0F172A" stroke="#FCD34D" strokeWidth="1.5" />
-              <circle cx="103" cy="84" r="5" fill="#FDE047" opacity="0.95" />
-            </svg>
-
-            {/* Sparkle trail */}
-            <Sparkles className="absolute -left-6 -top-6 w-8 h-8 text-amber-300 animate-ping" />
-            <Sparkles className="absolute right-8 -bottom-6 w-7 h-7 text-rose-300 animate-pulse" />
+          <div className="animate-plane-fly relative flex items-center justify-center">
+            <img
+              src="/vehicles/private_jet.jpg"
+              alt="طائرة خاصة"
+              className="w-[300px] sm:w-[440px] md:w-[540px] h-auto object-contain mix-blend-screen drop-shadow-[0_18px_46px_rgba(245,158,11,0.75)] select-none"
+            />
+            <Sparkles className="absolute -left-4 -top-4 w-8 h-8 text-amber-300 animate-ping" />
           </div>
         </div>
       )}
@@ -154,47 +95,12 @@ export function GiftAnimationOverlay({
       {/* 2. LUXURY SPORTS CAR (سيارة فاخرة) */}
       {gift.iconKey === 'car' && (
         <div className="relative w-full h-full flex items-end justify-center pb-24 sm:pb-28">
-          <div className="animate-car-race relative flex items-center">
-            {/* Headlight beam cone (pointing left) */}
-            <div className="w-40 sm:w-64 h-16 -mr-6 bg-gradient-to-l from-amber-200/80 via-amber-300/25 to-transparent blur-md rounded-l-full" />
-
-            <svg
-              viewBox="0 0 260 110"
-              className="w-60 sm:w-80 md:w-96 h-auto drop-shadow-[0_18px_36px_rgba(245,158,11,0.65)] shrink-0"
-              fill="none"
-            >
-              <defs>
-                <linearGradient id="carBody" x1="0" y1="20" x2="260" y2="90" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#FEF08A" />
-                  <stop offset="38%" stopColor="#F59E0B" />
-                  <stop offset="78%" stopColor="#B45309" />
-                  <stop offset="100%" stopColor="#78350F" />
-                </linearGradient>
-              </defs>
-              {/* Ground shadow */}
-              <ellipse cx="132" cy="92" rx="112" ry="9" fill="#000000" opacity="0.55" />
-              {/* Sleek sports car body */}
-              <path
-                d="M16 74 C22 58, 52 50, 82 48 L114 26 C132 18, 178 19, 200 32 L226 48 C244 52, 252 62, 250 76 L236 80 L24 80 Z"
-                fill="url(#carBody)"
-                stroke="#FEF3C7"
-                strokeWidth="1.8"
-              />
-              {/* Tinted windshield */}
-              <path d="M96 47 L122 29 C138 24, 172 25, 188 34 L204 47 Z" fill="#0F172A" stroke="#FCD34D" strokeWidth="1" />
-              {/* Headlight glow */}
-              <ellipse cx="26" cy="63" rx="10" ry="5" fill="#FEF9C3" />
-              {/* Taillight */}
-              <rect x="234" y="55" width="12" height="5" rx="2.5" fill="#F43F5E" />
-              {/* Wheels */}
-              {[70, 198].map((cx) => (
-                <g key={cx}>
-                  <circle cx={cx} cy="79" r="19" fill="#090A0F" stroke="#475569" strokeWidth="2.5" />
-                  <circle cx={cx} cy="79" r="11" fill="#F59E0B" />
-                  <circle cx={cx} cy="79" r="5" fill="#090A0F" />
-                </g>
-              ))}
-            </svg>
+          <div className="animate-car-race relative flex items-center justify-center">
+            <img
+              src="/vehicles/rolls_royce.jpg"
+              alt="سيارة فاخرة"
+              className="w-[300px] sm:w-[440px] md:w-[540px] h-auto object-contain mix-blend-screen drop-shadow-[0_16px_44px_rgba(245,158,11,0.75)] select-none"
+            />
           </div>
         </div>
       )}
