@@ -21,12 +21,9 @@ export function RankingsView({
   allProfiles = [],
   allRooms = [],
   onRequireAuth,
-  onUpdateProfile,
 }: RankingsViewProps) {
   const [board, setBoard] = useState<BoardType>('creators');
   const [period, setPeriod] = useState<Period>('weekly');
-  const [editName, setEditName] = useState(userProfile?.displayName || '');
-  const [saving, setSaving] = useState(false);
 
   const entries = useMemo<LeaderboardEntry[]>(() => {
     if (board === 'creators') {
@@ -83,22 +80,6 @@ export function RankingsView({
 
   const wealthXp = calcWealthLevel(userProfile?.spentCoins || 0);
   const charmXp = calcCharmLevel(userProfile?.diamonds || 0);
-
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!userProfile) {
-      onRequireAuth();
-      return;
-    }
-    setSaving(true);
-    try {
-      await onUpdateProfile({
-        displayName: (editName.trim() || userProfile.displayName).slice(0, 80),
-      });
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const scoreUnit = board === 'creators' ? 'ماسة' : board === 'wealth' ? 'عملة دعم' : 'نقطة PK';
 
@@ -311,31 +292,21 @@ export function RankingsView({
             </p>
           </div>
 
-          {/* Profile Form */}
-          <form onSubmit={handleSave} className="pt-4 border-t border-white/[0.08] space-y-3">
-            <div className="space-y-1">
-              <label htmlFor="prof-name" className="text-xs text-slate-300 block">
-                الاسم الظاهر
-              </label>
-              <input
-                id="prof-name"
-                type="text"
-                maxLength={80}
-                value={editName || userProfile?.displayName || ''}
-                onChange={(e) => setEditName(e.target.value)}
-                placeholder="سجّل الدخول لتعديل الملف"
-                disabled={!userProfile}
-                className="w-full px-3 py-2 rounded-lg bg-[#090A0F] border border-white/10 text-sm text-white disabled:opacity-50"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={saving}
-              className="w-full py-2.5 min-h-[40px] rounded-lg bg-[#F43F5E] hover:bg-[#E11D48] text-white text-sm font-semibold transition-colors cursor-pointer"
-            >
-              {!userProfile ? 'تسجيل الدخول' : saving ? 'جاري الحفظ...' : 'حفظ بيانات الملف'}
-            </button>
-          </form>
+          <div className="pt-3 border-t border-white/[0.08]">
+            {!userProfile ? (
+              <button
+                type="button"
+                onClick={onRequireAuth}
+                className="w-full py-2.5 min-h-[40px] rounded-xl bg-[#F43F5E] hover:bg-[#E11D48] text-white text-sm font-semibold transition-colors cursor-pointer"
+              >
+                تسجيل الدخول لتتبّع مستواك
+              </button>
+            ) : (
+              <p className="text-[11px] text-slate-400 text-center">
+                لتعديل الاسم أو الصورة الشخصية، انتقل إلى صفحة <strong className="text-slate-200">حسابي</strong>.
+              </p>
+            )}
+          </div>
         </aside>
       </div>
     </section>
