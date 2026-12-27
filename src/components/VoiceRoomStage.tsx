@@ -340,6 +340,40 @@ export function VoiceRoomStage({
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const [sendingChat, setSendingChat] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
+  const [guestCount, setGuestCount] = useState(0);
+  const guestSessionKeyRef = useRef<string>(`guest-${Math.random().toString(36).slice(2, 10)}`);
+
+  // Track unauthenticated Guest visitors live via Supabase Realtime Presence (zero DB writes)
+  useEffect(() => {
+    if (room.isDemo) return undefined;
+    const isGuest = !userProfile;
+    const channel = supabase.channel(`room-guests-${room.id}`, {
+      config: { presence: { key: isGuest ? guestSessionKeyRef.current : `member-${userProfile.uid}` } },
+    });
+
+    const syncCount = () => {
+      const state = channel.presenceState() as Record<string, Array<{ guest?: boolean }>>;
+      let count = 0;
+      Object.values(state).forEach((entries) => {
+        if (Array.isArray(entries) && entries.some((e) => e?.guest)) count += 1;
+      });
+      setGuestCount(count);
+    };
+
+    channel
+      .on('presence', { event: 'sync' }, syncCount)
+      .on('presence', { event: 'join' }, syncCount)
+      .on('presence', { event: 'leave' }, syncCount)
+      .subscribe(async (status) => {
+        if (status === 'SUBSCRIBED' && isGuest) {
+          await channel.track({ guest: true, joinedAt: Date.now() });
+        }
+      });
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [room.id, room.isDemo, userProfile]);
 
   const viewport = useVisualViewportLock(!minimized);
   const micHandleRef = useRef<MicMeterHandle | null>(null);
@@ -2315,7 +2349,12 @@ export function VoiceRoomStage({
                   className="relative inline-flex items-center gap-1 px-2.5 h-8 rounded-full bg-white/[0.1] hover:bg-white/[0.16] text-xs font-semibold text-white cursor-pointer tabular-nums transition-colors"
                 >
                   <Users className="w-3.5 h-3.5" />
-                  <span>{Math.max(liveRoom.viewerCount, roster.length).toLocaleString('en-US')}</span>
+                  <span>{Math.max(liveRoom.viewerCount, roster.length + guestCount).toLocaleString('en-US')}</span>
+                  {guestCount > 0 && (
+                    <span className="px-1.5 py-0.2 rounded-full bg-amber-400/25 border border-amber-300/40 text-[9px] font-extrabold text-[#FDE68A]">
+                      {guestCount} زائر
+                    </span>
+                  )}
                   {canModerate && handRequests.length > 0 && (
                     <span className="absolute -top-1 -left-1 min-w-[16px] h-4 px-1 rounded-full bg-[#F43F5E] text-white text-[9px] font-bold flex items-center justify-center animate-pulse">
                       {handRequests.length}
@@ -3407,8 +3446,29 @@ export function VoiceRoomStage({
           </div>
         )}
 
+        {/* Inviting Guest Sign-In Callout Banner (shown only to unauthenticated visitors) */}
+        {!userProfile && (
+          <div className="mb-2 px-3 py-2 rounded-2xl bg-gradient-to-l from-amber-500/20 via-[#191529]/95 to-purple-500/20 border border-amber-400/40 flex items-center justify-between gap-2.5 shadow-lg">
+            <div className="min-w-0">
+              <p className="text-[11px] sm:text-xs font-extrabold text-[#FDE68A] truncate">
+                أنت تتصفح الغرفة كزائر 👋
+              </p>
+              <p className="text-[10px] text-slate-200/85 truncate">
+                سجّل الدخول للمشاركة بالمايك والدردشة وإرسال الهدايا!
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onRequireAuth}
+              className="px-3 py-1.5 rounded-full bg-gradient-to-l from-[#F59E0B] to-[#D97706] hover:brightness-110 text-slate-950 text-[11px] font-extrabold whitespace-nowrap shrink-0 cursor-pointer shadow-md shadow-amber-500/25"
+            >
+              سجّل الدخول
+            </button>
+          </div>
+        )}
+
         {/* HelloTalk-style Quick Greeting Chips above mobile input */}
-        {showQuickChips && !replyTarget && !mentionOpen && !chatEmojiOpen && (
+        {userProfile && showQuickChips && !replyTarget && !mentionOpen && !chatEmojiOpen && (
           <div className="mb-1.5 flex items-center gap-1.5 overflow-x-auto pb-0.5">
             {['👋 أهلاً بالجميع!', '🌹 عضو جديد هنا', '✨ مساء النور', '🔥 منورين المجلس'].map(
               (chip) => (
@@ -4098,6 +4158,16 @@ export function VoiceRoomStage({
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+              {membersTab === 'active' && guestCount > 0 && (
+                <div className="px-3 py-2 rounded-xl bg-amber-500/12 border border-amber-400/30 flex items-center justify-between text-xs">
+                  <span className="inline-flex items-center gap-1.5 text-[#FDE68A] font-bold">
+                    <span>👀 زائرون يتصفحون الغرفة (غير مسجلين)</span>
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-amber-400/25 font-mono font-extrabold text-[#FDE047] tabular-nums">
+                    {guestCount}
+                  </span>
+                </div>
+              )}
               {membersTab === 'active' && isHost && (
                 <div className="px-3 py-1.5 rounded-xl bg-sky-500/10 border border-sky-400/25 flex items-center justify-between text-[11px]">
                   <span className="inline-flex items-center gap-1.5 text-sky-200 font-semibold">
