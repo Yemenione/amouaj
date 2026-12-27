@@ -1130,7 +1130,11 @@ export function VoiceRoomStage({
       window.setTimeout(() => setMicHint(''), 2800);
       return;
     }
-    if (seat.locked && !canModerate) return;
+    if (seat.locked) {
+      setMicHint(canModerate ? '🔒 هذا المايك مقفل — افتحه أولاً لتصعد إليه.' : '🔒 هذا المايك مقفل حالياً.');
+      window.setTimeout(() => setMicHint(''), 2800);
+      return;
+    }
     if (bannedUids.includes(userProfile.uid) && !isHost) return;
 
     if (!allowFreeMic && !canModerate && !mySeat) {
@@ -1219,9 +1223,14 @@ export function VoiceRoomStage({
     }
     if (!mySeat) {
       const freeSeat = normalizedSeats.find(
-        (s) => (s.seatIndex > 0 || isHost) && !s.occupiedByUid && (!s.locked || canModerate),
+        (s) => (s.seatIndex > 0 || isHost) && !s.occupiedByUid && !s.locked,
       );
-      if (freeSeat) await handleSeatAction(freeSeat);
+      if (freeSeat) {
+        await handleSeatAction(freeSeat);
+      } else {
+        setMicHint('🔒 جميع المايكات مشغولة أو مقفلة حالياً.');
+        window.setTimeout(() => setMicHint(''), 2800);
+      }
       return;
     }
     if (isForceMutedByHost) {
