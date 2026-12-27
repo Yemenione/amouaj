@@ -191,6 +191,7 @@ export function ProfileView({
   const [draftDmPrivacy, setDraftDmPrivacy] = useState<DmPrivacy>('friends');
   const [uploadingMedia, setUploadingMedia] = useState<'avatar' | 'cover' | null>(null);
   const [uploadError, setUploadError] = useState('');
+  const [saveError, setSaveError] = useState('');
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const coverInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -209,6 +210,7 @@ export function ProfileView({
     setDraftPhoto(userProfile.photoURL || '');
     setDraftDmPrivacy(userProfile.dmPrivacy || 'friends');
     setUploadError('');
+    setSaveError('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editOpen]);
 
@@ -296,13 +298,19 @@ export function ProfileView({
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanName = draftName.trim().slice(0, 80);
+    if (!cleanName) {
+      setSaveError('اكتب الاسم الظاهر أولاً.');
+      return;
+    }
     setSaving(true);
+    setSaveError('');
     try {
       await onUpdateFullProfile({
-        displayName: (draftName.trim() || userProfile.displayName).slice(0, 80),
+        displayName: cleanName,
         username:
           normalizeUsername(draftUsername) ||
-          formatHandle(userProfile.username, draftName || userProfile.displayName, userProfile.uid).slice(1),
+          formatHandle(userProfile.username, cleanName, userProfile.uid).slice(1),
         bio: draftBio.trim().slice(0, 200),
         country: draftCountry.slice(0, 60),
         avatarFrame: draftFrame,
@@ -311,6 +319,8 @@ export function ProfileView({
         dmPrivacy: draftDmPrivacy,
       });
       setEditOpen(false);
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'تعذر حفظ التعديل. حاول مجدداً.');
     } finally {
       setSaving(false);
     }
@@ -965,6 +975,26 @@ export function ProfileView({
             </div>
             {uploadError && <p className="text-xs text-[#FB7185]">{uploadError}</p>}
 
+            {/* Display Name FIRST at the top so it is always easy to find & edit */}
+            <div className="space-y-1.5">
+              <label htmlFor="edit-display-name" className="text-xs font-bold text-[#FDE68A] block">
+                الاسم الظاهر
+              </label>
+              <input
+                id="edit-display-name"
+                type="text"
+                maxLength={80}
+                value={draftName}
+                onChange={(e) => {
+                  setDraftName(e.target.value);
+                  if (saveError) setSaveError('');
+                }}
+                placeholder="اكتب اسمك الظاهر هنا"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#08090E] border border-[#F59E0B]/40 text-sm text-white focus:outline-none focus:border-[#F59E0B]"
+              />
+              {saveError && <p className="text-xs font-bold text-rose-400">{saveError}</p>}
+            </div>
+
             {/* Avatar Frame Picker */}
             <div className="space-y-2">
               <label className="text-xs font-semibold text-slate-300 block">إطار الصورة الشخصية</label>
@@ -1011,22 +1041,7 @@ export function ProfileView({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <label htmlFor="edit-display-name" className="text-xs text-slate-300 block">
-                  الاسم الظاهر
-                </label>
-                <input
-                  id="edit-display-name"
-                  type="text"
-                  maxLength={80}
-                  value={draftName}
-                  onChange={(e) => setDraftName(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#08090E] border border-white/10 text-sm text-white focus:outline-none focus:border-[#F59E0B]"
-                />
-              </div>
-            </div>
-
+            {/* Country Picker */}
             <div className="space-y-1">
               <label htmlFor="edit-country" className="text-xs text-slate-300 block">
                 الدولة
@@ -1164,24 +1179,25 @@ export function ProfileView({
             >
               Terms of Service
             </button>
-            {userProfile && (
-              <>
-                <span className="text-white/15">•</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDeleteError('');
-                    setDeleteConfirmText('');
-                    setDeleteOpen(true);
-                  }}
-                  className="text-rose-400 hover:text-rose-300 font-semibold cursor-pointer transition-colors inline-flex items-center gap-1"
-                >
-                  <Trash2 className="w-3 h-3" />
-                  <span>Delete Account</span>
-                </button>
-              </>
-            )}
           </div>
+        </div>
+      )}
+
+      {/* Isolated Danger Zone far below legal links so users never tap Delete Account accidentally */}
+      {userProfile && (
+        <div className="mt-10 pt-8 border-t border-white/[0.04] flex justify-center sm:justify-end">
+          <button
+            type="button"
+            onClick={() => {
+              setDeleteError('');
+              setDeleteConfirmText('');
+              setDeleteOpen(true);
+            }}
+            className="px-4 py-2 rounded-xl bg-rose-950/35 hover:bg-rose-900/45 border border-rose-500/20 text-[11px] font-semibold text-rose-400/80 hover:text-rose-300 cursor-pointer transition-colors inline-flex items-center gap-1.5"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>حذف الحساب نهائياً</span>
+          </button>
         </div>
       )}
 
