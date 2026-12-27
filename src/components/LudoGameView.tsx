@@ -47,7 +47,7 @@ interface LudoRoomRow {
   updated_at?: string;
 }
 
-const COLOR_ORDER: ColorKey[] = ['red', 'yellow', 'green', 'blue'];
+const COLOR_ORDER: ColorKey[] = ['blue', 'green', 'red', 'yellow'];
 
 const COLOR_META: Record<
   ColorKey,
@@ -229,6 +229,8 @@ export function LudoGameView({
   const [copiedId, setCopiedId] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [selectedStake, setSelectedStake] = useState<0 | 100 | 500 | 1000>(0);
+  const [playerMode, setPlayerMode] = useState<2 | 4>(2);
   const lastLocalWriteRef = useRef(0);
 
   const loadRooms = useCallback(async () => {
@@ -300,28 +302,30 @@ export function LudoGameView({
     setErrorMsg('');
     const myUid = userProfile?.uid || 'guest_me';
     const myName = userProfile?.displayName || 'أنت';
+    // User ALWAYS sits at Bottom-Left (blue) for best phone ergonomics!
     const players: LudoPlayer[] =
       playerCount === 4
         ? [
-            makePlayer(myUid, myName, 'red', false),
-            makePlayer('bot_1', 'روبوت موج 1', 'green', true),
-            makePlayer('bot_2', 'روبوت موج 2', 'yellow', true),
-            makePlayer('bot_3', 'روبوت موج 3', 'blue', true),
+            makePlayer(myUid, myName, 'blue', false),
+            makePlayer('bot_1', 'روبوت موج 1', 'red', true),
+            makePlayer('bot_2', 'روبوت موج 2', 'green', true),
+            makePlayer('bot_3', 'روبوت موج 3', 'yellow', true),
           ]
         : [
-            makePlayer(myUid, myName, 'red', false),
-            makePlayer('bot_1', 'روبوت موج', 'yellow', true),
+            makePlayer(myUid, myName, 'blue', false),
+            makePlayer('bot_1', 'روبوت موج', 'green', true),
           ];
 
+    const potLabel = selectedStake > 0 ? ` · تحدي ${selectedStake * playerCount} عملة` : '';
     setIsLocalMode(true);
     setActiveRoom({
       id: `local-${Date.now()}`,
       host_id: myUid,
       host_name: myName,
-      title: playerCount === 4 ? 'مباراة 4 لاعبين ضد البوت' : 'مباراة سريعة ضد البوت',
+      title: (playerCount === 4 ? '4 لاعبين ضد البوت' : 'لاعبين ضد البوت') + potLabel,
       status: 'playing',
       players,
-      state: { dice: 6, rolled: false, lastLog: `دور ${myName} — اضغط على النرد للرمي!` },
+      state: { dice: 6, rolled: false, lastLog: `دور ${myName} (أسفل يسار) — اضغط على النرد للرمي!` },
       current_turn: 0,
       winner_uid: null,
     });
@@ -338,9 +342,9 @@ export function LudoGameView({
       id,
       host_id: userProfile.uid,
       host_name: userProfile.displayName,
-      title: `طاولة ${userProfile.displayName}`,
+      title: `طاولة ${userProfile.displayName}${selectedStake > 0 ? ` · تحدي ${selectedStake * playerMode} عملة` : ''}`,
       status: 'waiting',
-      players: [makePlayer(userProfile.uid, userProfile.displayName, 'red', false)],
+      players: [makePlayer(userProfile.uid, userProfile.displayName, 'blue', false)],
       state: { dice: 6, rolled: false, lastLog: 'بانتظار لاعب آخر — يمكنك بدء اللعبة الآن أو دعوة صديق!' },
       current_turn: 0,
       winner_uid: null,
@@ -507,9 +511,11 @@ export function LudoGameView({
     }
   }, [activeRoom, currentPlayer, performMove, persistRoom]);
 
-  // Smart Bot AI turn
+  // Smart Bot AI turn — works in BOTH Local Bot Mode AND Online Tables with Bots!
   useEffect(() => {
-    if (!activeRoom || !isLocalMode || activeRoom.status !== 'playing' || !currentPlayer?.isBot) return undefined;
+    if (!activeRoom || activeRoom.status !== 'playing' || !currentPlayer?.isBot) return undefined;
+    // In online mode, only the room host executes bot turns to avoid duplicate moves
+    if (!isLocalMode && activeRoom.host_id !== myUid) return undefined;
     const t = window.setTimeout(() => {
       if (!activeRoom.state.rolled) {
         void handleRollDice();
@@ -520,9 +526,9 @@ export function LudoGameView({
           void performMove(activeRoom, best);
         }
       }
-    }, 700);
+    }, 650);
     return () => window.clearTimeout(t);
-  }, [activeRoom, isLocalMode, currentPlayer, handleRollDice, performMove]);
+  }, [activeRoom, isLocalMode, myUid, currentPlayer, handleRollDice, performMove]);
 
   const movableForCurrent = useMemo(() => {
     if (!activeRoom || !currentPlayer || !activeRoom.state.rolled) return new Set<number>();
@@ -575,6 +581,38 @@ export function LudoGameView({
             </p>
           )}
 
+          {/* Mode (2 / 4 players) + Coin Challenge Stake Selector */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="p-1 rounded-xl bg-black/35 border border-white/10 grid grid-cols-2 gap-1">
+              {([2, 4] as const).map((cnt) => (
+                <button
+                  key={cnt}
+                  type="button"
+                  onClick={() => setPlayerMode(cnt)}
+                  className={`py-2 rounded-lg text-xs font-extrabold cursor-pointer transition-colors ${
+                    playerMode === cnt ? 'bg-[#F59E0B] text-slate-950' : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  {cnt === 2 ? 'لاعبين (1×1)' : '4 لاعبين'}
+                </button>
+              ))}
+            </div>
+            <div className="p-1 rounded-xl bg-black/35 border border-white/10 grid grid-cols-4 gap-1">
+              {([0, 100, 500, 1000] as const).map((stk) => (
+                <button
+                  key={stk}
+                  type="button"
+                  onClick={() => setSelectedStake(stk)}
+                  className={`py-2 rounded-lg text-[10px] font-extrabold cursor-pointer transition-colors tabular-nums ${
+                    selectedStake === stk ? 'bg-rose-500 text-white' : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  {stk === 0 ? 'مجاني' : stk}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <button
               type="button"
@@ -601,20 +639,13 @@ export function LudoGameView({
             </button>
             <button
               type="button"
-              onClick={() => handleStartBotGame(4)}
+              onClick={() => handleStartBotGame(playerMode)}
               className="py-3.5 px-4 rounded-2xl bg-gradient-to-l from-[#F59E0B] to-[#D97706] hover:brightness-110 text-slate-950 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-amber-500/20"
             >
               <Play className="w-4 h-4 fill-current" />
-              <span>ضد البوت (4 لاعبين)</span>
+              <span>ضد البوت ({playerMode})</span>
             </button>
           </div>
-          <button
-            type="button"
-            onClick={() => handleStartBotGame(2)}
-            className="w-full py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-bold text-slate-200 cursor-pointer"
-          >
-            أو ابدأ مباراة سريعة (لاعبين ضد البوت)
-          </button>
         </div>
 
         <div className="space-y-3">
