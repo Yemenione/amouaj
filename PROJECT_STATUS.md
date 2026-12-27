@@ -58,7 +58,7 @@
 - **متجر الأيديهات الذهبية** وتخصيص ID قصير (5 أرقام) لمشتركي VIP.
 - رصيد **فضة اللعب (`game_coins`)** مستقل داخل البروفايل.
 - نافذة القوانين والخصوصية (بالعربية والإنجليزية) وحذف الحساب.
-- حماية أعمدة `public.users` الحساسة (`game_coins`, `numeric_id`, `banned_until`, `ban_reason`, `vip_tier`, `is_verified`, `role`) عبر تريغر قاعدة بيانات.
+- حماية **جميع أعمدة `public.users` الحساسة** (`coins`, `diamonds`, `spent_coins`, `game_coins`, `numeric_id`, `banned_until`, `ban_reason`, `vip_tier`, `is_verified`, `role`) عبر تريغر `private.protect_user_privileged_columns()` — جميع العمليات المالية تتم حصراً عبر دوال Postgres RPC (`SECURITY DEFINER`) أو خادم `SERVICE_ROLE_KEY`.
 - خصم ذري (`coins=gte.<price>`) في `api/ludo-economy.ts` و`api/buy-id.ts` و`api/boost-room.ts`.
 
 ### لعبة لودو (`LudoGameView.tsx`)
@@ -81,7 +81,7 @@
 ### 🔴 المرحلة 1 — تأمين إضافي وإدارة صلاحيات
 - [x] الخصم الذري (`coins=gte.<price>`) في `api/buy-id.ts` و`api/boost-room.ts`.
 - [x] إزالة أي عرض لإيميل الأدمن الشخصي الثابت في الواجهة.
-- [ ] **نقل خصم/إضافة `coins` و`diamonds`** (الهدايا، المتجر، VIP) إلى Server API / Supabase RPC ثم قفل العمودين في تريغر الحماية.
+- [x] **نقل خصم/إضافة `coins` و`diamonds` و`spent_coins`** — تبيّن أن جميع المعاملات (`send_gift_tx`, `buy_store_item_tx`, `purchase_vip_tx`, `credit_topup_tx`, `claim_daily_reward_tx`, إلخ) تعمل بالفعل عبر Postgres RPCs؛ وتم قفل `coins` و`diamonds` و`spent_coins` داخل تريغر الحماية بنجاح!
 - [x] **نظام مشرفي لوحة الإدارة بصلاحيات متعددة (RBAC)** (مدمج داخل `api/admin-ban.ts` للبقاء ضمن حد 12 Serverless Functions على خطة Vercel Hobby + `AdminRolesPanel.tsx`):
   - `owner` (مالك النظام — كامل الصلاحيات)
   - `finance` (الشحن والأسعار والأيديهات الذهبية)
