@@ -422,7 +422,7 @@ export function ProfileView({
             >
               <p className="text-[11px] text-sky-300 inline-flex items-center gap-1.5 font-semibold">
                 <Diamond className="w-3.5 h-3.5" />
-                الماس (أرباحك)
+                الماسات
               </p>
               <p className="text-xl sm:text-2xl font-extrabold font-display text-white tabular-nums">
                 {userProfile.diamonds.toLocaleString('en-US')}

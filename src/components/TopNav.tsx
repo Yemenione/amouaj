@@ -29,9 +29,8 @@ interface TopNavProps {
 
 const NAV_ITEMS: { id: NavTab; label: string; shortLabel: string; icon: typeof Mic }[] = [
   { id: 'voice', label: 'صوتي', shortLabel: 'صوتي', icon: Mic },
-  { id: 'friends', label: 'الدردشة', shortLabel: 'الدردشة', icon: Users },
   { id: 'moments', label: 'اللحظات', shortLabel: 'اللحظات', icon: ImageIcon },
-  { id: 'wallet', label: 'المحفظة', shortLabel: 'المحفظة', icon: Wallet },
+  { id: 'friends', label: 'الدردشة', shortLabel: 'الدردشة', icon: Users },
   { id: 'profile', label: 'حسابي', shortLabel: 'حسابي', icon: User },
 ];
 

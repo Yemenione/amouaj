@@ -34,6 +34,7 @@ interface WalletVipViewProps {
     diamondsAmount: number;
     method: string;
   }) => Promise<void>;
+  onBackToProfile?: () => void;
   onConvertDiamonds?: (diamondsAmount: number) => Promise<void>;
   onTransferCoins?: (recipientUid: string, amount: number, note: string) => Promise<void>;
   onClaimDailyReward?: () => Promise<void>;
@@ -52,6 +53,7 @@ export function WalletVipView({
   allProfiles = [],
   transactions,
   onRequireAuth,
+  onBackToProfile,
   onTopUp,
   onPurchaseVip,
   onConvertDiamonds,
@@ -193,6 +195,16 @@ export function WalletVipView({
 
       {/* Wallet Overview */}
       <div className="space-y-5">
+        {onBackToProfile && (
+          <button
+            type="button"
+            onClick={onBackToProfile}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-slate-200 cursor-pointer"
+          >
+            <span>→</span>
+            <span>العودة إلى حسابي</span>
+          </button>
+        )}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-white/[0.06] pb-4">
           <div className="space-y-0.5">
             <h1 className="text-xl md:text-2xl font-extrabold font-display text-white">

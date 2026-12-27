@@ -2325,6 +2325,7 @@ function MawjLiveApp() {
             allProfiles={allProfiles}
             transactions={transactions}
             onRequireAuth={() => void handleSignIn()}
+            onBackToProfile={() => setActiveTab('profile')}
             onTopUp={handleTopUp}
             onPurchaseVip={handlePurchaseVip}
             onRequestPayout={handleRequestPayout}
