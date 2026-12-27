@@ -20,9 +20,13 @@ interface GiftAnimationOverlayProps {
 
 const DURATION_MAP: Record<VirtualGift['iconKey'], number> = {
   plane: 3700,
+  falcon: 3400,
+  lion: 3800,
   car: 3300,
   castle: 3500,
   crown: 3200,
+  lantern: 3100,
+  dallah: 3000,
   gem: 2900,
   rose: 3100,
 };
@@ -312,6 +316,63 @@ export function GiftAnimationOverlay({
           ))}
           <div className="animate-castle-rise text-7xl sm:text-8xl drop-shadow-[0_12px_32px_rgba(244,63,94,0.85)]">
             🌹
+          </div>
+        </div>
+      )}
+
+      {/* 7. GOLDEN FALCON (صقر ذهبي) */}
+      {gift.iconKey === 'falcon' && (
+        <div className="relative w-full h-full flex items-center justify-center">
+          <div className="animate-plane-fly relative flex flex-col items-center">
+            <span className="text-[96px] sm:text-[128px] leading-none drop-shadow-[0_18px_42px_rgba(245,158,11,0.9)]">
+              🦅
+            </span>
+            <div className="mt-1 h-2 w-40 rounded-full bg-gradient-to-l from-amber-300 via-yellow-400/70 to-transparent blur-[2px]" />
+          </div>
+        </div>
+      )}
+
+      {/* 8. ROYAL GULF LION (أسد الخليج الملكي) */}
+      {gift.iconKey === 'lion' && (
+        <div className="relative flex flex-col items-center justify-center">
+          <div className="absolute w-72 h-72 rounded-full bg-gradient-to-r from-rose-500/35 to-amber-400/35 blur-3xl animate-pulse" />
+          <div className="animate-castle-rise flex flex-col items-center gap-2">
+            <span className="text-[110px] sm:text-[145px] leading-none drop-shadow-[0_22px_54px_rgba(244,63,94,0.9)]">
+              🦁
+            </span>
+            <span className="px-4 py-1 rounded-full bg-gradient-to-l from-rose-600 to-amber-500 text-white text-xs font-extrabold shadow-lg">
+              أسد الخليج الملكي
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* 9. ARABIAN COFFEE DALLAH (دلة قهوة عربية) */}
+      {gift.iconKey === 'dallah' && (
+        <div className="relative flex flex-col items-center justify-center">
+          <div className="absolute w-56 h-56 rounded-full bg-amber-500/25 blur-3xl animate-pulse" />
+          <div className="animate-castle-rise flex flex-col items-center gap-2">
+            <span className="text-[88px] sm:text-[112px] leading-none drop-shadow-[0_16px_38px_rgba(217,119,6,0.85)]">
+              ☕
+            </span>
+            <span className="px-3.5 py-1 rounded-full bg-amber-500/25 border border-amber-300/60 text-[#FDE68A] text-xs font-bold">
+              كرم الضيافة العربية
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* 10. ROYAL LANTERN (فانوس ملكي) */}
+      {gift.iconKey === 'lantern' && (
+        <div className="relative flex flex-col items-center justify-center">
+          <div className="absolute w-64 h-64 rounded-full bg-yellow-400/30 blur-3xl animate-pulse" />
+          <div className="animate-crown-drop flex flex-col items-center gap-2">
+            <span className="text-[88px] sm:text-[112px] leading-none drop-shadow-[0_16px_42px_rgba(251,191,36,0.95)]">
+              🏮
+            </span>
+            <span className="px-3.5 py-1 rounded-full bg-yellow-400/25 border border-yellow-200/60 text-yellow-100 text-xs font-bold">
+              نور الأمسية الملكي
+            </span>
           </div>
         </div>
       )}

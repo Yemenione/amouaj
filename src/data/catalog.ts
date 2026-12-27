@@ -41,11 +41,15 @@ export const CATEGORY_LABELS: Record<string, string> = {
 
 export const GIFT_CATALOG: VirtualGift[] = [
   { id: 'rose', name: 'وردة حمراء', coins: 20, accent: '#F43F5E', iconKey: 'rose', tagline: 'تحية سريعة' },
+  { id: 'dallah', name: 'دلة قهوة عربية', coins: 80, accent: '#D97706', iconKey: 'dallah', tagline: 'كرم الضيافة' },
   { id: 'gem', name: 'قلب ماسي', coins: 120, accent: '#38BDF8', iconKey: 'gem', tagline: 'إعجاب متألق' },
+  { id: 'lantern', name: 'فانوس ملكي', coins: 250, accent: '#FBBF24', iconKey: 'lantern', tagline: 'نور الأمسية' },
   { id: 'car', name: 'سيارة فاخرة', coins: 500, accent: '#F59E0B', iconKey: 'car', tagline: 'دخول مميز' },
   { id: 'crown', name: 'تاج ملكي', coins: 1000, accent: '#EAB308', iconKey: 'crown', tagline: 'تتويج المضيف' },
+  { id: 'falcon', name: 'صقر ذهبي', coins: 1500, accent: '#F59E0B', iconKey: 'falcon', tagline: 'رمز الشموخ' },
   { id: 'plane', name: 'طائرة خاصة', coins: 2500, accent: '#FB7185', iconKey: 'plane', tagline: 'دعم جولات PK' },
-  { id: 'castle', name: 'قلعة ذهبية', coins: 5000, accent: '#D97706', iconKey: 'castle', tagline: 'أعلى هدية بالمنصة' },
+  { id: 'castle', name: 'قلعة ذهبية', coins: 5000, accent: '#D97706', iconKey: 'castle', tagline: 'هدية القصور' },
+  { id: 'lion', name: 'أسد الخليج الملكي', coins: 8000, accent: '#F43F5E', iconKey: 'lion', tagline: 'أقوى هدية أسطورية' },
 ];
 
 export const COIN_PACKAGES: CoinPackage[] = [

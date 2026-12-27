@@ -149,7 +149,7 @@ function playEngineRevSound(ctx: AudioContext, baseHz: number, peakHz: number, d
 }
 
 export function playGiftAnimationSound(
-  iconKey: 'rose' | 'gem' | 'car' | 'crown' | 'plane' | 'castle',
+  iconKey: 'rose' | 'dallah' | 'gem' | 'lantern' | 'car' | 'crown' | 'falcon' | 'plane' | 'castle' | 'lion',
   volume = 0.35,
 ): void {
   if (volume <= 0 || !canTriggerSfx()) return;
@@ -275,6 +275,108 @@ export function playGiftAnimationSound(
       registerSfxNode(osc);
       osc.start(now + idx * 0.06);
       osc.stop(now + idx * 0.06 + 0.48);
+    });
+    return;
+  }
+
+  if (iconKey === 'lion') {
+    // Deep majestic roar sweep + royal brass chord
+    const dur = 1.6;
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.65;
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(220, now);
+    filter.frequency.exponentialRampToValueAtTime(620, now + 0.32);
+    filter.frequency.exponentialRampToValueAtTime(160, now + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.32 * safeVol, now + 0.16);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    noise.connect(filter);
+    filter.connect(g);
+    g.connect(dest);
+    registerSfxNode(noise);
+    noise.start(now);
+    noise.stop(now + dur + 0.05);
+    [293.66, 440, 587.33, 880].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const og = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + 0.25 + idx * 0.09);
+      og.gain.setValueAtTime(0.0001, now + 0.25 + idx * 0.09);
+      og.gain.exponentialRampToValueAtTime(0.16 * safeVol, now + 0.29 + idx * 0.09);
+      og.gain.exponentialRampToValueAtTime(0.0001, now + 1.1 + idx * 0.09);
+      osc.connect(og);
+      og.connect(dest);
+      registerSfxNode(osc);
+      osc.start(now + 0.25 + idx * 0.09);
+      osc.stop(now + 1.15 + idx * 0.09);
+    });
+    return;
+  }
+
+  if (iconKey === 'falcon') {
+    // High soaring wind whoosh + noble chime
+    const dur = 1.45;
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 2.1;
+    filter.frequency.setValueAtTime(480, now);
+    filter.frequency.exponentialRampToValueAtTime(1900, now + 0.45);
+    filter.frequency.exponentialRampToValueAtTime(520, now + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.24 * safeVol, now + 0.35);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    noise.connect(filter);
+    filter.connect(g);
+    g.connect(dest);
+    registerSfxNode(noise);
+    noise.start(now);
+    noise.stop(now + dur + 0.05);
+    [659.25, 880, 1174.66].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const og = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + 0.22 + idx * 0.08);
+      og.gain.setValueAtTime(0.0001, now + 0.22 + idx * 0.08);
+      og.gain.exponentialRampToValueAtTime(0.14 * safeVol, now + 0.26 + idx * 0.08);
+      og.gain.exponentialRampToValueAtTime(0.0001, now + 0.9 + idx * 0.08);
+      osc.connect(og);
+      og.connect(dest);
+      registerSfxNode(osc);
+      osc.start(now + 0.22 + idx * 0.08);
+      osc.stop(now + 0.95 + idx * 0.08);
+    });
+    return;
+  }
+
+  if (iconKey === 'dallah' || iconKey === 'lantern') {
+    const notes = iconKey === 'dallah' ? [392, 493.88, 587.33, 783.99] : [587.33, 739.99, 880, 1174.66];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+      g.gain.setValueAtTime(0.0001, now + idx * 0.08);
+      g.gain.exponentialRampToValueAtTime(0.14 * safeVol, now + idx * 0.08 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.52);
+      osc.connect(g);
+      g.connect(dest);
+      registerSfxNode(osc);
+      osc.start(now + idx * 0.08);
+      osc.stop(now + idx * 0.08 + 0.55);
     });
     return;
   }
