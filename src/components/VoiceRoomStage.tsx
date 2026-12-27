@@ -2217,7 +2217,7 @@ export function VoiceRoomStage({
           }}
         >
           {/* Sleek Reference-Inspired Room Header */}
-          <header className="px-4 md:px-6 pt-3.5 pb-2.5 flex items-center justify-between gap-3 shrink-0">
+          <header className="px-4 md:px-6 pt-[max(0.875rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-3 min-w-0">
               <div
                 className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 ${theme.micActiveClass}`}

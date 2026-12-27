@@ -91,8 +91,8 @@ export function TopNav({
 
   return (
     <>
-      <header className="sticky top-0 z-40 h-14 md:h-16 bg-[#07090F]/85 backdrop-blur-xl border-b border-white/[0.06]">
-        <div className="max-w-[1360px] mx-auto h-full px-4 md:px-6 flex items-center justify-between gap-8">
+      <header className="sticky top-0 z-40 pt-[env(safe-area-inset-top)] bg-[#07090F]/92 backdrop-blur-xl border-b border-white/[0.06]">
+        <div className="max-w-[1360px] mx-auto h-14 md:h-16 px-4 md:px-6 flex items-center justify-between gap-4 md:gap-8">
           {/* Zone 1: Luxury Brand Logo + Wordmark */}
           <button
             type="button"
