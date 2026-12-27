@@ -77,7 +77,7 @@ export function AdminRolesPanel() {
       const { data: sess } = await supabase.auth.getSession();
       const token = sess.session?.access_token;
       if (!token) return;
-      const res = await fetch('/api/admin-roles', {
+      const res = await fetch('/api/admin-ban', {
         headers: { Authorization: `Bearer ${token}` },
       });
       const json = (await res.json()) as { admins?: AdminMember[]; error?: string };
@@ -118,11 +118,11 @@ export function AdminRolesPanel() {
       const { data: sess } = await supabase.auth.getSession();
       const token = sess.session?.access_token;
       if (!token) return;
-      const res = await fetch('/api/admin-roles', {
+      const res = await fetch('/api/admin-ban', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
-          mode: 'add',
+          mode: 'roles-add',
           numericId: cleaned,
           role: newRole,
           permissions: selectedPerms,
@@ -149,11 +149,11 @@ export function AdminRolesPanel() {
       const { data: sess } = await supabase.auth.getSession();
       const token = sess.session?.access_token;
       if (!token) return;
-      const res = await fetch('/api/admin-roles', {
+      const res = await fetch('/api/admin-ban', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
-          mode: 'update',
+          mode: 'roles-update',
           userId: member.userId,
           role: nextRole,
           permissions: ROLE_META[nextRole].perms,
@@ -177,10 +177,10 @@ export function AdminRolesPanel() {
       const { data: sess } = await supabase.auth.getSession();
       const token = sess.session?.access_token;
       if (!token) return;
-      const res = await fetch('/api/admin-roles', {
+      const res = await fetch('/api/admin-ban', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ mode: 'remove', userId: member.userId }),
+        body: JSON.stringify({ mode: 'roles-remove', userId: member.userId }),
       });
       const json = (await res.json()) as { ok?: boolean; error?: string };
       if (!res.ok || !json.ok) throw new Error(json.error || 'تعذر إزالة المشرف.');

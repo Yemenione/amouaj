@@ -82,7 +82,7 @@
 - [x] الخصم الذري (`coins=gte.<price>`) في `api/buy-id.ts` و`api/boost-room.ts`.
 - [x] إزالة أي عرض لإيميل الأدمن الشخصي الثابت في الواجهة.
 - [ ] **نقل خصم/إضافة `coins` و`diamonds`** (الهدايا، المتجر، VIP) إلى Server API / Supabase RPC ثم قفل العمودين في تريغر الحماية.
-- [x] **نظام مشرفي لوحة الإدارة بصلاحيات متعددة (RBAC)** (`api/admin-roles.ts` + `AdminRolesPanel.tsx`):
+- [x] **نظام مشرفي لوحة الإدارة بصلاحيات متعددة (RBAC)** (مدمج داخل `api/admin-ban.ts` للبقاء ضمن حد 12 Serverless Functions على خطة Vercel Hobby + `AdminRolesPanel.tsx`):
   - `owner` (مالك النظام — كامل الصلاحيات)
   - `finance` (الشحن والأسعار والأيديهات الذهبية)
   - `moderator` (البلاغات والحظر وإدارة الغرف)
