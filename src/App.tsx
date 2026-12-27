@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   auth,
   onAuthStateChanged,
@@ -101,17 +101,24 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { FramedAvatar } from './components/FramedAvatar';
 import { FriendsChatView, FriendsSubTab } from './components/FriendsChatView';
 import { GoLiveModal } from './components/GoLiveModal';
-import { LudoGameView } from './components/LudoGameView';
 import { LegalModal } from './components/LegalModal';
 import { MediaImage } from './components/MediaImage';
 import { MomentsView } from './components/MomentsView';
 import { ProfileView } from './components/ProfileView';
 import { ProfileModalTarget } from './components/PublicProfileModal';
-import { RankingsView } from './components/RankingsView';
 import { TopNav } from './components/TopNav';
 import { AuthModal } from './components/AuthModal';
 import { VoiceRoomStage } from './components/VoiceRoomStage';
-import { WalletVipView } from './components/WalletVipView';
+
+const LudoGameView = lazy(() =>
+  import('./components/LudoGameView').then((m) => ({ default: m.LudoGameView })),
+);
+const RankingsView = lazy(() =>
+  import('./components/RankingsView').then((m) => ({ default: m.RankingsView })),
+);
+const WalletVipView = lazy(() =>
+  import('./components/WalletVipView').then((m) => ({ default: m.WalletVipView })),
+);
 
 function MawjLiveApp() {
   const [activeTab, setActiveTab] = useState<NavTab>(() => {
@@ -2527,7 +2534,8 @@ function MawjLiveApp() {
 
         {ludoVisited && (
           <div className={activeTab === 'ludo' ? 'block' : 'hidden'}>
-            <LudoGameView
+            <Suspense fallback={<div className="py-12 text-center text-xs text-slate-400">جاري تحميل لعبة لودو...</div>}>
+              <LudoGameView
               userProfile={userProfile}
               allProfiles={allProfiles}
               initialRoomId={initialLudoRoomId}
@@ -2580,6 +2588,7 @@ function MawjLiveApp() {
               showToast(`تمت دعوة ${friend.displayName} لطاولة اللودو!`);
             }}
           />
+            </Suspense>
           </div>
         )}
 
@@ -2599,13 +2608,15 @@ function MawjLiveApp() {
         )}
 
         {activeTab === 'rankings' && (
-          <RankingsView
-            userProfile={userProfile}
-            allProfiles={allProfiles}
-            allRooms={allRooms}
-            onRequireAuth={() => void handleSignIn()}
-            onUpdateProfile={handleUpdateProfile}
-          />
+          <Suspense fallback={<div className="py-12 text-center text-xs text-slate-400">جاري تحميل المتصدرين...</div>}>
+            <RankingsView
+              userProfile={userProfile}
+              allProfiles={allProfiles}
+              allRooms={allRooms}
+              onRequireAuth={() => void handleSignIn()}
+              onUpdateProfile={handleUpdateProfile}
+            />
+          </Suspense>
         )}
 
         {activeTab === 'profile' && (
@@ -2632,24 +2643,39 @@ function MawjLiveApp() {
               setLegalLang('en');
               setLegalTab(t);
             }}
+            onContactSupport={() => {
+              setInitialDmPeer({
+                uid: 'official_mawj',
+                displayName: 'إدارة موج لايف',
+                username: 'mawj_official',
+                photoURL: '/logo-sm.jpg',
+                vipTier: 'emperor',
+                isVerified: true,
+                dmPrivacy: 'everyone',
+              });
+              setFriendsSubTab('chats');
+              setActiveTab('friends');
+            }}
           />
         )}
 
         {activeTab === 'wallet' && (
-          <WalletVipView
-            userProfile={userProfile}
-            allProfiles={allProfiles}
-            transactions={transactions}
-            onRequireAuth={() => void handleSignIn()}
-            onBackToProfile={() => setActiveTab('profile')}
-            onTopUp={handleTopUp}
-            onPurchaseVip={handlePurchaseVip}
-            onRequestPayout={handleRequestPayout}
-            onClaimDailyReward={handleClaimDailyReward}
-            ownedInventoryKeys={ownedInventoryKeys}
-            onBuyStoreItem={handleBuyStoreItem}
-            onEquipFrame={handleEquipFrame}
-          />
+          <Suspense fallback={<div className="py-12 text-center text-xs text-slate-400">جاري تحميل المحفظة...</div>}>
+            <WalletVipView
+              userProfile={userProfile}
+              allProfiles={allProfiles}
+              transactions={transactions}
+              onRequireAuth={() => void handleSignIn()}
+              onBackToProfile={() => setActiveTab('profile')}
+              onTopUp={handleTopUp}
+              onPurchaseVip={handlePurchaseVip}
+              onRequestPayout={handleRequestPayout}
+              onClaimDailyReward={handleClaimDailyReward}
+              ownedInventoryKeys={ownedInventoryKeys}
+              onBuyStoreItem={handleBuyStoreItem}
+              onEquipFrame={handleEquipFrame}
+            />
+          </Suspense>
         )}
       </main>
 

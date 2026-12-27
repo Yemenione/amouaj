@@ -90,14 +90,14 @@
   - تعيين وإدارة المشرفين برقم الـ **`ID`** من داخل لوحة الإدارة مع حماية عدم حذف المالك.
 
 ### 🟡 المرحلة 2 — جاهزية العملاء
-- [ ] إضافة زر **«الدعم الفني / طلب توثيق»** داخل البروفايل يفتح محادثة `official_mawj`.
+- [x] إضافة زر **«الدعم الفني / طلب توثيق»** داخل البروفايل يفتح محادثة `official_mawj`.
 - [ ] رفع ملفات **الهدايا المتحركة (GIF/WebP شفافة)** إلى `public/gifts/`.
 - [ ] إجراء عملية **شحن حقيقية كاملة** للتأكد من الـ Webhook وإضافة العملات.
 - [ ] اختبار فعلي على **iPhone Safari** و**Android Chrome** (الصوت بالخلفية، Apple Pay / Google Pay، لودو).
 
 ### 🟢 المرحلة 3 — الأداء والترتيب
-- [ ] تطبيق `React.lazy` لتقسيم التبويبات الثقيلة (`LudoGameView`, `WalletVipView`, `RankingsView`).
-- [ ] حذف النسخة المكررة من `voice_room_lounge_1798277282102.jpg` داخل `public/src/assets/images/`.
+- [x] تطبيق `React.lazy` لتقسيم التبويبات الثقيلة (`LudoGameView`, `WalletVipView`, `RankingsView`).
+- [x] فحص `public/src/assets/images/voice_room_lounge_1798277282102.jpg` — تبيّن أن `index.html` و`catalog.ts` و`royalThemes.ts` تستخدمه مباشرةً فتم الإبقاء عليه.
 - [ ] (اختياري) تطوير تصميم الغرفة الصوتية حسب المرجع المطلوب.
 
 ---

@@ -72,6 +72,7 @@ interface ProfileViewProps {
   onStartBroadcast: () => void;
   onSignOut?: () => void;
   onOpenLegal?: (tab: 'terms' | 'privacy') => void;
+  onContactSupport?: () => void;
 }
 
 type ProfileTab = 'overview' | 'bag' | 'gifts' | 'moments';
@@ -98,6 +99,7 @@ export function ProfileView({
   onStartBroadcast,
   onSignOut,
   onOpenLegal,
+  onContactSupport,
 }: ProfileViewProps) {
   const [subTab, setSubTab] = useState<ProfileTab>('overview');
   const [equippedVehicleId, setEquippedVehicleId] = useState<string>(() => {
@@ -1111,6 +1113,30 @@ export function ProfileView({
             </div>
           </form>
         </div>
+      )}
+
+      {/* Direct Support & Verification Request Card (Official Mawj DM) */}
+      {onContactSupport && userProfile && (
+        <button
+          type="button"
+          onClick={onContactSupport}
+          className="w-full rounded-2xl bg-gradient-to-l from-[#131C2E] to-[#0F121B] hover:brightness-110 border border-sky-400/25 px-4 py-3 flex items-center justify-between gap-3 text-right cursor-pointer transition-all"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-400/35 flex items-center justify-center text-sky-300 shrink-0">
+              <BadgeCheck className="w-4 h-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm font-bold text-white truncate">الدعم الفني وطلب التوثيق</p>
+              <p className="text-[11px] text-slate-400 truncate">
+                تواصل مباشرة مع إدارة موج لايف لاستفسارات الشحن أو علامة التوثيق
+              </p>
+            </div>
+          </div>
+          <span className="px-3 py-1 rounded-full bg-sky-500/20 text-sky-300 text-[11px] font-bold shrink-0">
+            مراسلة
+          </span>
+        </button>
       )}
 
       {/* Compact English Legal & Privacy Mini-List */}
