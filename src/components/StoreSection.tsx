@@ -32,6 +32,31 @@ export interface StoreExtraItem {
   gradientClass: string;
 }
 
+function getRarityBadge(priceCoins: number): { label: string; cls: string } {
+  if (priceCoins >= 4000) {
+    return {
+      label: 'ملكي',
+      cls: 'bg-gradient-to-l from-rose-500/30 to-amber-500/30 border border-amber-300/60 text-amber-100',
+    };
+  }
+  if (priceCoins >= 900) {
+    return {
+      label: 'أسطوري',
+      cls: 'bg-amber-500/20 border border-amber-400/50 text-[#FDE68A]',
+    };
+  }
+  if (priceCoins >= 450) {
+    return {
+      label: 'فاخر',
+      cls: 'bg-purple-500/20 border border-purple-400/45 text-purple-200',
+    };
+  }
+  return {
+    label: 'نادر',
+    cls: 'bg-sky-500/20 border border-sky-400/45 text-sky-200',
+  };
+}
+
 export const STORE_FRAMES: StoreFrameItem[] = [
   { id: 'silver', name: 'البلاتين اللامع', priceCoins: 200, tagline: 'بريق معدني أنيق' },
   { id: 'sapphire', name: 'الياقوت الملكي', priceCoins: 350, tagline: 'هالة زرقاء فاخرة' },
@@ -210,6 +235,9 @@ export function StoreSection({
                   frame={item.id}
                   size="lg"
                 />
+                <span className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold ${getRarityBadge(item.priceCoins).cls}`}>
+                  {getRarityBadge(item.priceCoins).label}
+                </span>
                 <div className="space-y-0.5">
                   <p className="text-sm font-bold text-white">{frameMeta?.name || item.name}</p>
                   <p className="text-[11px] text-slate-400">{item.tagline}</p>
