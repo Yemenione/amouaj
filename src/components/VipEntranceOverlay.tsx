@@ -118,15 +118,13 @@ export function VipEntranceOverlay({
             <Sparkles className="absolute -top-4 right-10 w-7 h-7 text-amber-200 animate-ping" />
           </div>
         ) : (
-          /* Real Luxury Night Superyacht */
-          <div className="animate-car-race relative flex items-center">
-            <div className="rounded-3xl overflow-hidden border border-amber-300/55 bg-black/70 shadow-[0_20px_60px_rgba(244,63,94,0.6)]">
-              <img
-                src="/vehicles/luxury_yacht.jpg"
-                alt="يخت الخليج الإمبراطوري"
-                className="w-[310px] sm:w-[460px] md:w-[560px] max-h-[250px] object-cover select-none"
-              />
-            </div>
+          /* Real Seamless Floating Luxury Superyacht */
+          <div className="animate-car-race relative flex items-center justify-center">
+            <img
+              src="/vehicles/luxury_yacht.jpg"
+              alt="يخت الخليج الإمبراطوري"
+              className="w-[320px] sm:w-[460px] md:w-[560px] h-auto object-contain mix-blend-screen drop-shadow-[0_18px_52px_rgba(244,63,94,0.75)] select-none"
+            />
             <Sparkles className="absolute -top-6 left-12 w-8 h-8 text-amber-300 animate-ping" />
           </div>
         )}

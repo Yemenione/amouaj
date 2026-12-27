@@ -70,11 +70,8 @@ export const STORE_FRAMES: StoreFrameItem[] = [
 export const STORE_VEHICLES: StoreVehicleItem[] = [
   { id: 'veh_bmw', name: 'BMW M8 Competition', priceCoins: 900, styleTier: 'knight', tagline: 'دخولية رياضية بصوت التيربو وأضواء ليزر', imageUrl: '/vehicles/bmw_m8.jpg', blendScreen: true },
   { id: 'veh_maybach', name: 'Mercedes-Maybach S680', priceCoins: 2200, styleTier: 'prince', tagline: 'فخامة بنفسجية بصوت محرك هادئ', imageUrl: '/vehicles/maybach_s680.jpg', blendScreen: true },
-  { id: 'veh_ferrari', name: 'Ferrari SF90 Stradale', priceCoins: 3200, styleTier: 'prince', tagline: 'فيراري حمراء أيقونية بسرعة خارقة', imageUrl: '/vehicles/ferrari.jpg', blendScreen: false },
-  { id: 'veh_lambo', name: 'Lamborghini Revuelto', priceCoins: 3800, styleTier: 'king', tagline: 'لامبورغيني برتقالية خارقة بهالة ذهبية', imageUrl: '/vehicles/lamborghini.jpg', blendScreen: false },
   { id: 'veh_rolls', name: 'Rolls-Royce Phantom', priceCoins: 4500, styleTier: 'king', tagline: 'رولز رويس ذهبية مهيبة مع تحية ملكية', imageUrl: '/vehicles/rolls_royce.jpg', blendScreen: true },
-  { id: 'veh_bugatti', name: 'Bugatti Chiron Super Sport', priceCoins: 6200, styleTier: 'emperor', tagline: 'بوغاتي شيرون الأسطورية لكبار الشخصيات', imageUrl: '/vehicles/bugatti.jpg', blendScreen: false },
-  { id: 'veh_yacht', name: 'يخت الخليج الإمبراطوري', priceCoins: 7500, styleTier: 'emperor', tagline: 'أفخم دخولية بالمنصة مع صافرة اليخت', imageUrl: '/vehicles/luxury_yacht.jpg', blendScreen: false },
+  { id: 'veh_yacht', name: 'يخت الخليج الإمبراطوري', priceCoins: 7500, styleTier: 'emperor', tagline: 'أفخم دخولية بالمنصة مع صافرة اليخت', imageUrl: '/vehicles/luxury_yacht.jpg', blendScreen: true },
 ];
 
 export const STORE_EXTRAS: StoreExtraItem[] = [
