@@ -57,6 +57,7 @@ import { calcWealthLevel, playCallEndTone, startRingtone } from './lib/audioEngi
 import {
   calcGiftEarning,
   deriveUsername,
+  getNumericId,
   meetsVipTier,
   normalizeUsername,
   pairThreadId,
@@ -110,7 +111,6 @@ function MawjLiveApp() {
   const [activeTab, setActiveTab] = useState<NavTab>('voice');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [roomSearch, setRoomSearch] = useState('');
-  const [searchOpen, setSearchOpen] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
@@ -930,7 +930,8 @@ function MawjLiveApp() {
   }, [persistedRooms]);
 
   const voiceRooms = useMemo(() => {
-    const q = roomSearch.trim().toLowerCase();
+    const rawQ = roomSearch.trim().toLowerCase();
+    const cleanedQ = rawQ.replace(/^(id:|id\s+|#|@)/i, '').trim();
     return allRooms
       .filter((r) => {
         const catOk =
@@ -940,8 +941,17 @@ function MawjLiveApp() {
               ? r.isPk || r.category === 'pk'
               : r.category === categoryFilter;
         if (!catOk) return false;
-        if (!q) return true;
-        return r.title.toLowerCase().includes(q) || r.hostName.toLowerCase().includes(q);
+        if (!cleanedQ) return true;
+        const hostProfile = allProfiles.find((p) => p.uid === r.hostId);
+        const numericId = getNumericId(r.hostId);
+        return (
+          r.title.toLowerCase().includes(cleanedQ) ||
+          r.hostName.toLowerCase().includes(cleanedQ) ||
+          numericId.includes(cleanedQ) ||
+          r.id.toLowerCase().includes(cleanedQ) ||
+          r.hostId.toLowerCase().includes(cleanedQ) ||
+          Boolean(hostProfile?.username && hostProfile.username.toLowerCase().includes(cleanedQ))
+        );
       })
       .sort((a, b) => {
         if ((b.diamondsEarned || 0) !== (a.diamondsEarned || 0)) {
@@ -949,7 +959,7 @@ function MawjLiveApp() {
         }
         return (b.viewerCount || 0) - (a.viewerCount || 0);
       });
-  }, [allRooms, categoryFilter, roomSearch]);
+  }, [allRooms, allProfiles, categoryFilter, roomSearch]);
 
   const allMoments = useMemo(() => persistedMoments, [persistedMoments]);
   const activeRoom = useMemo(
@@ -2034,65 +2044,45 @@ function MawjLiveApp() {
               </div>
             </div>
 
-            {/* Category filter pills + collapsible mobile search */}
+            {/* Top Search Bar (always visible on mobile & desktop) + Category pills */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex-1 min-w-0 flex items-center gap-1.5 p-1 bg-[#11131B] rounded-xl border border-white/[0.06] overflow-x-auto">
-                  {(['all', 'voice', 'pk', 'music', 'gaming', 'talk'] as const).map((cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setCategoryFilter(cat)}
-                      className={`px-3 py-1.5 min-h-[34px] rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                        categoryFilter === cat
-                          ? 'bg-[#F43F5E] text-white'
-                          : 'text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      {CATEGORY_LABELS[cat]}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Mobile compact search icon toggle */}
-                <button
-                  type="button"
-                  onClick={() => setSearchOpen((v) => !v)}
-                  aria-label="بحث عن غرفة"
-                  className={`sm:hidden w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
-                    searchOpen || roomSearch
-                      ? 'bg-[#F43F5E]/20 border-[#F43F5E]/50 text-[#FDA4AF]'
-                      : 'bg-[#11131B] border-white/[0.08] text-slate-300'
-                  }`}
-                >
-                  <Search className="w-4 h-4" />
-                </button>
-
-                {/* Desktop inline search */}
-                <div className="hidden sm:block relative w-64 shrink-0">
-                  <Search className="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={roomSearch}
-                    onChange={(e) => setRoomSearch(e.target.value)}
-                    placeholder="ابحث باسم الغرفة أو المضيف..."
-                    className="w-full pr-9 pl-3 py-2 min-h-[40px] rounded-xl bg-[#11131B] border border-white/[0.08] text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-[#F59E0B]/60"
-                  />
-                </div>
+              <div className="relative w-full">
+                <Search className="w-4 h-4 text-amber-400/80 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  value={roomSearch}
+                  onChange={(e) => setRoomSearch(e.target.value)}
+                  placeholder="ابحث باسم الغرفة أو المضيف أو رقم الـ ID..."
+                  className="w-full pr-10 pl-9 py-2.5 min-h-[42px] rounded-xl bg-[#11131B] border border-white/[0.1] text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#F59E0B]/70 transition-colors"
+                />
+                {roomSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setRoomSearch('')}
+                    aria-label="مسح البحث"
+                    className="w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center absolute left-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-xs"
+                  >
+                    ×
+                  </button>
+                )}
               </div>
 
-              {(searchOpen || roomSearch) && (
-                <div className="sm:hidden relative w-full">
-                  <Search className="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={roomSearch}
-                    onChange={(e) => setRoomSearch(e.target.value)}
-                    placeholder="ابحث باسم الغرفة أو المضيف..."
-                    className="w-full pr-9 pl-3 py-2.5 min-h-[40px] rounded-xl bg-[#11131B] border border-white/[0.08] text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-[#F59E0B]/60"
-                  />
-                </div>
-              )}
+              <div className="flex items-center gap-1.5 p-1 bg-[#11131B] rounded-xl border border-white/[0.06] overflow-x-auto">
+                {(['all', 'voice', 'pk', 'music', 'gaming', 'talk'] as const).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCategoryFilter(cat)}
+                    className={`px-3 py-1.5 min-h-[34px] rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                      categoryFilter === cat
+                        ? 'bg-[#F43F5E] text-white'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {CATEGORY_LABELS[cat]}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {voiceRooms.length === 0 ? (

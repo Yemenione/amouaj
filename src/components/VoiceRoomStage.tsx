@@ -71,6 +71,7 @@ import {
   deriveUsername,
   extractMentions,
   formatHandle,
+  getNumericId,
   splitTextByMentions,
 } from '../lib/chatUtils';
 import { compressImageFile } from '../lib/imageUpload';
@@ -2261,7 +2262,8 @@ export function VoiceRoomStage({
                     tabIndex={0}
                     onClick={(e) => {
                       e.stopPropagation();
-                      void copyToClipboard(liveRoom.id.slice(0, 8));
+                      const nid = getNumericId(liveRoom.hostId);
+                      void copyToClipboard(nid);
                       setRoomIdCopied(true);
                       window.setTimeout(() => setRoomIdCopied(false), 1800);
                     }}
@@ -2269,15 +2271,16 @@ export function VoiceRoomStage({
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
                         e.stopPropagation();
-                        void copyToClipboard(liveRoom.id.slice(0, 8));
+                        const nid = getNumericId(liveRoom.hostId);
+                        void copyToClipboard(nid);
                         setRoomIdCopied(true);
                         window.setTimeout(() => setRoomIdCopied(false), 1800);
                       }
                     }}
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white/[0.08] hover:bg-white/[0.16] text-[10px] font-mono text-white/85 shrink-0 transition-colors"
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white/[0.08] hover:bg-white/[0.16] text-[10px] font-mono text-white/85 shrink-0 transition-colors tabular-nums"
                     title="انسخ رقم الغرفة"
                   >
-                    <span>{roomIdCopied ? 'تم النسخ ✓' : `ID:${liveRoom.id.slice(0, 6)}`}</span>
+                    <span>{roomIdCopied ? 'تم النسخ ✓' : `ID:${getNumericId(liveRoom.hostId)}`}</span>
                   </span>
                   <span aria-hidden="true">·</span>
                   <span className="inline-flex items-center gap-1 tabular-nums text-white/80">

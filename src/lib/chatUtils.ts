@@ -2,6 +2,21 @@
  * Shared social chat, username handle, mention parsing, and iframe-safe clipboard utilities.
  */
 
+/**
+ * Deterministic 6-digit numeric ID linked permanently to a user's UID (100000-999999).
+ * Used as both the user's visible ID and their hosted room's numeric ID.
+ */
+export function getNumericId(uid?: string): string {
+  const input = (uid || '0').trim();
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const num = (Math.abs(hash >>> 0) % 900000) + 100000;
+  return String(num);
+}
+
 export function normalizeUsername(raw: string): string {
   return raw
     .trim()
