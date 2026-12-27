@@ -567,7 +567,11 @@ export function ProfileView({
                       <div className="flex items-center gap-3 min-w-0">
                         {v.imageUrl && (
                           <div className="w-16 h-11 rounded-xl bg-black/80 border border-white/10 overflow-hidden shrink-0 flex items-center justify-center">
-                            <img src={v.imageUrl} alt={v.name} className="w-full h-full object-contain mix-blend-screen" />
+                            <img
+                              src={v.imageUrl}
+                              alt={v.name}
+                              className={`w-full h-full ${v.blendScreen === false ? 'object-cover' : 'object-contain mix-blend-screen'}`}
+                            />
                           </div>
                         )}
                         <div className="min-w-0">

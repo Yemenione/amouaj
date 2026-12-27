@@ -11,6 +11,7 @@ export interface ActiveVipEntrance {
   vehicleLabel: string;
   message?: string;
   imageUrl?: string;
+  blendScreen?: boolean;
 }
 
 export const VIP_VEHICLE_LABELS: Record<Exclude<VipTier, 'none'>, string> = {
@@ -71,11 +72,21 @@ export function VipEntranceOverlay({
       <div className="relative w-full flex items-center justify-center">
         {entrance.imageUrl ? (
           <div className="animate-car-race relative flex items-center justify-center">
-            <img
-              src={entrance.imageUrl}
-              alt={entrance.vehicleLabel}
-              className="w-[310px] sm:w-[450px] md:w-[550px] h-auto object-contain mix-blend-screen drop-shadow-[0_16px_46px_rgba(245,158,11,0.75)] select-none"
-            />
+            {entrance.blendScreen === false ? (
+              <div className="rounded-3xl overflow-hidden border border-amber-300/50 bg-black/70 shadow-[0_20px_60px_rgba(245,158,11,0.55)]">
+                <img
+                  src={entrance.imageUrl}
+                  alt={entrance.vehicleLabel}
+                  className="w-[300px] sm:w-[440px] md:w-[540px] max-h-[260px] object-cover select-none"
+                />
+              </div>
+            ) : (
+              <img
+                src={entrance.imageUrl}
+                alt={entrance.vehicleLabel}
+                className="w-[310px] sm:w-[450px] md:w-[550px] h-auto object-contain mix-blend-screen drop-shadow-[0_16px_46px_rgba(245,158,11,0.75)] select-none"
+              />
+            )}
             <Sparkles className="absolute -top-4 right-10 w-7 h-7 text-amber-200 animate-ping" />
           </div>
         ) : entrance.vipTier === 'knight' ? (
@@ -107,32 +118,15 @@ export function VipEntranceOverlay({
             <Sparkles className="absolute -top-4 right-10 w-7 h-7 text-amber-200 animate-ping" />
           </div>
         ) : (
-          /* Imperial Gulf Superyacht */
+          /* Real Luxury Night Superyacht */
           <div className="animate-car-race relative flex items-center">
-            <svg viewBox="0 0 320 130" className="w-72 sm:w-96 md:w-[460px] h-auto drop-shadow-[0_20px_52px_rgba(244,63,94,0.85)]">
-              <defs>
-                <linearGradient id="yachtHull" x1="0" y1="40" x2="320" y2="110" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#FFFBEB" />
-                  <stop offset="48%" stopColor="#F59E0B" />
-                  <stop offset="100%" stopColor="#BE123C" />
-                </linearGradient>
-              </defs>
-              {/* Neon waves */}
-              <path d="M12 106 Q72 96 132 106 T252 106 T310 106" stroke="#38BDF8" strokeWidth="4" fill="none" opacity="0.7" />
-              <path d="M24 114 Q84 104 144 114 T264 114" stroke="#FCD34D" strokeWidth="2.5" fill="none" opacity="0.55" />
-              {/* Lower hull */}
-              <path d="M16 74 L292 70 L308 98 L44 100 Z" fill="url(#yachtHull)" stroke="#FEF08A" strokeWidth="2" />
-              {/* Upper decks */}
-              <path d="M84 72 L112 46 H244 L268 70 Z" fill="#0F172A" stroke="#FCD34D" strokeWidth="1.6" />
-              <path d="M128 46 L146 28 H218 L234 46 Z" fill="#FFFBEB" stroke="#F43F5E" strokeWidth="1.5" />
-              {/* Glowing cabin windows */}
-              {[118, 144, 170, 196, 222].map((x) => (
-                <rect key={x} x={x} y={54} width="18" height="9" rx="3" fill="#FDE047" />
-              ))}
-              {/* Flag */}
-              <line x1="176" y1="28" x2="176" y2="8" stroke="#FEF08A" strokeWidth="2.5" />
-              <path d="M176 8 L206 14 L176 20 Z" fill="#F43F5E" />
-            </svg>
+            <div className="rounded-3xl overflow-hidden border border-amber-300/55 bg-black/70 shadow-[0_20px_60px_rgba(244,63,94,0.6)]">
+              <img
+                src="/vehicles/luxury_yacht.jpg"
+                alt="يخت الخليج الإمبراطوري"
+                className="w-[310px] sm:w-[460px] md:w-[560px] max-h-[250px] object-cover select-none"
+              />
+            </div>
             <Sparkles className="absolute -top-6 left-12 w-8 h-8 text-amber-300 animate-ping" />
           </div>
         )}

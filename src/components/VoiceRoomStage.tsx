@@ -279,6 +279,7 @@ export function VoiceRoomStage({
     vipTier: Exclude<VipTier, 'none'>;
     vehicleLabel?: string;
     imageUrl?: string;
+    blendScreen?: boolean;
   } | null>(null);
   const vipJoinSentRef = useRef<string | null>(null);
 
@@ -772,6 +773,7 @@ export function VoiceRoomStage({
       vipTier: matched.styleTier,
       vehicleLabel: matched.name,
       imageUrl: matched.imageUrl,
+      blendScreen: matched.blendScreen,
       text: `دخل ${userProfile.displayName} على متن ${matched.name}`,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2409,6 +2411,7 @@ export function VoiceRoomStage({
                     vehicleLabel: vipEntranceBanner.vehicleLabel || VIP_VEHICLE_LABELS[vipEntranceBanner.vipTier],
                     message: vipEntranceBanner.text,
                     imageUrl: vipEntranceBanner.imageUrl,
+                    blendScreen: vipEntranceBanner.blendScreen,
                   }
                 : null
             }
