@@ -1466,7 +1466,7 @@ export function VoiceRoomStage({
             (m) => m.uid !== userProfile.uid,
           );
           const anyOccupied = nextSeats.some((s) => Boolean(s.occupiedByUid));
-          const shouldAutoClose = remainingMembers.length === 0 && !anyOccupied;
+          const shouldAutoClose = remainingMembers.length === 0;
 
           await updateDoc(roomRef, {
             seats: shouldAutoClose

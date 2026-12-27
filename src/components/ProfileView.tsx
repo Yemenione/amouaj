@@ -68,6 +68,7 @@ interface ProfileViewProps {
   onUploadPhoto?: () => void;
   onStartBroadcast: () => void;
   onSignOut?: () => void;
+  onOpenLegal?: (tab: 'terms' | 'privacy') => void;
 }
 
 type ProfileTab = 'overview' | 'bag' | 'gifts' | 'moments';
@@ -93,6 +94,7 @@ export function ProfileView({
   onUploadPhoto,
   onStartBroadcast,
   onSignOut,
+  onOpenLegal,
 }: ProfileViewProps) {
   const [subTab, setSubTab] = useState<ProfileTab>('overview');
   const [equippedVehicleId, setEquippedVehicleId] = useState<string>(() => {
@@ -1046,6 +1048,33 @@ export function ProfileView({
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* Compact English Legal & Privacy Mini-List */}
+      {onOpenLegal && (
+        <div
+          dir="ltr"
+          className="rounded-2xl bg-[#0F121B] border border-white/[0.07] px-4 py-2.5 flex items-center justify-between gap-3 text-[11px]"
+        >
+          <span className="text-slate-500 font-medium">Privacy & Legal</span>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => onOpenLegal('privacy')}
+              className="text-slate-300 hover:text-[#FCD34D] font-semibold cursor-pointer transition-colors"
+            >
+              Privacy Policy
+            </button>
+            <span className="text-white/15">•</span>
+            <button
+              type="button"
+              onClick={() => onOpenLegal('terms')}
+              className="text-slate-300 hover:text-[#FCD34D] font-semibold cursor-pointer transition-colors"
+            >
+              Terms of Service
+            </button>
+          </div>
         </div>
       )}
     </section>

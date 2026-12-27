@@ -129,6 +129,7 @@ function MawjLiveApp() {
   const [roomMinimized, setRoomMinimized] = useState(false);
   const [goLiveOpen, setGoLiveOpen] = useState(false);
   const [legalTab, setLegalTab] = useState<'terms' | 'privacy' | null>(null);
+  const [legalLang, setLegalLang] = useState<'ar' | 'en'>('ar');
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [momentCreateTick, setMomentCreateTick] = useState(0);
   const [toast, setToast] = useState<{ text: string; tone: 'success' | 'error' } | null>(null);
@@ -912,8 +913,18 @@ function MawjLiveApp() {
   };
 
   const allRooms = useMemo(() => {
+    const now = Date.now();
     return persistedRooms
-      .filter((r) => r.isLive)
+      .filter((r) => {
+        if (!r.isLive) return false;
+        const memberCount = (r.activeMembers || []).length;
+        const seatCount = (r.seats || []).filter((s) => Boolean(s.occupiedByUid)).length;
+        if (memberCount > 0 || seatCount > 0) return true;
+        // Hide stale empty ghost rooms older than 90s automatically
+        const updatedMs = (r.updatedAt as { toMillis?: () => number } | null | undefined)?.toMillis?.();
+        if (typeof updatedMs === 'number' && now - updatedMs > 90_000) return false;
+        return true;
+      })
       .sort((a, b) => Number(Boolean(b.isFeatured)) - Number(Boolean(a.isFeatured)));
   }, [persistedRooms]);
 
@@ -2301,6 +2312,10 @@ function MawjLiveApp() {
             }}
             onStartBroadcast={handlePrimaryAction}
             onSignOut={() => void handleSignOut()}
+            onOpenLegal={(t) => {
+              setLegalLang('en');
+              setLegalTab(t);
+            }}
           />
         )}
 
@@ -2351,10 +2366,24 @@ function MawjLiveApp() {
             <button type="button" onClick={() => setActiveTab('wallet')} className="hover:text-slate-300 cursor-pointer">
               المحفظة و VIP
             </button>
-            <button type="button" onClick={() => setLegalTab('terms')} className="hover:text-slate-300 cursor-pointer">
+            <button
+              type="button"
+              onClick={() => {
+                setLegalLang('ar');
+                setLegalTab('terms');
+              }}
+              className="hover:text-slate-300 cursor-pointer"
+            >
               الشروط والأحكام
             </button>
-            <button type="button" onClick={() => setLegalTab('privacy')} className="hover:text-slate-300 cursor-pointer">
+            <button
+              type="button"
+              onClick={() => {
+                setLegalLang('ar');
+                setLegalTab('privacy');
+              }}
+              className="hover:text-slate-300 cursor-pointer"
+            >
               الخصوصية
             </button>
           </div>
@@ -2536,6 +2565,7 @@ function MawjLiveApp() {
 
       <LegalModal
         tab={legalTab}
+        defaultLang={legalLang}
         onClose={() => setLegalTab(null)}
         onSwitchTab={(t) => setLegalTab(t)}
       />
