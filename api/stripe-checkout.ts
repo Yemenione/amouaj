@@ -34,6 +34,7 @@ export default async function handler(req: Req, res: ServerResponse) {
   const packageId = String(body.packageId || '');
   const uid = String(body.uid || '');
   const origin = String(body.origin || 'https://www.maoouj.space').replace(/\/$/, '');
+  const embedded = body.embedded !== false;
 
   const pack = PACKAGES[packageId];
   if (!pack || !uid) {
@@ -45,8 +46,13 @@ export default async function handler(req: Req, res: ServerResponse) {
 
   const params = new URLSearchParams();
   params.set('mode', 'payment');
-  params.set('success_url', `${origin}/?stripe_session_id={CHECKOUT_SESSION_ID}&pack_id=${encodeURIComponent(packageId)}`);
-  params.set('cancel_url', `${origin}/?stripe_canceled=1`);
+  if (embedded) {
+    params.set('ui_mode', 'embedded');
+    params.set('return_url', `${origin}/?stripe_session_id={CHECKOUT_SESSION_ID}&pack_id=${encodeURIComponent(packageId)}`);
+  } else {
+    params.set('success_url', `${origin}/?stripe_session_id={CHECKOUT_SESSION_ID}&pack_id=${encodeURIComponent(packageId)}`);
+    params.set('cancel_url', `${origin}/?stripe_canceled=1`);
+  }
   params.set('client_reference_id', uid);
   params.set('metadata[uid]', uid);
   params.set('metadata[packageId]', packageId);
@@ -66,11 +72,20 @@ export default async function handler(req: Req, res: ServerResponse) {
       },
       body: params.toString(),
     });
-    const data = (await stripeRes.json()) as { id?: string; url?: string; error?: { message?: string } };
-    if (!stripeRes.ok || !data.url) {
+    const data = (await stripeRes.json()) as {
+      id?: string;
+      url?: string;
+      client_secret?: string;
+      error?: { message?: string };
+    };
+    if (!stripeRes.ok || (embedded ? !data.client_secret : !data.url)) {
       return sendJson(res, 502, { error: data.error?.message || 'تعذر إنشاء جلسة الدفع في Stripe.' });
     }
-    return sendJson(res, 200, { sessionId: data.id, url: data.url });
+    return sendJson(res, 200, {
+      sessionId: data.id,
+      url: data.url,
+      clientSecret: data.client_secret,
+    });
   } catch {
     return sendJson(res, 500, { error: 'حدث خطأ أثناء الاتصال ببوابة Stripe.' });
   }

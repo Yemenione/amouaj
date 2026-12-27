@@ -21,6 +21,7 @@ import {
   WalletTransaction,
 } from '../types';
 import { StoreSection } from './StoreSection';
+import { StripeCheckoutModal } from './StripeCheckoutModal';
 
 interface WalletVipViewProps {
   userProfile: UserProfile | null;
@@ -67,6 +68,8 @@ export function WalletVipView({
   } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [stripeNotice, setStripeNotice] = useState('');
+  const [checkoutSecret, setCheckoutSecret] = useState<string | null>(null);
+  const [checkoutPack, setCheckoutPack] = useState<CoinPackage | null>(null);
 
   const selectedPack =
     COIN_PACKAGES.find((p) => p.id === selectedPackId) || COIN_PACKAGES[0];
@@ -86,10 +89,16 @@ export function WalletVipView({
           packageId: pack.id,
           uid: userProfile.uid,
           origin: window.location.origin,
+          embedded: true,
         }),
       });
       if (res.ok) {
-        const data = (await res.json()) as { url?: string };
+        const data = (await res.json()) as { clientSecret?: string; url?: string };
+        if (data.clientSecret) {
+          setCheckoutPack(pack);
+          setCheckoutSecret(data.clientSecret);
+          return;
+        }
         if (data.url) {
           window.location.href = data.url;
           return;
@@ -397,6 +406,15 @@ export function WalletVipView({
           })}
         </div>
       )}
+      {/* In-App Embedded Stripe Checkout Sheet */}
+      <StripeCheckoutModal
+        clientSecret={checkoutSecret}
+        pack={checkoutPack}
+        onClose={() => {
+          setCheckoutSecret(null);
+          setCheckoutPack(null);
+        }}
+      />
     </section>
   );
 }
