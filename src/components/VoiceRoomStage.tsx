@@ -296,6 +296,7 @@ export function VoiceRoomStage({
   const [supportersOpen, setSupportersOpen] = useState(false);
   const [chatFilter, setChatFilter] = useState<'all' | 'chat' | 'gift' | 'system'>('all');
   const [roomIdCopied, setRoomIdCopied] = useState(false);
+  const [giftCategoryTab, setGiftCategoryTab] = useState<'all' | 'luxury' | 'flags' | 'classic'>('all');
   const [showQuickChips, setShowQuickChips] = useState(true);
   const [pkSecondsLeft, setPkSecondsLeft] = useState(0);
   const [pkWinnerText, setPkWinnerText] = useState('');
@@ -3880,9 +3881,43 @@ export function VoiceRoomStage({
               </div>
             </div>
 
+            {/* Behance-style Gift Category Tabs */}
+            <div className="flex items-center gap-1.5 overflow-x-auto shrink-0 pb-0.5 border-b border-white/[0.08]">
+              {(
+                [
+                  { id: 'all', label: 'الكل' },
+                  { id: 'luxury', label: 'ملكية' },
+                  { id: 'flags', label: 'الأعلام' },
+                  { id: 'classic', label: 'كلاسيكية' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setGiftCategoryTab(tab.id)}
+                  className={`px-3 py-1.5 rounded-t-xl text-xs font-bold whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
+                    giftCategoryTab === tab.id
+                      ? 'border-[#F59E0B] text-[#FDE68A] bg-amber-500/10'
+                      : 'border-transparent text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
             {/* Selectable Gift Grid */}
             <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 overflow-y-auto min-h-0 py-0.5">
-              {activeGifts.map((gift) => {
+              {activeGifts
+                .filter((g) => {
+                  if (giftCategoryTab === 'all') return true;
+                  const isFlag = g.iconKey.startsWith('flag_');
+                  const isLuxury = ['plane', 'car', 'castle', 'lion', 'falcon', 'crown'].includes(g.iconKey);
+                  if (giftCategoryTab === 'flags') return isFlag;
+                  if (giftCategoryTab === 'luxury') return isLuxury;
+                  return !isFlag && !isLuxury;
+                })
+                .map((gift) => {
                 const active = selectedGift?.id === gift.id;
                 return (
                   <button
