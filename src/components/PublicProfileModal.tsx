@@ -254,19 +254,7 @@ export function PublicProfileModal({
                     <UserPlus className="w-4 h-4" />
                   </button>
                 )}
-                {onDirectCall && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClose();
-                      onDirectCall(target);
-                    }}
-                    aria-label="اتصال صوتي مباشر"
-                    className="w-10 h-10 rounded-xl bg-[#F59E0B]/15 border border-[#F59E0B]/40 text-[#FCD34D] hover:bg-[#F59E0B]/25 flex items-center justify-center cursor-pointer"
-                  >
-                    <Phone className="w-4 h-4" />
-                  </button>
-                )}
+                {/* Direct call button intentionally hidden on profile cards — calls live inside Friends & Chat only */}
               </div>
             )}
           </div>
