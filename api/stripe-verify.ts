@@ -75,11 +75,11 @@ export default async function handler(req: Req, res: ServerResponse) {
 
       // Fetch current user balance
       const userRes = await fetch(
-        `${base}/rest/v1/users?id=eq.${encodeURIComponent(uid)}&select=id,display_name,coins&limit=1`,
+        `${base}/rest/v1/users?id=eq.${encodeURIComponent(uid)}&select=id,display_name,coins,is_verified&limit=1`,
         { headers },
       );
       const userRows = userRes.ok
-        ? ((await userRes.json()) as Array<{ id: string; display_name?: string; coins?: number }>)
+        ? ((await userRes.json()) as Array<{ id: string; display_name?: string; coins?: number; is_verified?: boolean }>)
         : [];
       const user = userRows[0];
       if (user) {
@@ -96,10 +96,15 @@ export default async function handler(req: Req, res: ServerResponse) {
         });
         if (insertSessionRes.ok) {
           const nextCoins = Number(user.coins || 0) + totalCoins;
+          const newlyVerified = !user.is_verified;
           await fetch(`${base}/rest/v1/users?id=eq.${encodeURIComponent(uid)}`, {
             method: 'PATCH',
             headers: { ...headers, Prefer: 'return=minimal' },
-            body: JSON.stringify({ coins: nextCoins, updated_at: new Date().toISOString() }),
+            body: JSON.stringify({
+              coins: nextCoins,
+              is_verified: true,
+              updated_at: new Date().toISOString(),
+            }),
           });
           await fetch(`${base}/rest/v1/transactions`, {
             method: 'POST',
@@ -115,6 +120,46 @@ export default async function handler(req: Req, res: ServerResponse) {
               status: 'completed',
             }),
           });
+          if (newlyVerified) {
+            const threadId = `official_mawj__${uid}`;
+            const dmText = `✅ تهانينا ${user.display_name || ''}! تم توثيق حسابك تلقائياً بعلامة التوثيق الرسمية بعد أول عملية شحن في موج لايف. شكراً لدعمك!`;
+            await fetch(`${base}/rest/v1/dm_threads`, {
+              method: 'POST',
+              headers: { ...headers, Prefer: 'resolution=merge-duplicates,return=minimal' },
+              body: JSON.stringify({
+                id: threadId,
+                participant_uids: ['official_mawj', uid],
+                participant_map: {
+                  official_mawj: {
+                    uid: 'official_mawj',
+                    displayName: 'إدارة موج لايف',
+                    username: 'mawj_official',
+                    photoURL: '/logo-sm.jpg',
+                    vipTier: 'emperor',
+                    isVerified: true,
+                  },
+                  [uid]: {
+                    uid,
+                    displayName: user.display_name || 'عضو',
+                  },
+                },
+                last_message: dmText.slice(0, 140),
+                last_sender_id: 'official_mawj',
+                updated_at: new Date().toISOString(),
+              }),
+            });
+            await fetch(`${base}/rest/v1/dm_messages`, {
+              method: 'POST',
+              headers: { ...headers, Prefer: 'return=minimal' },
+              body: JSON.stringify({
+                id: `verify-dm-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                thread_id: threadId,
+                sender_id: 'official_mawj',
+                sender_name: 'إدارة موج لايف',
+                text: dmText,
+              }),
+            });
+          }
           return sendJson(res, 200, {
             paid: true,
             uid,
@@ -124,6 +169,7 @@ export default async function handler(req: Req, res: ServerResponse) {
             creditedServerSide: true,
             alreadyCredited: false,
             coins: nextCoins,
+            verified: true,
           });
         }
       }
