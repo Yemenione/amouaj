@@ -23,6 +23,7 @@ import {
   setDoc,
   testConnection,
   updateDoc,
+  where,
 } from './lib/db';
 import { GIFT_CATALOG } from './data/catalog';
 import {
@@ -158,7 +159,7 @@ function StandaloneAdminShell() {
 
     try {
       const roomsSnap = await getDocs(
-        query(collection(db, 'liveRooms'), orderBy('createdAt', 'desc'), limit(40)),
+        query(collection(db, 'liveRooms'), where('isLive', '==', true), orderBy('createdAt', 'desc'), limit(40)),
       );
       setPersistedRooms(roomsSnap.docs.map((d) => ({ id: d.id, ...d.data(), isDemo: false }) as LiveRoom));
     } catch {
@@ -217,7 +218,7 @@ function StandaloneAdminShell() {
     const unsubs: Array<() => void> = [];
     unsubs.push(
       onSnapshot(
-        query(collection(db, 'liveRooms'), orderBy('createdAt', 'desc'), limit(40)),
+        query(collection(db, 'liveRooms'), where('isLive', '==', true), orderBy('createdAt', 'desc'), limit(40)),
         (snap) => {
           setPersistedRooms(snap.docs.map((d) => ({ id: d.id, ...d.data(), isDemo: false }) as LiveRoom));
         },

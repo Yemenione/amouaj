@@ -553,7 +553,14 @@ export function AdminPortal({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/[0.05]">
-                      {rooms.map((room) => {
+                      {rooms.filter((r) => r.isLive).length === 0 && (
+                        <tr>
+                          <td colSpan={6} className="px-4 py-8 text-center text-xs text-slate-400">
+                            لا توجد غرف مفتوحة حالياً.
+                          </td>
+                        </tr>
+                      )}
+                      {rooms.filter((r) => r.isLive).map((room) => {
                         const trendMins = getTrendingRemainingMinutes(room.trendingUntil);
                         const handleAdminBoost = async (minutes: number) => {
                           const { data } = await supabase.auth.getSession();
