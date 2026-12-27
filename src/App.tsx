@@ -1965,52 +1965,45 @@ function MawjLiveApp() {
         </div>
       )}
 
-      <main className="flex-1 max-w-[1360px] w-full mx-auto px-4 md:px-6 pt-4 md:pt-6 pb-24 md:pb-12 space-y-8">
+      <main className="flex-1 max-w-[1360px] w-full mx-auto px-3 sm:px-5 md:px-6 pt-3 md:pt-6 pb-24 md:pb-12 space-y-6 md:space-y-8">
         {(activeTab === 'voice' || activeTab === 'live') && (
-          <section className="space-y-5 md:space-y-7">
-            {/* Modern voice-first hero banner */}
-            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-[#1C141A] via-[#12131E] to-[#0D131E] border border-[#F59E0B]/20 p-5 md:p-7">
-              <div className="pointer-events-none absolute -top-20 -right-16 w-56 h-56 rounded-full bg-[#F59E0B]/15 blur-3xl" />
-              <div className="pointer-events-none absolute -bottom-24 -left-16 w-60 h-60 rounded-full bg-[#F43F5E]/15 blur-3xl" />
-              <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-2">
+          <section className="space-y-4 md:space-y-6">
+            {/* Compact luxury voice hero banner */}
+            <div className="relative overflow-hidden rounded-2xl md:rounded-3xl bg-gradient-to-l from-[#171219] via-[#0F121B] to-[#0B0E17] border border-white/[0.07] px-4 py-4 md:p-6">
+              <div className="pointer-events-none absolute -top-20 -right-16 w-48 h-48 rounded-full bg-[#F59E0B]/12 blur-3xl" />
+              <div className="pointer-events-none absolute -bottom-20 -left-16 w-52 h-52 rounded-full bg-[#F43F5E]/10 blur-3xl" />
+              <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-bold text-emerald-300">
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-[10px] font-bold text-emerald-300">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      مباشر الآن
+                      مباشر
                     </span>
-                    <span className="text-[11px] text-slate-300 tabular-nums">
+                    <span className="text-[11px] text-slate-400 tabular-nums">
                       {allRooms.length} غرفة · {allRooms.reduce((s, r) => s + (r.viewerCount || 0), 0).toLocaleString('en-US')} مستمع
+                      {onlineUsers.length > 0 ? ` · ${onlineUsers.length} متصل` : ''}
                     </span>
-                    {onlineUsers.length > 0 && (
-                      <span className="text-[11px] text-sky-300 tabular-nums">
-                        · {onlineUsers.length} متصل
-                      </span>
-                    )}
                   </div>
-                  <h1 className="text-2xl md:text-3xl font-extrabold font-display text-white tracking-tight">
+                  <h1 className="text-lg sm:text-xl md:text-2xl font-extrabold font-display text-white tracking-tight">
                     مجالس موج الصوتية
                   </h1>
-                  <p className="text-xs md:text-sm text-slate-300/90 max-w-xl leading-relaxed">
-                    افتح غرفتك الصوتية مع 8 مقاعد للمتحدثين، هدايا فورية، وتحديات PK صوتية حقيقية.
-                  </p>
                 </div>
-                <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={() => setActiveTab('rankings')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-bold text-[#FCD34D] cursor-pointer whitespace-nowrap transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-xs font-semibold text-[#FCD34D] cursor-pointer whitespace-nowrap transition-colors"
                   >
-                    <Trophy className="w-4 h-4" />
+                    <Trophy className="w-3.5 h-3.5" />
                     <span>المتصدرون</span>
                   </button>
                   <button
                     type="button"
                     onClick={handlePrimaryAction}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[42px] rounded-2xl bg-gradient-to-l from-[#F59E0B] via-[#F43F5E] to-[#E11D48] hover:brightness-110 text-white text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap shadow-lg shadow-[#F43F5E]/25 transition-all"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] rounded-xl bg-gradient-to-l from-[#F59E0B] to-[#F43F5E] hover:brightness-110 text-white text-xs font-bold cursor-pointer whitespace-nowrap shadow-md shadow-[#F43F5E]/20 transition-all"
                   >
-                    <Mic className="w-4 h-4" />
-                    <span>افتح غرفتك الآن</span>
+                    <Mic className="w-3.5 h-3.5" />
+                    <span>افتح غرفة</span>
                   </button>
                 </div>
               </div>
@@ -2067,13 +2060,13 @@ function MawjLiveApp() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+              <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4 md:gap-5">
                 {voiceRooms.map((room, roomIdx) => {
                   const occupied = room.seats.filter((s) => Boolean(s.occupiedByUid));
                   const rank = roomIdx + 1;
                   const rankBadgeClass =
                     rank === 1
-                      ? 'bg-gradient-to-l from-amber-400 to-yellow-300 text-slate-950 shadow-lg shadow-amber-500/35'
+                      ? 'bg-gradient-to-l from-amber-400 to-yellow-300 text-slate-950 shadow-md shadow-amber-500/30'
                       : rank === 2
                         ? 'bg-gradient-to-l from-slate-200 to-slate-400 text-slate-950'
                         : rank === 3
@@ -2102,70 +2095,59 @@ function MawjLiveApp() {
                       key={room.id}
                       type="button"
                       onClick={() => handleEnterRoom(room)}
-                      className={`text-right group rounded-2xl overflow-hidden border transition-all duration-300 cursor-pointer ${
+                      className={`text-right group rounded-2xl overflow-hidden border transition-all duration-300 hover:-translate-y-0.5 cursor-pointer flex flex-col ${
                         vipStyle
                           ? `${vipStyle.cardClass} ${vipStyle.glowShadow}`
-                          : 'bg-[#11131B] border-white/[0.08] hover:border-[#F59E0B]/40'
+                          : 'bg-[#0F121B] border-white/[0.07] hover:border-[#F59E0B]/35'
                       }`}
                     >
-                      <div className="relative aspect-[16/10] overflow-hidden bg-black">
+                      <div className="relative aspect-[4/5] sm:aspect-[16/10] w-full overflow-hidden bg-black">
                         <MediaImage
                           src={room.coverUrl}
                           alt={room.title}
                           fallbackTitle={room.hostName}
-                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                          className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#090A0F] via-[#090A0F]/55 to-transparent" />
-                        <div className="absolute top-3 right-3 left-3 flex items-center justify-between text-[11px] text-white">
-                          <div className="flex items-center gap-1.5">
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#07090F] via-[#07090F]/35 to-black/15" />
+                        <div className="absolute top-2 right-2 left-2 flex items-center justify-between gap-1 text-[10px] text-white">
+                          <div className="flex items-center gap-1 min-w-0">
                             {rank <= 3 && (
                               <span
-                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-extrabold tabular-nums ${rankBadgeClass}`}
-                                title="ترتيب الغرفة حسب الدعم"
+                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-extrabold tabular-nums shrink-0 ${rankBadgeClass}`}
                               >
-                                <Trophy className="w-3 h-3" />
+                                <Trophy className="w-2.5 h-2.5" />
                                 #{rank}
                               </span>
                             )}
-                            <span className="inline-flex items-center gap-1 bg-black/65 backdrop-blur-sm px-2.5 py-1 rounded-lg">
+                            <span className="inline-flex items-center gap-1 bg-black/60 backdrop-blur-sm px-2 py-0.5 rounded-md truncate">
                               {room.isPk ? (
                                 <>
-                                  <Swords className="w-3.5 h-3.5 text-[#F43F5E]" />
-                                  <span>PK صوتي</span>
+                                  <Swords className="w-3 h-3 text-[#F43F5E] shrink-0" />
+                                  <span className="truncate">PK</span>
                                 </>
                               ) : (
                                 <>
-                                  <Mic className="w-3.5 h-3.5 text-[#F59E0B]" />
-                                  <span>{CATEGORY_LABELS[room.category] || 'صوتي'}</span>
+                                  <Mic className="w-3 h-3 text-[#F59E0B] shrink-0" />
+                                  <span className="truncate">{CATEGORY_LABELS[room.category] || 'صوتي'}</span>
                                 </>
                               )}
                             </span>
                           </div>
-                          <div className="flex items-center gap-1.5">
-                            {vipStyle && (
-                              <span
-                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold backdrop-blur-sm ${vipStyle.badgeClass}`}
-                              >
-                                <Crown className="w-3 h-3" />
-                                {VIP_LABELS[hostVip]}
-                              </span>
-                            )}
-                            <span className="inline-flex items-center gap-1 bg-black/65 backdrop-blur-sm px-2.5 py-1 rounded-lg tabular-nums">
-                              <Users className="w-3.5 h-3.5" />
-                              {room.viewerCount.toLocaleString('en-US')}
-                            </span>
-                          </div>
+                          <span className="inline-flex items-center gap-1 bg-black/60 backdrop-blur-sm px-1.5 py-0.5 rounded-md tabular-nums shrink-0">
+                            <Users className="w-3 h-3" />
+                            {room.viewerCount.toLocaleString('en-US')}
+                          </span>
                         </div>
-                        <div className="absolute bottom-3 inset-x-3.5 flex items-end gap-3">
+                        <div className="absolute bottom-2.5 inset-x-2.5 sm:bottom-3 sm:inset-x-3 flex items-end gap-2">
                           <FramedAvatar
                             src={hostAvatar}
                             name={room.hostName}
                             frame={hostFrame}
-                            size="md"
+                            size="sm"
                             showCrown={showHostCrown}
                           />
                           <div className="min-w-0 flex-1 space-y-0.5">
-                            <div className="flex items-center gap-1.5 text-xs font-bold">
+                            <div className="flex items-center gap-1 text-[11px] font-bold">
                               <span
                                 className={`truncate ${
                                   vipStyle ? vipStyle.titleClass : 'text-[#F59E0B]'
@@ -2174,12 +2156,12 @@ function MawjLiveApp() {
                                 {room.hostName}
                               </span>
                               {hostProfile?.isVerified && (
-                                <BadgeCheck className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                                <BadgeCheck className="w-3 h-3 text-sky-400 shrink-0" />
                               )}
-                              {room.isLocked && <Lock className="w-3 h-3 text-amber-300 shrink-0" />}
+                              {room.isLocked && <Lock className="w-2.5 h-2.5 text-amber-300 shrink-0" />}
                             </div>
                             <h2
-                              className={`text-base font-bold font-display line-clamp-1 ${
+                              className={`text-xs sm:text-sm font-bold font-display line-clamp-1 ${
                                 vipStyle ? vipStyle.titleClass : 'text-white'
                               }`}
                             >
@@ -2189,9 +2171,9 @@ function MawjLiveApp() {
                         </div>
                       </div>
 
-                      <div className="p-3.5 flex items-center justify-between gap-3">
-                        <div className="flex items-center -space-x-2 space-x-reverse">
-                          {occupied.slice(0, 5).map((seat) => {
+                      <div className="px-2.5 py-2 sm:p-3 flex items-center justify-between gap-2 mt-auto">
+                        <div className="hidden sm:flex items-center -space-x-2 space-x-reverse">
+                          {occupied.slice(0, 4).map((seat) => {
                             const seatProfile = allProfiles.find((p) => p.uid === seat.occupiedByUid);
                             const seatVip: VipTier = seatProfile?.vipTier || 'none';
                             const seatFrame: AvatarFrameId =
@@ -2218,10 +2200,10 @@ function MawjLiveApp() {
                             );
                           })}
                         </div>
-                        <div className="flex items-center gap-3 text-xs text-slate-300 tabular-nums">
-                          <span>{occupied.length} / 9 مقاعد</span>
-                          <span className="inline-flex items-center gap-1 text-[#F59E0B]">
-                            <Diamond className="w-3.5 h-3.5" />
+                        <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto text-[10px] sm:text-xs text-slate-300 tabular-nums">
+                          <span>{occupied.length}/9</span>
+                          <span className="inline-flex items-center gap-0.5 text-[#F59E0B] font-semibold">
+                            <Diamond className="w-3 h-3" />
                             {room.diamondsEarned.toLocaleString('en-US')}
                           </span>
                         </div>

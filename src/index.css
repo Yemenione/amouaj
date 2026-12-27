@@ -18,7 +18,9 @@
   html,
   body {
     font-family: var(--font-sans);
-    background-color: #090a0f;
+    background-color: #07090f;
+    background-image: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(245, 158, 11, 0.08), transparent 65%);
+    background-attachment: fixed;
     color: #f8fafc;
     color-scheme: dark;
     overflow-x: hidden;
