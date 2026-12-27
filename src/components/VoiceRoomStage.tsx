@@ -2815,34 +2815,27 @@ export function VoiceRoomStage({
               </div>
             </div>
 
-            {/* Reference Seat Architecture: Center Hero Host + Overhead Spotlight + 2 Flanks + 4 Bottom */}
-            <div className="relative max-w-[660px] w-full mx-auto my-auto py-1.5 space-y-4 sm:space-y-6">
+            {/* Symmetric Equal Mic Grid (Yalla / HelloTalk Style): Centered Host + 2 Equal Rows of 4 */}
+            <div className="relative max-w-[460px] sm:max-w-[540px] w-full mx-auto my-auto py-1 space-y-3 sm:space-y-4">
               {/* Warm VIP Overhead Spotlight Cone behind Host */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 w-56 sm:w-72 h-44 sm:h-52 rounded-full blur-3xl opacity-35"
+                className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 w-48 sm:w-64 h-36 sm:h-44 rounded-full blur-3xl opacity-30"
                 style={{
                   background: `radial-gradient(ellipse at top, ${theme.accentHex}AA 0%, transparent 72%)`,
                 }}
               />
-              {/* Upper Tier: Right Flank (2) — Hero Host Center — Left Flank (2) */}
-              <div className="grid grid-cols-[minmax(68px,1fr)_auto_minmax(68px,1fr)] items-center gap-2 sm:gap-5">
-                <div className="flex flex-col items-center gap-3.5 sm:gap-5">
-                  {rightFlank.map((s) => renderGuestSeat(s))}
-                </div>
 
-                <div className="flex items-center justify-center px-1 sm:px-3">
-                  {renderHostSeat(hostSeat)}
-                </div>
-
-                <div className="flex flex-col items-center gap-3.5 sm:gap-5">
-                  {leftFlank.map((s) => renderGuestSeat(s))}
-                </div>
+              {/* Centered Host Seat */}
+              <div className="flex items-center justify-center">
+                {renderHostSeat(hostSeat)}
               </div>
 
-              {/* Bottom Tier: 4 Evenly Spaced Circular Speaker Seats */}
-              <div className="grid grid-cols-4 gap-2 sm:gap-5 justify-items-center">
-                {bottomRow.map((s) => renderGuestSeat(s))}
+              {/* Uniform 2 × 4 Equal Speaker Grid (Seats 2–9) */}
+              <div className="grid grid-cols-4 gap-x-2 gap-y-3.5 sm:gap-x-5 sm:gap-y-5 justify-items-center">
+                {[...rightFlank, ...leftFlank, ...bottomRow]
+                  .sort((a, b) => a.seatIndex - b.seatIndex)
+                  .map((s) => renderGuestSeat(s))}
               </div>
             </div>
           </div>
