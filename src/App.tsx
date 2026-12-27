@@ -1205,12 +1205,24 @@ function MawjLiveApp() {
   };
 
   const handleLikeMoment = async (moment: MomentItem) => {
-    const patch = (m: MomentItem) => (m.id === moment.id ? { ...m, likesCount: m.likesCount + 1 } : m);
+    if (!userProfile) {
+      void handleSignIn();
+      return;
+    }
+    const existing = Array.isArray(moment.likedByUids) ? moment.likedByUids : [];
+    const alreadyLiked = existing.includes(userProfile.uid);
+    const nextLikedBy = alreadyLiked
+      ? existing.filter((u) => u !== userProfile.uid)
+      : [...existing, userProfile.uid];
+    const nextCount = Math.max(0, alreadyLiked ? moment.likesCount - 1 : moment.likesCount + 1);
+
+    const patch = (m: MomentItem) =>
+      m.id === moment.id ? { ...m, likesCount: nextCount, likedByUids: nextLikedBy } : m;
     setPersistedMoments((prev) => prev.map(patch));
-    if (!userProfile) return;
     try {
       await updateDoc(doc(db, 'moments', moment.id), {
-        likesCount: increment(1),
+        likesCount: nextCount,
+        likedByUids: nextLikedBy,
         updatedAt: serverTimestamp(),
       });
     } catch (error) {

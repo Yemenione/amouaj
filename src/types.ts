@@ -249,6 +249,7 @@ export interface MomentItem {
   mediaUrl: string;
   durationLabel?: string;
   likesCount: number;
+  likedByUids?: string[];
   commentsCount: number;
   giftsCount: number;
   createdAt?: unknown;

@@ -291,9 +291,19 @@ export function MomentsView({
                     <button
                       type="button"
                       onClick={() => onLikeMoment(moment)}
-                      className="inline-flex items-center gap-1.5 hover:text-[#F43F5E] transition-colors cursor-pointer tabular-nums min-h-[36px]"
+                      className={`inline-flex items-center gap-1.5 transition-colors cursor-pointer tabular-nums min-h-[36px] ${
+                        userProfile && (moment.likedByUids || []).includes(userProfile.uid)
+                          ? 'text-[#F43F5E] font-bold'
+                          : 'hover:text-[#F43F5E]'
+                      }`}
                     >
-                      <Heart className="w-4 h-4 text-[#F43F5E]" />
+                      <Heart
+                        className={`w-4 h-4 text-[#F43F5E] ${
+                          userProfile && (moment.likedByUids || []).includes(userProfile.uid)
+                            ? 'fill-[#F43F5E]'
+                            : ''
+                        }`}
+                      />
                       <span>{moment.likesCount.toLocaleString('en-US')}</span>
                     </button>
                     <button
