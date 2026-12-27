@@ -188,14 +188,14 @@ export function MomentsView({
   };
 
   return (
-    <section className="space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/[0.08] pb-5">
-        <div className="space-y-1">
-          <h1 className="text-2xl md:text-3xl font-bold font-display text-white balance-text">
+    <section className="space-y-5 md:space-y-7">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-white/[0.06] pb-4">
+        <div className="space-y-0.5">
+          <h1 className="text-xl md:text-2xl font-extrabold font-display text-white balance-text">
             اللحظات
           </h1>
-          <p className="text-sm text-slate-400">
-            شارك لحظاتك وصورك ودعوات الغرف الصوتية المباشرة مع مجتمع موج لايف.
+          <p className="text-xs sm:text-sm text-slate-400">
+            شارك لحظاتك ودعوات الغرف الصوتية المباشرة مع مجتمع موج لايف.
           </p>
         </div>
         <button
@@ -207,7 +207,7 @@ export function MomentsView({
             }
             setCreateOpen(true);
           }}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] rounded-lg bg-[#F43F5E] hover:bg-[#E11D48] text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[40px] rounded-xl bg-gradient-to-l from-[#F59E0B] to-[#F43F5E] hover:brightness-110 text-white text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 shadow-md shadow-[#F43F5E]/20"
         >
           <Plus className="w-4 h-4" />
           <span>نشر لحظة جديدة</span>
@@ -215,13 +215,13 @@ export function MomentsView({
       </div>
 
       {moments.length === 0 ? (
-        <div className="rounded-2xl bg-[#11131B] border border-white/[0.08] p-12 text-center space-y-2">
+        <div className="rounded-2xl bg-[#0F121B] border border-white/[0.07] p-12 text-center space-y-2">
           <ImageIcon className="w-8 h-8 text-slate-500 mx-auto" />
           <p className="text-sm font-semibold text-white">لا توجد لحظات منشورة بعد</p>
           <p className="text-xs text-slate-400">كن أول من يشارك لحظة مع مجتمع موج لايف.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4 md:gap-5">
           {moments.map((moment) => {
             const isMine = Boolean(userProfile && moment.authorId === userProfile.uid && !moment.isDemo);
             const roomMatch = (moment.caption || '').match(/(?:\/r\/|[?&]room=)([a-zA-Z0-9_-]+)/);
