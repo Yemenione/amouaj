@@ -891,28 +891,40 @@ export function LudoGameView({
             <circle cx="50" cy="50" r="15" fill="#0F121B" stroke="#FDE047" strokeWidth="3" />
             {(
               [
-                { color: 'red', x: 18, y: 54 },
-                { color: 'green', x: 50, y: 21 },
-                { color: 'yellow', x: 82, y: 54 },
-                { color: 'blue', x: 50, y: 86 },
+                {
+                  color: 'red',
+                  fill: '#FB7185',
+                  spots: [[14, 38], [14, 62], [27, 45], [27, 55]],
+                },
+                {
+                  color: 'green',
+                  fill: '#34D399',
+                  spots: [[38, 14], [62, 14], [45, 27], [55, 27]],
+                },
+                {
+                  color: 'yellow',
+                  fill: '#FCD34D',
+                  spots: [[86, 38], [86, 62], [73, 45], [73, 55]],
+                },
+                {
+                  color: 'blue',
+                  fill: '#38BDF8',
+                  spots: [[38, 86], [62, 86], [45, 73], [55, 73]],
+                },
               ] as const
             ).map((t) => {
               const pl = activeRoom.players.find((p) => p.color === t.color);
               const done = pl ? pl.pieces.filter((x) => x === 57).length : 0;
               if (done <= 0) return null;
               return (
-                <text
-                  key={t.color}
-                  x={t.x}
-                  y={t.y}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fill="#FFFFFF"
-                  fontSize="18"
-                  fontWeight="900"
-                >
-                  {done}
-                </text>
+                <g key={t.color}>
+                  {t.spots.slice(0, done).map(([cx, cy], idx) => (
+                    <g key={idx}>
+                      <circle cx={cx} cy={cy} r="7.5" fill={t.fill} stroke="#FFFFFF" strokeWidth="2.2" />
+                      <circle cx={cx - 1.5} cy={cy - 1.5} r="2.2" fill="#FFFFFF" opacity="0.6" />
+                    </g>
+                  ))}
+                </g>
               );
             })}
           </svg>
