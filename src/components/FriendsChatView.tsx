@@ -713,14 +713,16 @@ export function FriendsChatView({
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleCallPeer(peerLiveProfile || selectedPeer)}
-                      aria-label="مكالمة صوتية"
-                      className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 flex items-center justify-center cursor-pointer"
-                    >
-                      <Phone className="w-4 h-4" />
-                    </button>
+                    {selectedPeer.uid !== 'official_mawj' && (
+                      <button
+                        type="button"
+                        onClick={() => handleCallPeer(peerLiveProfile || selectedPeer)}
+                        aria-label="مكالمة صوتية"
+                        className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 flex items-center justify-center cursor-pointer"
+                      >
+                        <Phone className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
 

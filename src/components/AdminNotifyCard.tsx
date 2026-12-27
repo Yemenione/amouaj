@@ -2,6 +2,50 @@ import { useState } from 'react';
 import { BellRing, Check, Send, User, Users } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
+const WARNING_PRESETS: Array<{
+  label: string;
+  scope: 'all' | 'user';
+  title: string;
+  body: string;
+}> = [
+  {
+    label: '⚠️ تحذير سلوك',
+    scope: 'user',
+    title: '⚠️ تنبيه رسمي بخصوص السلوك في الغرف الصوتية',
+    body: 'نرجو الالتزام بالاحترام المتبادل وآداب الحوار داخل الغرف الصوتية. تكرار الإساءة أو المضايقة سيؤدي إلى الحظر المؤقت أو الدائم.',
+  },
+  {
+    label: '🚫 تحذير سبام',
+    scope: 'user',
+    title: '🚫 تنبيه بخصوص الإعلانات أو الرسائل المزعجة',
+    body: 'يُمنع نشر الروابط الخارجية أو تكرار الرسائل المزعجة (السبام) داخل الغرف أو الخاص. نرجو التوقف فوراً لتجنب إيقاف الحساب.',
+  },
+  {
+    label: '🔞 محتوى مخالف',
+    scope: 'user',
+    title: '⚠️ مخالفة سياسة المحتوى في موج لايف',
+    body: 'تم رصد محتوى مخالف لقوانين المنصة في حسابك أو غرفتك. نرجو إزالة المخالفة والالتزام بالقواعد للحفاظ على حسابك.',
+  },
+  {
+    label: '⛔ تحذير أخير',
+    scope: 'user',
+    title: '⛔ إنذار نهائي قبل الحظر الدائم',
+    body: 'هذا إنذار نهائي من إدارة موج لايف بعد رصد مخالفات متكررة. أي مخالفة قادمة ستؤدي إلى حظر الحساب نهائياً دون إشعار مسبق.',
+  },
+  {
+    label: '✅ ترحيب / توثيق',
+    scope: 'user',
+    title: '✅ تهانينا! تم توثيق حسابك في موج لايف',
+    body: 'تم منح حسابك علامة التوثيق الرسمية تقديراً لمشاركتك المميزة. نتمنى لك تجربة رائعة وموفقة دائماً!',
+  },
+  {
+    label: '📢 إعلان عام',
+    scope: 'all',
+    title: '📢 إعلان هام من إدارة موج لايف',
+    body: 'أهلاً بكم في موج لايف! نعمل باستمرار على تحسين تجربتكم وإضافة مزايا جديدة. نتمنى لكم أوقاتاً ممتعة وآمنة.',
+  },
+];
+
 export function AdminNotifyCard() {
   const [scope, setScope] = useState<'all' | 'user'>('all');
   const [targetId, setTargetId] = useState('');
@@ -83,6 +127,27 @@ export function AdminNotifyCard() {
             <User className="w-3.5 h-3.5" />
             <span>عضو محدد</span>
           </button>
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <p className="text-[11px] font-semibold text-slate-400">قوالب تحذير وإشعارات جاهزة (اضغط للتعبئة الفورية):</p>
+        <div className="flex flex-wrap gap-1.5">
+          {WARNING_PRESETS.map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() => {
+                setScope(preset.scope);
+                setTitle(preset.title);
+                setBody(preset.body);
+                setError('');
+              }}
+              className="px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-amber-500/20 border border-white/10 hover:border-amber-400/40 text-[11px] font-bold text-slate-200 hover:text-[#FDE68A] cursor-pointer transition-colors"
+            >
+              {preset.label}
+            </button>
+          ))}
         </div>
       </div>
 
