@@ -90,6 +90,53 @@ export default async function handler(req: Req, res: ServerResponse) {
       return sendJson(res, 500, { error: 'تعذر تحديث حالة الحظر.' });
     }
 
+    // Deliver an official notice into the user's private DM Inbox from "إدارة موج لايف"
+    const threadId = `official_mawj__${targetUid}`;
+    const dmText =
+      hours === 0
+        ? '✅ تم فك الحظر عن حسابك من قِبل إدارة موج لايف. يمكنك الآن دخول الغرف الصوتية بحرية.'
+        : hours === -1
+          ? `⛔ تم حظر حسابك نهائياً من دخول الغرف الصوتية.\nالسبب: ${reason || 'مخالفة قوانين الغرف الصوتية'}`
+          : `⚠️ تم منع حسابك مؤقتاً من دخول الغرف الصوتية لمدة ${hours >= 24 ? `${Math.round(hours / 24)} يوم` : `${hours} ساعة`}.\nالسبب: ${reason || 'مخالفة قوانين الغرف الصوتية'}`;
+
+    await fetch(`${base}/rest/v1/dm_threads`, {
+      method: 'POST',
+      headers: { ...adminHeaders, Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify({
+        id: threadId,
+        participant_uids: ['official_mawj', targetUid],
+        participant_map: {
+          official_mawj: {
+            uid: 'official_mawj',
+            displayName: 'إدارة موج لايف',
+            username: 'mawj_official',
+            photoURL: '/logo-sm.jpg',
+            vipTier: 'emperor',
+            isVerified: true,
+          },
+          [targetUid]: {
+            uid: targetUid,
+            displayName: 'عضو',
+          },
+        },
+        last_message: dmText.slice(0, 140),
+        last_sender_id: 'official_mawj',
+        updated_at: new Date().toISOString(),
+      }),
+    });
+
+    await fetch(`${base}/rest/v1/dm_messages`, {
+      method: 'POST',
+      headers: { ...adminHeaders, Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        id: `ban-dm-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        thread_id: threadId,
+        sender_id: 'official_mawj',
+        sender_name: 'إدارة موج لايف',
+        text: dmText,
+      }),
+    });
+
     return sendJson(res, 200, {
       ok: true,
       targetUid,

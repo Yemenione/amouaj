@@ -98,6 +98,51 @@ export default async function handler(req: Req, res: ServerResponse) {
       return sendJson(res, 500, { error: 'تعذر إرسال الإشعار.' });
     }
 
+    // Also deliver directly as a Private DM Message from "إدارة موج لايف" into the user's Inbox
+    if (targetUid) {
+      const threadId = `official_mawj__${targetUid}`;
+      const dmText = body ? `${title}\n${body}` : title;
+      const nowIso = new Date().toISOString();
+
+      await fetch(`${base}/rest/v1/dm_threads`, {
+        method: 'POST',
+        headers: { ...adminHeaders, Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify({
+          id: threadId,
+          participant_uids: ['official_mawj', targetUid],
+          participant_map: {
+            official_mawj: {
+              uid: 'official_mawj',
+              displayName: 'إدارة موج لايف',
+              username: 'mawj_official',
+              photoURL: '/logo-sm.jpg',
+              vipTier: 'emperor',
+              isVerified: true,
+            },
+            [targetUid]: {
+              uid: targetUid,
+              displayName: 'عضو',
+            },
+          },
+          last_message: dmText.slice(0, 140),
+          last_sender_id: 'official_mawj',
+          updated_at: nowIso,
+        }),
+      });
+
+      await fetch(`${base}/rest/v1/dm_messages`, {
+        method: 'POST',
+        headers: { ...adminHeaders, Prefer: 'return=minimal' },
+        body: JSON.stringify({
+          id: `adm-dm-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          thread_id: threadId,
+          sender_id: 'official_mawj',
+          sender_name: 'إدارة موج لايف',
+          text: dmText,
+        }),
+      });
+    }
+
     return sendJson(res, 200, { ok: true, id, targetUid });
   } catch {
     return sendJson(res, 500, { error: 'حدث خطأ أثناء إرسال الإشعار.' });
