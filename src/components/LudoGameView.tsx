@@ -31,6 +31,7 @@ interface LudoGameState {
   dice: number;
   rolled: boolean;
   lastLog: string;
+  consecutiveSixes?: number;
 }
 
 interface LudoRoomRow {
@@ -61,6 +62,16 @@ const COLOR_META: Record<
     homeSlots: Array<[number, number]>;
   }
 > = {
+  red: {
+    name: 'أحمر',
+    token: 'bg-gradient-to-br from-rose-400 to-rose-700',
+    baseBg: 'bg-rose-500',
+    laneBg: 'bg-rose-400/85',
+    soft: 'bg-rose-500/20',
+    border: 'border-rose-400',
+    startIdx: 0,
+    homeSlots: [[1, 1], [1, 4], [4, 1], [4, 4]],
+  },
   green: {
     name: 'أخضر',
     token: 'bg-gradient-to-br from-emerald-400 to-emerald-700',
@@ -69,7 +80,7 @@ const COLOR_META: Record<
     soft: 'bg-emerald-500/20',
     border: 'border-emerald-400',
     startIdx: 13,
-    homeSlots: [[1, 1], [1, 4], [4, 1], [4, 4]],
+    homeSlots: [[1, 10], [1, 13], [4, 10], [4, 13]],
   },
   yellow: {
     name: 'أصفر',
@@ -79,17 +90,7 @@ const COLOR_META: Record<
     soft: 'bg-amber-400/20',
     border: 'border-amber-300',
     startIdx: 26,
-    homeSlots: [[1, 10], [1, 13], [4, 10], [4, 13]],
-  },
-  red: {
-    name: 'أحمر',
-    token: 'bg-gradient-to-br from-rose-400 to-rose-700',
-    baseBg: 'bg-rose-500',
-    laneBg: 'bg-rose-400/85',
-    soft: 'bg-rose-500/20',
-    border: 'border-rose-400',
-    startIdx: 0,
-    homeSlots: [[10, 1], [10, 4], [13, 1], [13, 4]],
+    homeSlots: [[10, 10], [10, 13], [13, 10], [13, 13]],
   },
   blue: {
     name: 'أزرق',
@@ -99,7 +100,7 @@ const COLOR_META: Record<
     soft: 'bg-sky-500/20',
     border: 'border-sky-400',
     startIdx: 39,
-    homeSlots: [[10, 10], [10, 13], [13, 10], [13, 13]],
+    homeSlots: [[10, 1], [10, 4], [13, 1], [13, 4]],
   },
 };
 
@@ -457,6 +458,22 @@ export function LudoGameView({
     await new Promise((r) => setTimeout(r, 340));
     setDiceSpinning(false);
 
+    // Official triple-6 rule: 3 consecutive 6s forfeit the turn
+    const nextSixes = val === 6 ? (activeRoom.state.consecutiveSixes || 0) + 1 : 0;
+    if (nextSixes >= 3) {
+      await persistRoom({
+        ...activeRoom,
+        current_turn: (activeRoom.current_turn + 1) % activeRoom.players.length,
+        state: {
+          dice: val,
+          rolled: false,
+          consecutiveSixes: 0,
+          lastLog: `رمى ${currentPlayer.name} ثلاث ستات متتالية! ضاع الدور.`,
+        },
+      });
+      return;
+    }
+
     const movable = getMovablePieces(currentPlayer, val);
     if (movable.length === 0) {
       const nextTurn = val === 6 ? activeRoom.current_turn : (activeRoom.current_turn + 1) % activeRoom.players.length;
@@ -466,6 +483,7 @@ export function LudoGameView({
         state: {
           dice: val,
           rolled: false,
+          consecutiveSixes: val === 6 ? nextSixes : 0,
           lastLog: `رمى ${currentPlayer.name} (${val}) — لا حركة متاحة، انتقل الدور.`,
         },
       });
@@ -477,6 +495,7 @@ export function LudoGameView({
       state: {
         dice: val,
         rolled: true,
+        consecutiveSixes: nextSixes,
         lastLog: `رمى ${currentPlayer.name} (${val}) — اضغط على القطعة المتوهجة!`,
       },
     };
@@ -754,20 +773,20 @@ export function LudoGameView({
           const key = `${r},${c}`;
           const occupants = boardPiecesMap.get(key) || [];
 
-          const isGreenSlot = (r === 1 || r === 4) && (c === 1 || c === 4);
-          const isYellowSlot = (r === 1 || r === 4) && (c === 10 || c === 13);
-          const isRedSlot = (r === 10 || r === 13) && (c === 1 || c === 4);
-          const isBlueSlot = (r === 10 || r === 13) && (c === 10 || c === 13);
+          const isRedSlot = (r === 1 || r === 4) && (c === 1 || c === 4);
+          const isGreenSlot = (r === 1 || r === 4) && (c === 10 || c === 13);
+          const isBlueSlot = (r === 10 || r === 13) && (c === 1 || c === 4);
+          const isYellowSlot = (r === 10 || r === 13) && (c === 10 || c === 13);
 
           let bgClass = 'bg-[#F8F6F0] border-[0.5px] border-black/15';
           if (r < 6 && c < 6) {
-            bgClass = isGreenSlot ? 'bg-white/95 rounded-full m-[1px] shadow-inner' : 'bg-emerald-600';
-          } else if (r < 6 && c > 8) {
-            bgClass = isYellowSlot ? 'bg-white/95 rounded-full m-[1px] shadow-inner' : 'bg-amber-400';
-          } else if (r > 8 && c < 6) {
             bgClass = isRedSlot ? 'bg-white/95 rounded-full m-[1px] shadow-inner' : 'bg-rose-500';
-          } else if (r > 8 && c > 8) {
+          } else if (r < 6 && c > 8) {
+            bgClass = isGreenSlot ? 'bg-white/95 rounded-full m-[1px] shadow-inner' : 'bg-emerald-600';
+          } else if (r > 8 && c < 6) {
             bgClass = isBlueSlot ? 'bg-white/95 rounded-full m-[1px] shadow-inner' : 'bg-sky-500';
+          } else if (r > 8 && c > 8) {
+            bgClass = isYellowSlot ? 'bg-white/95 rounded-full m-[1px] shadow-inner' : 'bg-amber-400';
           } else if (r >= 6 && r <= 8 && c >= 6 && c <= 8) {
             bgClass = 'bg-gradient-to-br from-amber-400 via-rose-500 to-sky-500';
           } else if (r === 7 && c >= 1 && c <= 5) {
@@ -781,6 +800,10 @@ export function LudoGameView({
           }
 
           const globalIdx = OUTER_TRACK.findIndex(([tr, tc]) => tr === r && tc === c);
+          if (globalIdx === 0) bgClass = 'bg-rose-400 border-[0.5px] border-white/50';
+          else if (globalIdx === 13) bgClass = 'bg-emerald-400 border-[0.5px] border-white/50';
+          else if (globalIdx === 26) bgClass = 'bg-amber-300 border-[0.5px] border-white/50';
+          else if (globalIdx === 39) bgClass = 'bg-sky-400 border-[0.5px] border-white/50';
           const isSafe = globalIdx >= 0 && SAFE_GLOBAL_INDICES.has(globalIdx);
 
           return (
