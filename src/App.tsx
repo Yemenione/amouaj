@@ -101,6 +101,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { FramedAvatar } from './components/FramedAvatar';
 import { FriendsChatView, FriendsSubTab } from './components/FriendsChatView';
 import { GoLiveModal } from './components/GoLiveModal';
+import { LudoGameView } from './components/LudoGameView';
 import { LegalModal } from './components/LegalModal';
 import { MediaImage } from './components/MediaImage';
 import { MomentsView } from './components/MomentsView';
@@ -2495,6 +2496,54 @@ function MawjLiveApp() {
             onToggleAvailability={() => setManualBusy((v) => !v)}
             onStartCall={(peer) => void handleStartCall(peer)}
             onRefreshHistory={() => void loadCallHistory()}
+          />
+        )}
+
+        {activeTab === 'ludo' && (
+          <LudoGameView
+            userProfile={userProfile}
+            allProfiles={allProfiles}
+            onRequireAuth={() => void handleSignIn()}
+            onInviteFriend={async (friend, ludoRoomId, roomTitle) => {
+              if (!userProfile) return;
+              const threadId = pairThreadId(userProfile.uid, friend.uid);
+              const inviteUrl = `${window.location.origin}/?tab=ludo&room=${ludoRoomId}`;
+              const text = `🎲 تعال العب معي لودو في طاولة «${roomTitle}»!\n${inviteUrl}`;
+              await setDoc(
+                doc(db, 'dmThreads', threadId),
+                {
+                  participantUids: [userProfile.uid, friend.uid],
+                  participantMap: {
+                    [userProfile.uid]: {
+                      uid: userProfile.uid,
+                      displayName: userProfile.displayName,
+                      username: userProfile.username || deriveUsername(userProfile.displayName, userProfile.uid),
+                      photoURL: userProfile.photoURL || '',
+                      vipTier: userProfile.vipTier,
+                    },
+                    [friend.uid]: {
+                      uid: friend.uid,
+                      displayName: friend.displayName,
+                      username: friend.username || deriveUsername(friend.displayName, friend.uid),
+                      photoURL: friend.photoURL || '',
+                      vipTier: friend.vipTier,
+                    },
+                  },
+                  lastMessage: `🎲 دعوة للعب لودو: ${roomTitle}`,
+                  lastSenderId: userProfile.uid,
+                  updatedAt: serverTimestamp(),
+                },
+                { merge: true },
+              );
+              await setDoc(doc(db, 'dmMessages', safeId('ludo-inv')), {
+                threadId,
+                senderId: userProfile.uid,
+                senderName: userProfile.displayName,
+                text,
+                createdAt: serverTimestamp(),
+              });
+              showToast(`تمت دعوة ${friend.displayName} لطاولة اللودو!`);
+            }}
           />
         )}
 

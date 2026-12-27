@@ -1,4 +1,4 @@
-export type NavTab = 'live' | 'voice' | 'friends' | 'calls' | 'moments' | 'rankings' | 'wallet' | 'profile';
+export type NavTab = 'live' | 'voice' | 'ludo' | 'friends' | 'calls' | 'moments' | 'rankings' | 'wallet' | 'profile';
 
 export type DmPrivacy = 'friends' | 'everyone';
 

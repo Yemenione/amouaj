@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, Image as ImageIcon, Mic, Phone, Plus, Radio, Trash2, User, Users, X } from 'lucide-react';
+import { Bell, Dices, Image as ImageIcon, Mic, Phone, Plus, Radio, Trash2, User, Users, X } from 'lucide-react';
 import { PROFILE_COVER_PRESETS } from '../lib/royalThemes';
 import { NavTab, UserProfile } from '../types';
 import { MediaImage } from './MediaImage';
@@ -30,6 +30,7 @@ interface TopNavProps {
 const NAV_ITEMS: { id: NavTab; label: string; shortLabel: string; icon: typeof Mic }[] = [
   { id: 'voice', label: 'صوتي', shortLabel: 'صوتي', icon: Mic },
   { id: 'moments', label: 'اللحظات', shortLabel: 'اللحظات', icon: ImageIcon },
+  { id: 'ludo', label: 'لودو', shortLabel: 'لودو', icon: Dices },
   { id: 'friends', label: 'الدردشة', shortLabel: 'الدردشة', icon: Users },
   { id: 'profile', label: 'حسابي', shortLabel: 'حسابي', icon: User },
 ];
@@ -404,19 +405,28 @@ export function TopNav({
             );
           })}
 
-          {/* Center Floating Action Button (+) — Create Voice Room */}
+          {/* Center Featured Tab: Ludo Game */}
           <div className="flex items-center justify-center">
             <button
               type="button"
-              onClick={() => (onQuickCreateVoice || onPrimaryAction)()}
-              aria-label="فتح غرفة صوتية"
-              className="w-12 h-10 -mt-3 rounded-2xl bg-gradient-to-tr from-[#F59E0B] via-[#F43F5E] to-[#E11D48] text-white shadow-[0_6px_22px_rgba(244,63,94,0.45)] border border-white/25 flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+              onClick={() => onSelectTab('ludo')}
+              aria-label="لعبة لودو"
+              className={`flex flex-col items-center justify-center gap-0.5 cursor-pointer active:scale-95 transition-transform ${
+                activeTab === 'ludo' ? 'text-[#FDE047]' : 'text-slate-300'
+              }`}
             >
-              <Plus className="w-6 h-6" strokeWidth={2.6} />
+              <span
+                className={`w-12 h-10 -mt-3 rounded-2xl bg-gradient-to-tr from-[#F59E0B] via-[#F43F5E] to-[#E11D48] text-white shadow-[0_6px_22px_rgba(244,63,94,0.45)] border flex items-center justify-center ${
+                  activeTab === 'ludo' ? 'border-yellow-200 scale-105' : 'border-white/25'
+                }`}
+              >
+                <Dices className="w-5 h-5" />
+              </span>
+              <span className="text-[9px] font-extrabold leading-none">لودو</span>
             </button>
           </div>
 
-          {NAV_ITEMS.slice(2).map((item) => {
+          {NAV_ITEMS.slice(3).map((item) => {
             const Icon = item.icon;
             const isActive =
               activeTab === item.id || (item.id === 'friends' && activeTab === 'calls');
