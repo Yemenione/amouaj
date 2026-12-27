@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 import { VIP_LABELS, VIP_TIERS } from '../data/catalog';
 import { calcCharmLevel, calcWealthLevel } from '../lib/audioEngine';
-import { formatHandle, normalizeUsername } from '../lib/chatUtils';
+import { copyToClipboard, formatHandle, getNumericId, normalizeUsername } from '../lib/chatUtils';
 import { compressImageFile } from '../lib/imageUpload';
 import { supabase } from '../lib/supabase';
 import {
@@ -367,6 +367,15 @@ export function ProfileView({
                   <span dir="ltr" className="font-mono text-sky-300">
                     {formatHandle(userProfile.username, userProfile.displayName, userProfile.uid)}
                   </span>
+                  <button
+                    type="button"
+                    dir="ltr"
+                    onClick={() => void copyToClipboard(getNumericId(userProfile.uid))}
+                    className="px-2 py-0.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] border border-white/10 font-mono text-[11px] font-bold text-[#FDE68A] tabular-nums cursor-pointer transition-colors"
+                    title="انسخ رقم الـ ID الخاص بك"
+                  >
+                    ID: {getNumericId(userProfile.uid)}
+                  </button>
                   {userProfile.country && (
                     <span className="inline-flex items-center gap-1 text-slate-400">
                       <MapPin className="w-3 h-3" />

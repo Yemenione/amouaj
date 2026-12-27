@@ -26,7 +26,7 @@ import {
 import { db, doc, getDoc } from '../lib/db';
 import { VIP_LABELS } from '../data/catalog';
 import { calcCharmLevel, calcWealthLevel } from '../lib/audioEngine';
-import { copyToClipboard, formatHandle } from '../lib/chatUtils';
+import { copyToClipboard, formatHandle, getNumericId } from '../lib/chatUtils';
 import { PROFILE_COVER_PRESETS } from '../lib/royalThemes';
 import { AvatarFrameId, PublicProfile, VirtualGift, VipTier } from '../types';
 import { FramedAvatar } from './FramedAvatar';
@@ -287,27 +287,38 @@ export function PublicProfileModal({
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                const handle = formatHandle(profile?.username || target.username, displayName, target.uid);
-                void copyToClipboard(handle).then((ok) => {
-                  if (ok) {
-                    setCopiedHandle(true);
-                    window.setTimeout(() => setCopiedHandle(false), 1800);
-                  }
-                });
-              }}
-              dir="ltr"
-              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-mono text-sky-300 cursor-pointer transition-colors"
-            >
-              <span>{formatHandle(profile?.username || target.username, displayName, target.uid)}</span>
-              {copiedHandle ? (
-                <Check className="w-3 h-3 text-emerald-400" />
-              ) : (
-                <Copy className="w-3 h-3 text-slate-400" />
-              )}
-            </button>
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => {
+                  const handle = formatHandle(profile?.username || target.username, displayName, target.uid);
+                  void copyToClipboard(handle).then((ok) => {
+                    if (ok) {
+                      setCopiedHandle(true);
+                      window.setTimeout(() => setCopiedHandle(false), 1800);
+                    }
+                  });
+                }}
+                dir="ltr"
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-mono text-sky-300 cursor-pointer transition-colors"
+              >
+                <span>{formatHandle(profile?.username || target.username, displayName, target.uid)}</span>
+                {copiedHandle ? (
+                  <Check className="w-3 h-3 text-emerald-400" />
+                ) : (
+                  <Copy className="w-3 h-3 text-slate-400" />
+                )}
+              </button>
+              <button
+                type="button"
+                dir="ltr"
+                onClick={() => void copyToClipboard(getNumericId(target.uid))}
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-[11px] font-mono font-bold text-[#FDE68A] tabular-nums cursor-pointer transition-colors"
+                title="انسخ رقم ID العضو"
+              >
+                ID: {getNumericId(target.uid)}
+              </button>
+            </div>
 
             <div className="flex items-center gap-2 flex-wrap text-xs text-slate-400">
               <span className="text-[#F59E0B] font-medium inline-flex items-center gap-1">

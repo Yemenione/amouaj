@@ -961,6 +961,22 @@ function MawjLiveApp() {
       });
   }, [allRooms, allProfiles, categoryFilter, roomSearch]);
 
+  const matchedSearchUsers = useMemo(() => {
+    const cleanedQ = roomSearch.trim().toLowerCase().replace(/^(id:|id\s+|#|@)/i, '').trim();
+    if (!cleanedQ) return [];
+    return allProfiles
+      .filter((p) => {
+        const nid = getNumericId(p.uid);
+        return (
+          p.displayName.toLowerCase().includes(cleanedQ) ||
+          nid.includes(cleanedQ) ||
+          Boolean(p.username && p.username.toLowerCase().includes(cleanedQ)) ||
+          p.uid.toLowerCase().includes(cleanedQ)
+        );
+      })
+      .slice(0, 6);
+  }, [allProfiles, roomSearch]);
+
   const allMoments = useMemo(() => persistedMoments, [persistedMoments]);
   const activeRoom = useMemo(
     () => (activeRoomId ? allRooms.find((r) => r.id === activeRoomId) || null : null),
@@ -2066,6 +2082,73 @@ function MawjLiveApp() {
                   </button>
                 )}
               </div>
+
+              {roomSearch.trim() && (
+                <div className="rounded-2xl bg-[#0F121B] border border-amber-400/25 p-2.5 space-y-2 shadow-xl">
+                  {matchedSearchUsers.length > 0 && (
+                    <div className="space-y-1">
+                      <p className="px-2 text-[10px] font-bold text-[#FCD34D]">أعضاء مطابقون ({matchedSearchUsers.length})</p>
+                      {matchedSearchUsers.map((p) => {
+                        const liveHosted = allRooms.find((r) => r.hostId === p.uid);
+                        return (
+                          <button
+                            key={p.uid}
+                            type="button"
+                            onClick={() => {
+                              if (liveHosted) {
+                                handleEnterRoom(liveHosted);
+                                setRoomSearch('');
+                              } else {
+                                setInitialDmPeer(p);
+                                setFriendsSubTab('chats');
+                                setActiveTab('friends');
+                                setRoomSearch('');
+                              }
+                            }}
+                            className="w-full px-2.5 py-2 rounded-xl hover:bg-white/[0.08] flex items-center justify-between gap-2 text-right cursor-pointer transition-colors"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <img
+                                src={p.photoURL || '/logo-sm.jpg'}
+                                alt={p.displayName}
+                                className="w-8 h-8 rounded-full object-cover border border-white/15 shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold text-white truncate">{p.displayName}</p>
+                                <p dir="ltr" className="text-[10px] font-mono text-amber-300/90 tabular-nums text-right">
+                                  ID:{getNumericId(p.uid)}
+                                </p>
+                              </div>
+                            </div>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                                liveHosted
+                                  ? 'bg-[#F43F5E]/20 text-[#FDA4AF] border border-[#F43F5E]/40'
+                                  : 'bg-white/[0.08] text-slate-300'
+                              }`}
+                            >
+                              {liveHosted ? 'بث مباشر · ادخل' : 'مراسلة'}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {voiceRooms.length === 0 && matchedSearchUsers.length === 0 && (
+                    <div className="py-3 text-center space-y-1.5">
+                      <p className="text-xs text-slate-400">لا توجد غرف أو أعضاء مطابقون لـ «{roomSearch.trim()}».</p>
+                      <button
+                        type="button"
+                        onClick={() => setRoomSearch('')}
+                        className="text-[11px] font-bold text-[#FCD34D] hover:underline cursor-pointer"
+                      >
+                        مسح البحث
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="flex items-center gap-1.5 p-1 bg-[#11131B] rounded-xl border border-white/[0.06] overflow-x-auto">
                 {(['all', 'voice', 'pk', 'music', 'gaming', 'talk'] as const).map((cat) => (
