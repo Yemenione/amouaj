@@ -1195,17 +1195,70 @@ export function LudoGameView({
         </div>
       )}
 
+      {/* Full-Screen Victory Celebration & Live Standings Podium Modal */}
       {winner && (
-        <div className="rounded-2xl bg-gradient-to-l from-amber-500/25 via-rose-500/20 to-amber-500/25 border border-amber-300/60 p-4 text-center space-y-2">
-          <Trophy className="w-8 h-8 text-[#FDE047] mx-auto" />
-          <p className="text-base font-extrabold text-white">🎉 مبروك! فاز {winner.name}!</p>
-          <button
-            type="button"
-            onClick={() => setActiveRoom(null)}
-            className="px-5 py-2 rounded-xl bg-[#F59E0B] text-slate-950 text-xs font-extrabold cursor-pointer"
-          >
-            مباراة جديدة
-          </button>
+        <div className="fixed inset-0 z-[130] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-sm rounded-3xl bg-gradient-to-b from-[#231B0E] via-[#12141E] to-[#0B0D14] border-2 border-amber-400/70 p-6 text-center space-y-4 shadow-[0_24px_80px_rgba(245,158,11,0.35)]">
+            <div className="relative mx-auto w-20 h-20 flex items-center justify-center">
+              <div className="absolute inset-0 rounded-full bg-amber-400/25 blur-2xl animate-pulse" />
+              <Trophy className="relative w-14 h-14 text-[#FDE047] drop-shadow-[0_6px_18px_rgba(245,158,11,0.8)] animate-bounce" />
+            </div>
+
+            <div className="space-y-1">
+              <p className="text-xs font-extrabold text-[#FCD34D]">انتهت المباراة!</p>
+              <h2 className="text-xl font-extrabold font-display text-white">
+                🎉 فاز {winner.name} بالمركز الأول!
+              </h2>
+              {selectedStake > 0 && (
+                <p className="text-xs font-bold text-slate-200 inline-flex items-center gap-1 justify-center px-3 py-1 rounded-full bg-slate-300/15 border border-slate-300/35 mt-1">
+                  <span>🪙 الجائزة:</span>
+                  <span className="font-mono text-[#FDE047]">
+                    +{(selectedStake * activeRoom.players.length).toLocaleString('en-US')} فضة لعب
+                  </span>
+                </p>
+              )}
+            </div>
+
+            {/* Standings Podium */}
+            <div className="rounded-2xl bg-black/40 border border-white/10 divide-y divide-white/[0.06] text-right">
+              {[...activeRoom.players]
+                .sort(
+                  (a, b) =>
+                    b.pieces.filter((x) => x === 57).length - a.pieces.filter((x) => x === 57).length,
+                )
+                .map((p, idx) => (
+                  <div key={p.uid} className="px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-extrabold text-amber-300 w-5 text-center">
+                        {idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`}
+                      </span>
+                      <span className={`w-3 h-3 rounded-full border border-white shrink-0 ${COLOR_META[p.color].token}`} />
+                      <span className="font-bold text-white truncate">{p.name}</span>
+                    </div>
+                    <span className="font-mono text-[#FDE68A] tabular-nums shrink-0">
+                      {p.pieces.filter((x) => x === 57).length}/4
+                    </span>
+                  </div>
+                ))}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => handleStartBotGame(activeRoom.players.length === 4 ? 4 : 2)}
+                className="py-2.5 rounded-xl bg-gradient-to-l from-[#F59E0B] to-[#D97706] text-slate-950 text-xs font-extrabold cursor-pointer"
+              >
+                إعادة اللعب
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveRoom(null)}
+                className="py-2.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] border border-white/15 text-white text-xs font-bold cursor-pointer"
+              >
+                العودة للصالة
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </section>
