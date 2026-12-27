@@ -44,6 +44,15 @@
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
   }
+
+  /* Prevent iOS Safari / Android browsers from zooming & shifting the screen when typing */
+  @media (max-width: 768px) {
+    input,
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
+  }
 }
 
 .tabular-nums {

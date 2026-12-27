@@ -1758,8 +1758,9 @@ export function VoiceRoomStage({
   const giftRecipientCandidates = useMemo(() => {
     const seen = new Set<string>();
     const list: Array<GiftRecipient & { avatar: string; isHost: boolean; seatIndex: number }> = [];
+    const myUid = userProfile?.uid || '';
     normalizedSeats.forEach((s) => {
-      if (s.occupiedByUid && !seen.has(s.occupiedByUid)) {
+      if (s.occupiedByUid && s.occupiedByUid !== myUid && !seen.has(s.occupiedByUid)) {
         seen.add(s.occupiedByUid);
         list.push({
           uid: s.occupiedByUid,
@@ -1770,7 +1771,20 @@ export function VoiceRoomStage({
         });
       }
     });
-    if (list.length === 0) {
+    // Also allow gifting other non-seated active members if no one else is seated
+    (liveRoom.activeMembers || []).forEach((m) => {
+      if (m.uid && m.uid !== myUid && !seen.has(m.uid)) {
+        seen.add(m.uid);
+        list.push({
+          uid: m.uid,
+          name: m.displayName || 'عضو',
+          avatar: m.photoURL || '',
+          isHost: m.uid === liveRoom.hostId,
+          seatIndex: -1,
+        });
+      }
+    });
+    if (list.length === 0 && liveRoom.hostId && liveRoom.hostId !== myUid) {
       list.push({
         uid: liveRoom.hostId,
         name: liveRoom.hostName || 'المضيف',
@@ -1780,7 +1794,7 @@ export function VoiceRoomStage({
       });
     }
     return list;
-  }, [normalizedSeats, liveRoom.hostId, liveRoom.hostName, liveRoom.hostAvatar]);
+  }, [normalizedSeats, liveRoom.activeMembers, liveRoom.hostId, liveRoom.hostName, liveRoom.hostAvatar, userProfile?.uid]);
 
   useEffect(() => {
     if (!selectedGiftId && activeGifts.length > 0) {
@@ -1798,7 +1812,8 @@ export function VoiceRoomStage({
     }
     if (!giftRecipientCandidates.some((c) => c.uid === selectedRecipientKey)) {
       const hostMatch = giftRecipientCandidates.find((c) => c.isHost);
-      setSelectedRecipientKey((hostMatch || giftRecipientCandidates[0]).uid);
+      const next = hostMatch || giftRecipientCandidates[0];
+      setSelectedRecipientKey(next ? next.uid : '');
     }
   }, [giftOpen, giftRecipientCandidates, selectedRecipientKey]);
 
@@ -1812,7 +1827,8 @@ export function VoiceRoomStage({
       return giftRecipientCandidates;
     }
     const found = giftRecipientCandidates.find((c) => c.uid === selectedRecipientKey);
-    return found ? [found] : [giftRecipientCandidates[0]];
+    if (found) return [found];
+    return giftRecipientCandidates[0] ? [giftRecipientCandidates[0]] : [];
   }, [selectedRecipientKey, giftRecipientCandidates]);
 
   const totalGiftCoins = selectedGift
@@ -1834,10 +1850,17 @@ export function VoiceRoomStage({
     if (!selectedGift || sendingGift) return;
     if (!canAffordGift) return;
 
-    const targets: GiftRecipient[] = selectedGiftRecipients.map((r) => ({
-      uid: r.uid,
-      name: r.name,
-    }));
+    const targets: GiftRecipient[] = selectedGiftRecipients
+      .filter((r) => r.uid !== userProfile.uid)
+      .map((r) => ({
+        uid: r.uid,
+        name: r.name,
+      }));
+    if (targets.length === 0) {
+      setMicHint('لا يمكنك إرسال هدية لنفسك — اختر عضواً آخر أو انتظر انضمام عضو.');
+      window.setTimeout(() => setMicHint(''), 3200);
+      return;
+    }
     const qty = giftQuantity;
     const recipientLabel = recipientSummaryLabel;
     const totalCoins = selectedGift.coins * qty * targets.length;
