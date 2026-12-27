@@ -1099,6 +1099,12 @@ function MawjLiveApp() {
       const isHost = Boolean(userProfile && room.hostId === userProfile.uid);
       const isMod = Boolean(userProfile && (room.moderatorUids || []).includes(userProfile.uid));
 
+      if (!userProfile && room.allowGuests === false) {
+        showToast('هذه الغرفة للأعضاء المسجلين فقط — سجّل الدخول أولاً.', 'error');
+        setAuthModalOpen(true);
+        return;
+      }
+
       if (userProfile && room.bannedUids?.includes(userProfile.uid) && !isHost) {
         showToast('تم حظرك من دخول هذه الغرفة بواسطة الإدارة.', 'error');
         return;

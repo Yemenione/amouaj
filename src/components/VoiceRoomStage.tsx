@@ -320,6 +320,7 @@ export function VoiceRoomStage({
   const [vipDraft, setVipDraft] = useState<VipTier>(room.minVipTier || 'none');
   const [titleDraft, setTitleDraft] = useState(room.title || '');
   const [allowFreeMicDraft, setAllowFreeMicDraft] = useState(room.allowFreeMic !== false);
+  const [allowGuestsDraft, setAllowGuestsDraft] = useState(room.allowGuests !== false);
   const [wallpaperBusy, setWallpaperBusy] = useState(false);
   const [wallpaperMsg, setWallpaperMsg] = useState('');
   const [exitPromptOpen, setExitPromptOpen] = useState(false);
@@ -731,13 +732,14 @@ export function VoiceRoomStage({
     void listAudioInputDevices().then(setDevices).catch(() => {});
   }, []);
 
-  // Initialize real WebRTC RoomVoiceMesh for persisted rooms
+  // Initialize real WebRTC RoomVoiceMesh for persisted rooms (listen-only for unauthenticated guests!)
   useEffect(() => {
-    if (room.isDemo || !userProfile) return undefined;
+    if (room.isDemo) return undefined;
+    if (!userProfile && liveRoom.allowGuests === false) return undefined;
     const mesh = new RoomVoiceMesh({
       roomId: room.id,
-      myUid: userProfile.uid,
-      myName: userProfile.displayName,
+      myUid: userProfile ? userProfile.uid : guestSessionKeyRef.current,
+      myName: userProfile ? userProfile.displayName : 'زائر',
       callbacks: {
         onPeerLevels: (levels) => setPeerLevels(levels),
         onPeerStates: (states) => setPeerStates(states),
@@ -755,7 +757,7 @@ export function VoiceRoomStage({
       setPeerStates({});
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [room.id, room.isDemo, userProfile?.uid]);
+  }, [room.id, room.isDemo, userProfile?.uid, liveRoom.allowGuests]);
 
   useEffect(() => {
     if (!meshRef.current) return;
@@ -1428,6 +1430,7 @@ export function VoiceRoomStage({
       roomPin: nextPin,
       minVipTier: vipDraft,
       allowFreeMic: allowFreeMicDraft,
+      allowGuests: allowGuestsDraft,
     };
     setLiveRoom((r) => ({ ...r, ...updates }));
     if (!room.isDemo) {
@@ -2873,6 +2876,7 @@ export function VoiceRoomStage({
                   onClick={() => {
                     setTitleDraft(liveRoom.title);
                     setAllowFreeMicDraft(liveRoom.allowFreeMic !== false);
+                    setAllowGuestsDraft(liveRoom.allowGuests !== false);
                     setThemeOpen(true);
                   }}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[42px] rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-white/90 text-xs font-medium cursor-pointer whitespace-nowrap"
@@ -4382,6 +4386,42 @@ export function VoiceRoomStage({
               </p>
             </div>
 
+            {/* Guest Access Setting (Allow / Block unauthenticated visitors) */}
+            <div className="space-y-2 p-3.5 rounded-2xl bg-black/30 border border-white/10">
+              <label className="text-xs font-semibold text-white block">دخول الزوار غير المسجلين</label>
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-black/40 border border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setAllowGuestsDraft(true)}
+                  className={`py-2 rounded-lg text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 transition-colors ${
+                    allowGuestsDraft
+                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/45'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  <span>السماح للزوار</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAllowGuestsDraft(false)}
+                  className={`py-2 rounded-lg text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 transition-colors ${
+                    !allowGuestsDraft
+                      ? 'bg-rose-500/20 text-rose-200 border border-rose-400/45'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  <span>منع الزوار</span>
+                </button>
+              </div>
+              <p className="text-[11px] text-slate-400">
+                {allowGuestsDraft
+                  ? 'يستطيع الزوار دخول الغرفة والاستماع فقط دون مايك أو دردشة حتى يسجلوا الدخول.'
+                  : 'تُغلق الغرفة أمام الزوار غير المسجلين ويُطلب منهم تسجيل الدخول قبل الدخول أو الاستماع.'}
+              </p>
+            </div>
+
             {/* Wallpaper Image Controls (Host & Room Admins) */}
             <div className="space-y-2.5 p-3.5 rounded-2xl bg-black/30 border border-white/10">
               <label className="text-xs font-semibold text-white block">صورة خلفية الغرفة (متاحة للمضيف والمشرفين)</label>
@@ -4898,6 +4938,39 @@ export function VoiceRoomStage({
           </div>
         );
       })()}
+
+      {/* Guest Blocked Gate (when host disables allowGuests) */}
+      {!userProfile && liveRoom.allowGuests === false && (
+        <div className="fixed inset-0 z-[150] bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-sm rounded-3xl bg-gradient-to-b from-[#1B1325] via-[#10121C] to-[#0B0D14] border border-rose-400/45 p-6 text-center space-y-4 shadow-2xl">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-rose-500/15 border border-rose-400/35 flex items-center justify-center text-rose-300">
+              <Lock className="w-7 h-7" />
+            </div>
+            <div className="space-y-1.5">
+              <h2 className="text-lg font-extrabold text-white">الغرفة للأعضاء المسجلين فقط</h2>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                منع مضيف الغرفة دخول الزوار غير المسجلين. سجّل الدخول الآن للدخول والاستماع والمشاركة!
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={onRequireAuth}
+                className="py-2.5 rounded-xl bg-gradient-to-l from-[#F59E0B] to-[#D97706] text-slate-950 text-xs font-extrabold cursor-pointer"
+              >
+                سجّل الدخول
+              </button>
+              <button
+                type="button"
+                onClick={() => onClose()}
+                className="py-2.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] border border-white/15 text-white text-xs font-bold cursor-pointer"
+              >
+                خروج
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Member Public Profile + Full Host/Mod Controls Modal */}
       {selectedProfile && (

@@ -218,6 +218,7 @@ export interface LiveRoom {
   bannedUids?: string[];
   roomMutedAll?: boolean;
   allowFreeMic?: boolean;
+  allowGuests?: boolean;
   activeMembers?: RoomMemberEntry[];
   handRequests?: HandRequestEntry[];
   pinnedMessage?: PinnedMessage | null;
