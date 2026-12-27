@@ -1125,6 +1125,11 @@ export function VoiceRoomStage({
       onRequireAuth();
       return;
     }
+    if (seat.seatIndex === 0 && !isHost) {
+      setMicHint('مقعد المضيف مخصص لصاحب الغرفة فقط.');
+      window.setTimeout(() => setMicHint(''), 2800);
+      return;
+    }
     if (seat.locked && !canModerate) return;
     if (bannedUids.includes(userProfile.uid) && !isHost) return;
 
@@ -1213,7 +1218,9 @@ export function VoiceRoomStage({
       return;
     }
     if (!mySeat) {
-      const freeSeat = normalizedSeats.find((s) => !s.occupiedByUid && (!s.locked || canModerate));
+      const freeSeat = normalizedSeats.find(
+        (s) => (s.seatIndex > 0 || isHost) && !s.occupiedByUid && (!s.locked || canModerate),
+      );
       if (freeSeat) await handleSeatAction(freeSeat);
       return;
     }
@@ -2782,12 +2789,12 @@ export function VoiceRoomStage({
               )}
             </div>
 
-            {/* Centered Mirror Audio Spectrum Waveform */}
+            {/* Centered Compact Audio Spectrum Waveform */}
             <div
               aria-hidden="true"
-              className="max-w-xl w-full mx-auto my-1.5 sm:my-2.5 flex flex-col items-center select-none pointer-events-none"
+              className="max-w-xl w-full mx-auto mt-0.5 mb-1 flex flex-col items-center select-none pointer-events-none"
             >
-              <div className="h-8 sm:h-10 w-full flex items-end justify-center gap-[3px] sm:gap-[5px]">
+              <div className="h-5 sm:h-7 w-full flex items-end justify-center gap-[3px] sm:gap-[5px]">
                 {SPECTRUM_BASE.map((base, idx) => {
                   const amp = hasAnyActiveSpeaker
                     ? Math.min(1, base * (0.58 + (maxRoomLevel / 100) * 0.65 + (idx % 3 === 0 ? 0.16 : 0)))
@@ -2816,7 +2823,7 @@ export function VoiceRoomStage({
             </div>
 
             {/* Symmetric Equal Mic Grid (Yalla / HelloTalk Style): Centered Host + 2 Equal Rows of 4 */}
-            <div className="relative max-w-[460px] sm:max-w-[540px] w-full mx-auto my-auto py-1 space-y-3 sm:space-y-4">
+            <div className="relative max-w-[460px] sm:max-w-[540px] w-full mx-auto mt-0 mb-auto pt-0.5 pb-1 space-y-2.5 sm:space-y-3.5">
               {/* Warm VIP Overhead Spotlight Cone behind Host */}
               <div
                 aria-hidden="true"
