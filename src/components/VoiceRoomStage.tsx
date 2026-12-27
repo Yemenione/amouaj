@@ -749,6 +749,8 @@ export function VoiceRoomStage({
     meshRef.current = mesh;
     mesh.setSpeakerVolume(speakerVolume);
     mesh.start();
+    const initialPeers = occupiedPeerUidsKey ? occupiedPeerUidsKey.split(',') : [];
+    mesh.syncPeers(initialPeers);
 
     return () => {
       mesh.dispose();
@@ -763,7 +765,7 @@ export function VoiceRoomStage({
     if (!meshRef.current) return;
     const uids = occupiedPeerUidsKey ? occupiedPeerUidsKey.split(',') : [];
     meshRef.current.syncPeers(uids);
-  }, [occupiedPeerUidsKey]);
+  }, [occupiedPeerUidsKey, userProfile?.uid, liveRoom.allowGuests]);
 
   useEffect(() => {
     meshRef.current?.setSpeakerVolume(speakerVolume);

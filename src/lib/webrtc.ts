@@ -181,6 +181,10 @@ function makeAudioElement(
   audio.srcObject = stream;
   audio.volume = Math.max(0, Math.min(1, volume));
   audio.muted = muted;
+  // Append to DOM so iOS Safari & Android Chrome always play remote WebRTC audio reliably
+  if (typeof document !== 'undefined' && document.body && !audio.parentNode) {
+    document.body.appendChild(audio);
+  }
   if (typeof document !== 'undefined' && document.body) {
     document.body.appendChild(audio);
   }
