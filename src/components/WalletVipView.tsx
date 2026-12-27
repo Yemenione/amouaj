@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import {
-  ArrowDownLeft,
-  ArrowLeftRight,
   CarFront,
   Check,
   Coins,
   Crown,
   Diamond,
-  Gift,
-  Send,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
 } from 'lucide-react';
 import { COIN_PACKAGES, VIP_LABELS, VIP_TIERS } from '../data/catalog';
 import { VIP_STYLES } from '../lib/royalThemes';
@@ -50,34 +49,27 @@ interface WalletVipViewProps {
 
 export function WalletVipView({
   userProfile,
-  allProfiles = [],
-  transactions,
   onRequireAuth,
   onBackToProfile,
-  onTopUp,
   onPurchaseVip,
-  onConvertDiamonds,
-  onTransferCoins,
-  onClaimDailyReward,
   ownedInventoryKeys = new Set(),
   onBuyStoreItem,
   onEquipFrame,
 }: WalletVipViewProps) {
+  const [activeTab, setActiveTab] = useState<'recharge' | 'store' | 'vip'>('recharge');
+  const [selectedPackId, setSelectedPackId] = useState<string>(
+    () => COIN_PACKAGES.find((p) => p.featured)?.id || COIN_PACKAGES[0]?.id || '',
+  );
   const [previewVehicle, setPreviewVehicle] = useState<{
     name: string;
     tierId: Exclude<VipTier, 'none'>;
     tierName: string;
   } | null>(null);
-  const [convertAmount, setConvertAmount] = useState('500');
-  const [transferRecipient, setTransferRecipient] = useState('');
-  const [transferAmount, setTransferAmount] = useState('100');
-  const [transferNote, setTransferNote] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [stripeNotice, setStripeNotice] = useState('');
-  const [txFilter, setTxFilter] = useState<'all' | 'topup' | 'gift' | 'vip'>('all');
 
-  const filteredTransactions =
-    txFilter === 'all' ? transactions : transactions.filter((t) => t.type === txFilter);
+  const selectedPack =
+    COIN_PACKAGES.find((p) => p.id === selectedPackId) || COIN_PACKAGES[0];
 
   const handleTopUp = async (pack: CoinPackage) => {
     if (!userProfile) {
@@ -104,9 +96,9 @@ export function WalletVipView({
         }
       }
       const errBody = (await res.json().catch(() => ({}))) as { code?: string; error?: string };
-      setStripeNotice(errBody.error || `تعذر بدء الدفع عبر Stripe (${res.status}). يرجى المحاولة مجدداً.`);
+      setStripeNotice(errBody.error || `تعذر بدء الدفع (${res.status}). حاول مجدداً.`);
     } catch {
-      setStripeNotice('تعذر الاتصال ببوابة الدفع Stripe حالياً. يرجى المحاولة مجدداً.');
+      setStripeNotice('تعذر الاتصال ببوابة الدفع حالياً. حاول مجدداً.');
     } finally {
       setBusyId(null);
     }
@@ -125,60 +117,13 @@ export function WalletVipView({
     }
   };
 
-  const handleConvertSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!userProfile) {
-      onRequireAuth();
-      return;
-    }
-    const amt = Math.max(100, Math.floor(Number(convertAmount) || 0));
-    setBusyId('convert');
-    try {
-      await onConvertDiamonds?.(amt);
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const handleTransferSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!userProfile) {
-      onRequireAuth();
-      return;
-    }
-    if (!transferRecipient) return;
-    const amt = Math.max(10, Math.floor(Number(transferAmount) || 0));
-    setBusyId('transfer');
-    try {
-      await onTransferCoins?.(transferRecipient, amt, transferNote.trim());
-      setTransferNote('');
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const handleDailyReward = async () => {
-    if (!userProfile) {
-      onRequireAuth();
-      return;
-    }
-    setBusyId('daily');
-    try {
-      await onClaimDailyReward?.();
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const transferCandidates = allProfiles.filter((p) => p.uid !== userProfile?.uid);
-
   const triggerPreview = (tier: VipTierConfig) => {
     setPreviewVehicle({ name: tier.vehicleName, tierId: tier.id, tierName: tier.name });
     window.setTimeout(() => setPreviewVehicle(null), 4000);
   };
 
   return (
-    <section className="space-y-10 relative">
+    <section className="max-w-3xl mx-auto space-y-5 relative pb-8">
       {previewVehicle && (
         <div
           className={`fixed top-20 left-1/2 -translate-x-1/2 z-[100] animate-entrance-banner px-5 py-3 rounded-2xl flex items-center gap-3 max-w-[92vw] ${VIP_STYLES[previewVehicle.tierId].bannerClass}`}
@@ -193,145 +138,187 @@ export function WalletVipView({
         </div>
       )}
 
-      {/* Wallet Overview */}
-      <div className="space-y-5">
-        {onBackToProfile && (
-          <button
-            type="button"
-            onClick={onBackToProfile}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-slate-200 cursor-pointer"
-          >
-            <span>→</span>
-            <span>العودة إلى حسابي</span>
-          </button>
-        )}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-white/[0.06] pb-4">
-          <div className="space-y-0.5">
-            <h1 className="text-xl md:text-2xl font-extrabold font-display text-white">
-              المحفظة وعضويات VIP
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-400">
-              اشحن رصيد العملات لإرسال الهدايا المتحركة وتفعيل مركبات الدخول الملكية والسوق.
-            </p>
-          </div>
-          {!userProfile && (
+      {/* Compact Top Bar */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          {onBackToProfile && (
             <button
               type="button"
-              onClick={onRequireAuth}
-              className="px-4 py-2.5 rounded-xl bg-gradient-to-l from-[#F59E0B] to-[#F43F5E] hover:brightness-110 text-white text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap shadow-md shadow-[#F43F5E]/20"
+              onClick={onBackToProfile}
+              aria-label="العودة إلى حسابي"
+              className="w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-sm font-bold text-slate-200 flex items-center justify-center cursor-pointer shrink-0"
             >
-              تسجيل الدخول لعرض رصيدك
+              →
             </button>
           )}
+          <h1 className="text-lg sm:text-xl font-extrabold font-display text-white truncate">
+            المحفظة
+          </h1>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
-          <div className="p-5 rounded-2xl bg-gradient-to-b from-amber-500/10 to-[#0F121B] border border-amber-400/20 space-y-1.5">
-            <div className="flex items-center justify-between text-xs text-amber-200/80">
-              <span>رصيد العملات</span>
-              <Coins className="w-4 h-4 text-[#F59E0B]" />
-            </div>
-            <p className="text-2xl md:text-3xl font-extrabold font-display text-white tabular-nums">
-              {userProfile ? userProfile.coins.toLocaleString('en-US') : '0'}
-            </p>
-            <p className="text-[11px] text-slate-400">متاحة للهدايا والسوق و VIP</p>
-          </div>
+        {!userProfile ? (
+          <button
+            type="button"
+            onClick={onRequireAuth}
+            className="px-4 py-2 rounded-full bg-gradient-to-l from-[#F59E0B] to-[#F43F5E] text-white text-xs font-bold cursor-pointer shrink-0"
+          >
+            تسجيل الدخول
+          </button>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-[11px] font-bold text-[#FCD34D] shrink-0">
+            <Crown className="w-3.5 h-3.5" />
+            <span>{VIP_LABELS[userProfile.vipTier]}</span>
+          </span>
+        )}
+      </div>
 
-          <div className="p-5 rounded-2xl bg-gradient-to-b from-sky-500/10 to-[#0F121B] border border-sky-400/20 space-y-1.5">
-            <div className="flex items-center justify-between text-xs text-sky-200/80">
-              <span>الماسات</span>
-              <Diamond className="w-4 h-4 text-sky-400" />
-            </div>
-            <p className="text-2xl md:text-3xl font-extrabold font-display text-white tabular-nums">
-              {userProfile ? userProfile.diamonds.toLocaleString('en-US') : '0'}
-            </p>
-            <p className="text-[11px] text-slate-400">
-              مجموع الماسات من الهدايا التي استلمتها.
-            </p>
-          </div>
+      {/* Sleek Unified Balance Card (TikTok / Bigo style) */}
+      <div className="rounded-3xl bg-gradient-to-l from-[#1C160C] via-[#121520] to-[#0E1624] border border-amber-400/25 p-5 flex items-center justify-between gap-4 shadow-xl shadow-black/30">
+        <div className="space-y-1 min-w-0">
+          <p className="text-[11px] text-amber-200/80 inline-flex items-center gap-1.5 font-semibold">
+            <Coins className="w-3.5 h-3.5 text-[#F59E0B]" />
+            <span>رصيد العملات</span>
+          </p>
+          <p className="text-3xl sm:text-4xl font-extrabold font-display text-white tabular-nums tracking-tight">
+            {userProfile ? userProfile.coins.toLocaleString('en-US') : '0'}
+          </p>
+        </div>
 
-          <div className="p-5 rounded-2xl bg-[#0F121B] border border-white/[0.07] space-y-1.5">
-            <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>المستوى الحالي</span>
-              <Crown className="w-4 h-4 text-[#F59E0B]" />
-            </div>
-            <p className="text-2xl md:text-3xl font-extrabold font-display text-white">
-              {userProfile ? VIP_LABELS[userProfile.vipTier] : 'زائر'}
-            </p>
-            <p className="text-[11px] text-slate-400">يحصل الأعضاء الجدد على 2,500 عملة ترحيبية</p>
-          </div>
+        <div className="h-12 w-px bg-white/10 shrink-0" />
+
+        <div className="space-y-1 text-left shrink-0">
+          <p className="text-[11px] text-sky-200/80 inline-flex items-center gap-1.5 font-semibold">
+            <Diamond className="w-3.5 h-3.5 text-sky-400" />
+            <span>الماسات</span>
+          </p>
+          <p className="text-xl sm:text-2xl font-extrabold font-display text-sky-100 tabular-nums">
+            {userProfile ? userProfile.diamonds.toLocaleString('en-US') : '0'}
+          </p>
         </div>
       </div>
 
-      {/* Coin Packages */}
-      <div className="space-y-4">
-        <div className="space-y-1">
-          <h2 className="text-xl font-bold font-display text-white">شحن العملات عبر Stripe</h2>
-          <p className="text-xs text-slate-400">
-            ادفع بأمان بالبطاقة البنكية أو Apple Pay عبر Stripe لشراء العملات وإرسال الهدايا وتفعيل VIP.
-          </p>
+      {/* Segmented App-Style Tabs */}
+      <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[#0F121B] border border-white/[0.08]">
+        <button
+          type="button"
+          onClick={() => setActiveTab('recharge')}
+          className={`py-2.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+            activeTab === 'recharge'
+              ? 'bg-gradient-to-l from-[#F59E0B] to-[#D97706] text-slate-950 shadow-md'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <Coins className="w-3.5 h-3.5" />
+          <span>شحن</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('store')}
+          className={`py-2.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+            activeTab === 'store'
+              ? 'bg-gradient-to-l from-[#F59E0B] to-[#D97706] text-slate-950 shadow-md'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <ShoppingBag className="w-3.5 h-3.5" />
+          <span>المتجر</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('vip')}
+          className={`py-2.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+            activeTab === 'vip'
+              ? 'bg-gradient-to-l from-[#F59E0B] to-[#D97706] text-slate-950 shadow-md'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <Crown className="w-3.5 h-3.5" />
+          <span>VIP</span>
+        </button>
+      </div>
+
+      {/* TAB 1: SLEEK RECHARGE SHEET */}
+      {activeTab === 'recharge' && (
+        <div className="rounded-3xl bg-[#0F121B] border border-white/[0.08] p-4 sm:p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm sm:text-base font-bold text-white inline-flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[#F59E0B]" />
+              <span>اختر باقة الشحن</span>
+            </h2>
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-300/90">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>دفع آمن</span>
+            </span>
+          </div>
+
           {stripeNotice && (
-            <p className="text-xs text-[#FCD34D] bg-[#F59E0B]/10 border border-[#F59E0B]/30 rounded-xl px-3 py-2 mt-2">
+            <p className="text-xs text-[#FCD34D] bg-[#F59E0B]/10 border border-[#F59E0B]/30 rounded-xl px-3 py-2">
               {stripeNotice}
             </p>
           )}
-        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-          {COIN_PACKAGES.map((pack) => {
-            const total = pack.coins + pack.bonusCoins;
-            const anchorText =
-              total >= 10000
-                ? `≈ ${Math.floor(total / 5000)} قلاع ذهبية أو ${Math.floor(total / 2500)} طائرات`
-                : total >= 5000
-                  ? `≈ ${Math.floor(total / 2500)} طائرات خاصة أو قلعة ذهبية`
-                  : total >= 2000
-                    ? `≈ ${Math.floor(total / 500)} سيارات فاخرة أو تاجين`
-                    : `≈ ${Math.floor(total / 20)} وردة أو سيارة فاخرة`;
-            return (
-            <div
-              key={pack.id}
-              className={`relative p-5 rounded-2xl flex flex-col justify-between gap-4 border transition-all hover:-translate-y-0.5 ${
-                pack.featured
-                  ? 'bg-gradient-to-b from-amber-500/12 via-[#151824] to-[#0F121B] border-[#F59E0B]/55 shadow-lg shadow-[#F59E0B]/10'
-                  : 'bg-[#0F121B] border-white/[0.07] hover:border-white/15'
-              }`}
+          {/* Compact 2-Column Mobile Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+            {COIN_PACKAGES.map((pack) => {
+              const isSelected = selectedPack?.id === pack.id;
+              return (
+                <button
+                  key={pack.id}
+                  type="button"
+                  onClick={() => setSelectedPackId(pack.id)}
+                  className={`relative p-3.5 rounded-2xl border flex flex-col items-center justify-center gap-1.5 text-center transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-gradient-to-b from-amber-500/20 to-[#151824] border-[#F59E0B] ring-2 ring-[#F59E0B]/35 scale-[1.01]'
+                      : 'bg-black/35 border-white/[0.08] hover:border-white/20'
+                  }`}
+                >
+                  {pack.featured && (
+                    <span className="absolute -top-2 px-2 py-0.5 rounded-full bg-gradient-to-l from-[#F59E0B] to-[#F43F5E] text-white text-[9px] font-extrabold shadow">
+                      الأشهر
+                    </span>
+                  )}
+                  <div className="w-9 h-9 rounded-full bg-amber-500/15 flex items-center justify-center">
+                    <Coins className="w-5 h-5 text-[#FCD34D]" />
+                  </div>
+                  <p className="text-base sm:text-lg font-extrabold font-display text-white tabular-nums leading-tight">
+                    {pack.coins.toLocaleString('en-US')}
+                  </p>
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[10px] font-bold tabular-nums">
+                    +{pack.bonusCoins.toLocaleString('en-US')} هدية
+                  </span>
+                  <p className="text-xs font-extrabold text-[#FCD34D] tabular-nums pt-0.5">
+                    ${pack.priceUsd.toFixed(2)}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Primary Instant Checkout Button */}
+          {selectedPack && (
+            <button
+              type="button"
+              disabled={busyId === selectedPack.id}
+              onClick={() => void handleTopUp(selectedPack)}
+              className="w-full py-3.5 rounded-2xl bg-gradient-to-l from-[#F59E0B] via-[#F59E0B] to-[#D97706] hover:brightness-110 disabled:opacity-60 text-slate-950 text-sm font-extrabold cursor-pointer shadow-lg shadow-[#F59E0B]/20 flex items-center justify-center gap-2 tabular-nums"
             >
-              {pack.featured && (
-                <span className="absolute -top-2.5 left-4 px-2.5 py-0.5 rounded-full bg-gradient-to-l from-[#F59E0B] to-[#F43F5E] text-white text-[10px] font-extrabold shadow">
-                  الأكثر طلباً
-                </span>
-              )}
-              <div className="space-y-1.5">
-                <p className="text-xs text-slate-400">{pack.label}</p>
-                <p className="text-2xl font-extrabold font-display text-white tabular-nums">
-                  {pack.coins.toLocaleString('en-US')} عملة
-                </p>
-                <p className="text-xs font-semibold text-[#F59E0B] tabular-nums">
-                  + {pack.bonusCoins.toLocaleString('en-US')} عملة إضافية مجاناً
-                </p>
-                <p className="text-[11px] text-slate-400 pt-1">{anchorText}</p>
-              </div>
-              <button
-                type="button"
-                disabled={busyId === pack.id}
-                onClick={() => handleTopUp(pack)}
-                className={`w-full py-2.5 min-h-[42px] rounded-xl text-sm font-bold transition-all cursor-pointer tabular-nums ${
-                  pack.featured
-                    ? 'bg-gradient-to-l from-[#F59E0B] to-[#D97706] hover:brightness-110 text-slate-950'
-                    : 'bg-white/[0.07] hover:bg-white/[0.14] text-white'
-                }`}
-              >
-                {busyId === pack.id ? 'جاري الشحن...' : `شحن الآن · $${pack.priceUsd.toFixed(2)}`}
-              </button>
-            </div>
-            );
-          })}
-        </div>
-      </div>
+              <Coins className="w-4 h-4" />
+              <span>
+                {busyId === selectedPack.id
+                  ? 'جاري فتح بوابة الدفع الآمنة...'
+                  : `شحن ${(selectedPack.coins + selectedPack.bonusCoins).toLocaleString('en-US')} عملة · $${selectedPack.priceUsd.toFixed(2)}`}
+              </span>
+            </button>
+          )}
 
-      {/* Store / Market (Frames, Entry Vehicles, Gifts) */}
-      {onBuyStoreItem && (
+          <p className="text-[10px] text-center text-slate-500">
+            يدعم البطاقات البنكية و Apple Pay و Google Pay · تُضاف العملات لحسابك تلقائياً فور الدفع.
+          </p>
+        </div>
+      )}
+
+      {/* TAB 2: STORE / MARKET */}
+      {activeTab === 'store' && onBuyStoreItem && (
         <StoreSection
           userProfile={userProfile}
           ownedKeys={ownedInventoryKeys}
@@ -345,44 +332,34 @@ export function WalletVipView({
         />
       )}
 
-      {/* VIP Tiers */}
-      <div className="space-y-4">
-        <div className="space-y-1">
-          <h2 className="text-xl font-bold font-display text-white">عضويات VIP والغرف الخاصة</h2>
-          <p className="text-xs text-slate-400">
-            اشترك لفتح وإنشاء غرف خاصة بكبار المشتركين، إظهار مركبة دخولك الملكية، والتمتع بشارات وإطارات حصرية.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* TAB 3: VIP TIERS */}
+      {activeTab === 'vip' && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           {VIP_TIERS.map((tier) => {
             const isCurrent = userProfile?.vipTier === tier.id;
             const style = VIP_STYLES[tier.id];
             return (
               <div
                 key={tier.id}
-                className={`p-5 rounded-3xl border flex flex-col justify-between gap-5 transition-all ${style.cardClass} ${style.glowShadow}`}
+                className={`p-4 sm:p-5 rounded-3xl border flex flex-col justify-between gap-4 transition-all ${style.cardClass} ${style.glowShadow}`}
               >
-                <div className="space-y-4">
-                  <div className="space-y-2">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
                     <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${style.badgeClass}`}>
                       <Crown className="w-3 h-3" />
                       <span>{tier.name}</span>
                     </span>
-                    <h3 className={`text-xl font-extrabold font-display ${style.titleClass}`}>
-                      {tier.name}
-                    </h3>
-                    <p className="text-sm text-white font-bold tabular-nums">
+                    <span className="text-xs font-extrabold text-white tabular-nums">
                       {tier.priceCoins.toLocaleString('en-US')} عملة
-                    </p>
-                    <p className="text-xs text-slate-300/90 inline-flex items-center gap-1.5">
-                      <CarFront className="w-3.5 h-3.5 text-slate-300 shrink-0" />
-                      <span>{tier.vehicleName}</span>
-                    </p>
+                    </span>
                   </div>
-                  <ul className="space-y-2 text-xs text-slate-200/90">
-                    {tier.perks.map((perk) => (
-                      <li key={perk} className="flex items-start gap-2">
+                  <p className="text-xs text-slate-200/90 inline-flex items-center gap-1.5">
+                    <CarFront className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+                    <span>{tier.vehicleName}</span>
+                  </p>
+                  <ul className="space-y-1.5 text-[11px] text-slate-200/85">
+                    {tier.perks.slice(0, 3).map((perk) => (
+                      <li key={perk} className="flex items-start gap-1.5">
                         <Check className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#F59E0B]" />
                         <span>{perk}</span>
                       </li>
@@ -390,204 +367,35 @@ export function WalletVipView({
                   </ul>
                 </div>
 
-                <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => triggerPreview(tier)}
-                    className="w-full py-2.5 rounded-xl border border-white/15 bg-black/25 text-xs font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
+                    className="py-2 rounded-xl border border-white/15 bg-black/25 text-[11px] font-semibold text-white hover:bg-white/10 cursor-pointer"
                   >
-                    معاينة تأثير الدخول الملكي
+                    معاينة
                   </button>
                   <button
                     type="button"
                     disabled={isCurrent || busyId === tier.id}
-                    onClick={() => handleVip(tier)}
-                    className={`w-full py-2.5 min-h-[42px] rounded-xl text-sm font-extrabold transition-all cursor-pointer ${
+                    onClick={() => void handleVip(tier)}
+                    className={`py-2 rounded-xl text-[11px] font-extrabold cursor-pointer ${
                       isCurrent
                         ? 'bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 cursor-default'
                         : style.buttonClass
                     }`}
                   >
                     {isCurrent
-                      ? 'العضوية مفعلة ✓'
+                      ? 'مفعّل ✓'
                       : busyId === tier.id
-                        ? 'جاري التفعيل...'
-                        : 'تفعيل العضوية الآن'}
+                        ? '...'
+                        : 'تفعيل'}
                   </button>
                 </div>
               </div>
             );
           })}
         </div>
-      </div>
-
-      {/* Instant Diamond -> Coin Converter */}
-      <form
-        onSubmit={handleConvertSubmit}
-        className="p-5 md:p-6 rounded-3xl bg-gradient-to-l from-[#181623] via-[#11131B] to-[#0E1520] border border-sky-400/25 space-y-4"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="space-y-1">
-            <h2 className="text-lg font-bold font-display text-white inline-flex items-center gap-2">
-              <ArrowLeftRight className="w-5 h-5 text-sky-400" />
-              <span>تحويل الماسات إلى عملات فوراً</span>
-            </h2>
-            <p className="text-xs text-slate-400">
-              حوّل أرباحك من الماسات إلى عملات لإرسال الهدايا أو تفعيل VIP (1 ماسة = 1 عملة · الحد الأدنى 100).
-            </p>
-          </div>
-          {userProfile && (
-            <span className="text-xs font-semibold text-sky-300 tabular-nums whitespace-nowrap">
-              المتاح: {userProfile.diamonds.toLocaleString('en-US')} ماسة
-            </span>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 items-end">
-          <div className="space-y-2">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {[100, 500, 1000].map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => setConvertAmount(String(preset))}
-                  className="px-3 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-slate-200 cursor-pointer tabular-nums"
-                >
-                  {preset.toLocaleString('en-US')}
-                </button>
-              ))}
-              {userProfile && userProfile.diamonds >= 100 && (
-                <button
-                  type="button"
-                  onClick={() => setConvertAmount(String(userProfile.diamonds))}
-                  className="px-3 py-1 rounded-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-xs font-semibold text-sky-300 cursor-pointer"
-                >
-                  تحويل الكل
-                </button>
-              )}
-            </div>
-            <input
-              type="number"
-              min={100}
-              step={50}
-              value={convertAmount}
-              onChange={(e) => setConvertAmount(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white tabular-nums focus:outline-none focus:border-sky-400"
-              placeholder="عدد الماسات للتحويل"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={busyId === 'convert'}
-            className="px-6 py-2.5 min-h-[44px] rounded-xl bg-gradient-to-l from-sky-500 to-cyan-500 hover:brightness-110 disabled:opacity-60 text-slate-950 text-sm font-bold cursor-pointer whitespace-nowrap"
-          >
-            {busyId === 'convert'
-              ? 'جاري التحويل...'
-              : `تحويل إلى ${Math.max(0, Math.floor(Number(convertAmount) || 0)).toLocaleString('en-US')} عملة`}
-          </button>
-        </div>
-      </form>
-
-      {/* Daily Check-In Reward */}
-      {onClaimDailyReward && (
-        <div className="p-5 rounded-3xl bg-gradient-to-l from-[#F59E0B]/20 via-[#15131B] to-[#0E131D] border border-[#F59E0B]/35 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-[#F59E0B]/20 text-[#FCD34D] flex items-center justify-center shrink-0">
-              <Gift className="w-6 h-6" />
-            </div>
-            <div className="space-y-0.5">
-              <h2 className="text-base font-bold font-display text-white">مكافأة الدخول اليومي</h2>
-              <p className="text-xs text-slate-300">
-                استلم <strong className="text-[#FCD34D]">+150 عملة مجانية</strong> كل 20 ساعة لدعم أصدقائك.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            disabled={busyId === 'daily'}
-            onClick={() => void handleDailyReward()}
-            className="px-5 py-2.5 min-h-[42px] rounded-xl bg-gradient-to-l from-[#F59E0B] to-[#D97706] hover:brightness-110 disabled:opacity-60 text-slate-950 text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap shrink-0"
-          >
-            {busyId === 'daily' ? 'جاري الاستلام...' : 'استلام المكافأة اليومية'}
-          </button>
-        </div>
-      )}
-
-      {/* Direct User-to-User Coin Transfer */}
-      {onTransferCoins && (
-        <form
-          onSubmit={handleTransferSubmit}
-          className="p-5 md:p-6 rounded-3xl bg-gradient-to-l from-[#1C1420] via-[#11131B] to-[#0F141D] border border-[#F43F5E]/25 space-y-4"
-        >
-          <div className="space-y-1">
-            <h2 className="text-lg font-bold font-display text-white inline-flex items-center gap-2">
-              <Send className="w-5 h-5 text-[#F43F5E]" />
-              <span>تحويل عملات مباشر إلى عضو</span>
-            </h2>
-            <p className="text-xs text-slate-400">
-              تصل العملات إلى محفظة العضو المختار مباشرة وفوراً (الحد الأدنى 10 عملات).
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <select
-              required
-              value={transferRecipient}
-              onChange={(e) => setTransferRecipient(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-xs sm:text-sm text-white focus:outline-none focus:border-[#F43F5E]"
-            >
-              <option value="">اختر العضو المستلم...</option>
-              {transferCandidates.map((p) => (
-                <option key={p.uid} value={p.uid}>
-                  {p.displayName} {p.username ? `(@${p.username})` : ''}
-                </option>
-              ))}
-            </select>
-
-            <input
-              type="number"
-              min={10}
-              step={10}
-              value={transferAmount}
-              onChange={(e) => setTransferAmount(e.target.value)}
-              placeholder="عدد العملات"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-xs sm:text-sm text-white tabular-nums focus:outline-none focus:border-[#F43F5E]"
-            />
-
-            <input
-              type="text"
-              maxLength={80}
-              value={transferNote}
-              onChange={(e) => setTransferNote(e.target.value)}
-              placeholder="ملاحظة قصيرة (اختياري)"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#F43F5E]"
-            />
-          </div>
-
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {[50, 100, 500, 1000].map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => setTransferAmount(String(preset))}
-                  className="px-3 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-slate-200 cursor-pointer tabular-nums"
-                >
-                  {preset.toLocaleString('en-US')}
-                </button>
-              ))}
-            </div>
-            <button
-              type="submit"
-              disabled={busyId === 'transfer' || !transferRecipient}
-              className="px-6 py-2.5 min-h-[42px] rounded-xl bg-gradient-to-l from-[#F43F5E] to-[#E11D48] hover:brightness-110 disabled:opacity-50 text-white text-sm font-bold cursor-pointer whitespace-nowrap"
-            >
-              {busyId === 'transfer'
-                ? 'جاري التحويل...'
-                : `إرسال ${Math.max(0, Math.floor(Number(transferAmount) || 0)).toLocaleString('en-US')} عملة مباشرة`}
-            </button>
-          </div>
-        </form>
       )}
     </section>
   );
