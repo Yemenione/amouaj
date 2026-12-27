@@ -92,6 +92,7 @@ import {
   WalletTransaction,
 } from './types';
 import { CallOverlay } from './components/CallOverlay';
+import { DraggableMiniRoom } from './components/DraggableMiniRoom';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FramedAvatar } from './components/FramedAvatar';
 import { FriendsChatView, FriendsSubTab } from './components/FriendsChatView';
@@ -2615,71 +2616,22 @@ function MawjLiveApp() {
         </div>
       )}
 
-      {/* Compact Floating Mini-Room Pill (owner background icon + live listener count!) */}
+      {/* Sleek Draggable Floating Mini-Room Player */}
       {activeRoom && roomMinimized && (() => {
         const miniHost = allProfiles.find((p) => p.uid === activeRoom.hostId);
-        const miniCoverUrl = miniHost?.coverUrl || activeRoom.coverUrl || miniHost?.photoURL || activeRoom.hostAvatar || '';
-        const miniPreset = miniCoverUrl.startsWith('preset:')
-          ? PROFILE_COVER_PRESETS.find((p) => p.url === miniCoverUrl)
-          : null;
+        const miniCoverUrl =
+          miniHost?.coverUrl || activeRoom.coverUrl || miniHost?.photoURL || activeRoom.hostAvatar || '';
         return (
-        <div
-          dir="rtl"
-          className="fixed bottom-[70px] md:bottom-5 left-3 right-3 md:left-5 md:right-auto md:w-[310px] h-14 z-[60] rounded-full bg-[#11131B]/95 backdrop-blur-xl border border-[#F59E0B]/45 shadow-2xl px-2 flex items-center gap-2.5"
-        >
-          <button
-            type="button"
-            onClick={() => setRoomMinimized(false)}
-            className="flex-1 min-w-0 flex items-center gap-2.5 text-right cursor-pointer"
-            aria-label="العودة إلى الغرفة الصوتية"
-          >
-            <div className="relative shrink-0">
-              <div className="w-10 h-10 rounded-full overflow-hidden bg-black border border-[#F59E0B]/60">
-                {miniPreset ? (
-                  <div className={`w-full h-full ${miniPreset.previewClass}`} />
-                ) : (
-                  <MediaImage
-                    src={miniCoverUrl}
-                    alt={activeRoom.title}
-                    fallbackTitle={activeRoom.hostName}
-                    className="w-full h-full object-cover"
-                  />
-                )}
-              </div>
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#11131B] animate-pulse absolute bottom-0 left-0" />
-            </div>
-            <div className="min-w-0 flex-1 leading-tight">
-              <p className="text-xs font-bold text-white truncate">{activeRoom.title}</p>
-              <p className="text-[10px] text-[#FCD34D] truncate inline-flex items-center gap-1.5">
-                <span>{activeRoom.hostName}</span>
-                <span className="text-slate-400 tabular-nums">· {activeRoom.viewerCount.toLocaleString('en-US')} مستمع</span>
-              </p>
-            </div>
-          </button>
-
-          <div className="flex items-center gap-1 shrink-0 pl-0.5">
-            <button
-              type="button"
-              onClick={() => setRoomMinimized(false)}
-              aria-label="تكبير الغرفة"
-              className="w-8 h-8 rounded-full bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 text-[#FCD34D] flex items-center justify-center cursor-pointer"
-            >
-              <Maximize2 className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveRoomId(null);
-                setRoomMinimized(false);
-                showToast('تم مغادرة الغرفة الصوتية.');
-              }}
-              aria-label="إغلاق الغرفة"
-              className="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-rose-500/20 text-slate-300 hover:text-rose-200 flex items-center justify-center cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
+          <DraggableMiniRoom
+            room={activeRoom}
+            coverUrl={miniCoverUrl}
+            onExpand={() => setRoomMinimized(false)}
+            onClose={() => {
+              setActiveRoomId(null);
+              setRoomMinimized(false);
+              showToast('تم مغادرة الغرفة الصوتية.');
+            }}
+          />
         );
       })()}
 
