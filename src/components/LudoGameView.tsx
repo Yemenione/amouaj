@@ -231,6 +231,7 @@ export function LudoGameView({
   const [errorMsg, setErrorMsg] = useState('');
   const [selectedStake, setSelectedStake] = useState<0 | 100 | 500 | 1000>(0);
   const [playerMode, setPlayerMode] = useState<2 | 4>(2);
+  const [turnSeconds, setTurnSeconds] = useState(15);
   const lastLocalWriteRef = useRef(0);
 
   const loadRooms = useCallback(async () => {
@@ -511,6 +512,30 @@ export function LudoGameView({
     }
   }, [activeRoom, currentPlayer, performMove, persistRoom]);
 
+  // 15-second Turn Timer: resets on every turn/roll; auto-plays on 0 so games never stall!
+  useEffect(() => {
+    if (!activeRoom || activeRoom.status !== 'playing') return undefined;
+    setTurnSeconds(15);
+    const interval = window.setInterval(() => {
+      setTurnSeconds((prev) => {
+        if (prev <= 1) {
+          if (isMyTurn) {
+            if (!activeRoom.state.rolled) {
+              void handleRollDice();
+            } else if (currentPlayer) {
+              const movable = getMovablePieces(currentPlayer, activeRoom.state.dice);
+              if (movable.length > 0) void performMove(activeRoom, movable[0]);
+            }
+          }
+          return 15;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeRoom?.id, activeRoom?.current_turn, activeRoom?.state.rolled, activeRoom?.status]);
+
   // Smart Bot AI turn — works in BOTH Local Bot Mode AND Online Tables with Bots!
   useEffect(() => {
     if (!activeRoom || activeRoom.status !== 'playing' || !currentPlayer?.isBot) return undefined;
@@ -702,21 +727,21 @@ export function LudoGameView({
     : null;
 
   return (
-    <section className="max-w-md mx-auto space-y-3 pb-10">
-      {/* Header */}
+    <section className="max-w-[390px] mx-auto flex flex-col justify-between gap-2 pb-2 select-none">
+      {/* Compact Single-Row Top Bar */}
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => setActiveRoom(null)}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.14] text-xs font-bold text-white cursor-pointer"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.08] text-[11px] font-bold text-white cursor-pointer shrink-0"
         >
-          <ArrowRight className="w-3.5 h-3.5" />
+          <ArrowRight className="w-3 h-3" />
           <span>خروج</span>
         </button>
 
-        <span className="text-xs font-bold text-[#FDE68A] truncate">{activeRoom.title}</span>
+        <span className="text-[11px] font-bold text-[#FDE68A] truncate">{activeRoom.title}</span>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1 shrink-0">
           {!isLocalMode && (
             <>
               <button
@@ -726,7 +751,7 @@ export function LudoGameView({
                   setCopiedId(true);
                   window.setTimeout(() => setCopiedId(false), 1800);
                 }}
-                className="px-2.5 py-1.5 rounded-full bg-white/[0.07] text-[10px] font-bold text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                className="px-2 py-1 rounded-full bg-white/[0.07] text-[10px] font-bold text-slate-200 inline-flex items-center gap-1 cursor-pointer"
               >
                 <Copy className="w-3 h-3" />
                 <span>{copiedId ? 'نُسخ' : 'رابط'}</span>
@@ -734,7 +759,7 @@ export function LudoGameView({
               <button
                 type="button"
                 onClick={() => setInviteOpen((v) => !v)}
-                className="px-2.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-[10px] font-bold text-[#FDE68A] inline-flex items-center gap-1 cursor-pointer"
+                className="px-2 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-[10px] font-bold text-[#FDE68A] inline-flex items-center gap-1 cursor-pointer"
               >
                 <UserPlus className="w-3 h-3" />
                 <span>دعوة</span>
@@ -742,6 +767,26 @@ export function LudoGameView({
             </>
           )}
         </div>
+      </div>
+
+      {/* Compact Players Strip (fits cleanly on 1 line above the board) */}
+      <div className="flex items-center justify-center gap-1.5 overflow-x-auto">
+        {activeRoom.players.map((p, pIdx) => {
+          const isTurn = pIdx === activeRoom.current_turn && activeRoom.status === 'playing';
+          const doneCount = p.pieces.filter((x) => x === 57).length;
+          return (
+            <div
+              key={p.uid}
+              className={`px-2 py-1 rounded-full border flex items-center gap-1.5 shrink-0 ${
+                isTurn ? `${COLOR_META[p.color].soft} ${COLOR_META[p.color].border}` : 'bg-black/30 border-white/[0.08]'
+              }`}
+            >
+              <span className={`w-2.5 h-2.5 rounded-full border border-white shrink-0 ${COLOR_META[p.color].token}`} />
+              <span className="text-[10px] font-bold text-white max-w-[66px] truncate">{p.name}</span>
+              <span className="text-[9px] text-amber-200 font-mono tabular-nums">{doneCount}/4</span>
+            </div>
+          );
+        })}
       </div>
 
       {errorMsg && (
@@ -881,12 +926,21 @@ export function LudoGameView({
         })}
       </div>
 
-      {/* Turn Status + Centered Mobile Thumb-Friendly 3D Dice Controller */}
-      <div className="rounded-3xl bg-[#0F121B]/95 border border-amber-400/25 p-4 space-y-3 shadow-2xl">
-        <p className="text-xs font-bold text-center text-[#FDE68A]">{activeRoom.state.lastLog}</p>
+      {/* Compact Single-Screen Centered Dice + 15s Timer Dock */}
+      <div className="rounded-2xl bg-[#0F121B]/95 border border-amber-400/25 px-3 py-2.5 flex flex-col items-center gap-2 shadow-xl">
+        <div className="flex items-center justify-center gap-3 w-full">
+          {/* Live 15s Countdown Pill */}
+          <span
+            className={`px-2.5 py-1 rounded-full font-mono text-xs font-extrabold tabular-nums border shrink-0 ${
+              turnSeconds <= 5
+                ? 'bg-rose-500/25 border-rose-400 text-rose-200 animate-pulse'
+                : 'bg-white/[0.06] border-white/15 text-[#FDE68A]'
+            }`}
+          >
+            {turnSeconds}s
+          </span>
 
-        {/* Centered Dice Showcase for Phone Ergonomics */}
-        <div className="flex flex-col items-center justify-center gap-2.5 py-1">
+          {/* Centered Thumb-Friendly 3D Dice */}
           <button
             type="button"
             disabled={!isMyTurn || activeRoom.state.rolled || diceSpinning}
@@ -898,48 +952,29 @@ export function LudoGameView({
             }`}
             aria-label="ارمِ النرد"
           >
-            <DiceFace value={activeRoom.state.dice || 6} spinning={diceSpinning} size="lg" />
+            <DiceFace value={activeRoom.state.dice || 6} spinning={diceSpinning} size="md" />
           </button>
 
+          {/* Compact Action Pill */}
           <button
             type="button"
             disabled={!isMyTurn || activeRoom.state.rolled || diceSpinning}
             onClick={() => void handleRollDice()}
-            className="px-7 py-2 rounded-full bg-gradient-to-l from-[#F59E0B] via-[#F43F5E] to-[#E11D48] hover:brightness-110 disabled:opacity-45 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer shadow-lg shadow-rose-500/25"
+            className="px-3.5 py-2 rounded-full bg-gradient-to-l from-[#F59E0B] to-[#F43F5E] hover:brightness-110 disabled:opacity-45 text-white text-[11px] font-extrabold cursor-pointer whitespace-nowrap"
           >
-            <Dices className={`w-3.5 h-3.5 ${diceSpinning ? 'animate-spin' : ''}`} />
-            <span>
-              {diceSpinning
-                ? 'جاري الرمي...'
-                : activeRoom.state.rolled
-                  ? `الرقم ${activeRoom.state.dice} — اضغط قطعة`
-                  : isMyTurn
-                    ? 'اضغط لرمي النرد'
-                    : `دور ${currentPlayer?.name || '...'}`}
-            </span>
+            {diceSpinning
+              ? 'رمي...'
+              : activeRoom.state.rolled
+                ? `اختر (${activeRoom.state.dice})`
+                : isMyTurn
+                  ? 'ارمِ!'
+                  : 'انتظر'}
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          {activeRoom.players.map((p, pIdx) => {
-            const isTurn = pIdx === activeRoom.current_turn && activeRoom.status === 'playing';
-            const doneCount = p.pieces.filter((x) => x === 57).length;
-            return (
-              <div
-                key={p.uid}
-                className={`px-2.5 py-2 rounded-xl border flex items-center gap-2 ${
-                  isTurn ? `${COLOR_META[p.color].soft} ${COLOR_META[p.color].border}` : 'bg-black/30 border-white/[0.06]'
-                }`}
-              >
-                <span className={`w-3.5 h-3.5 rounded-full border border-white shrink-0 ${COLOR_META[p.color].token}`} />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-bold text-white truncate">{p.name}</p>
-                  <p className="text-[9px] text-slate-400 tabular-nums">{doneCount}/4 وصلت للنهاية</p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <p className="text-[11px] font-semibold text-center text-[#FDE68A] truncate w-full">
+          {activeRoom.state.lastLog}
+        </p>
       </div>
     </section>
   );
