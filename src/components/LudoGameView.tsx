@@ -131,9 +131,8 @@ const HOME_LANES: Record<ColorKey, Array<[number, number]>> = {
 
 const SAFE_GLOBAL_INDICES = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
 
-function getCellCoord(color: ColorKey, pos: number, pieceIdx: number): [number, number] | null {
-  if (pos === -1) return COLOR_META[color].homeSlots[pieceIdx] || null;
-  if (pos >= 57) return null;
+function getCellCoord(color: ColorKey, pos: number, _pieceIdx: number): [number, number] | null {
+  if (pos < 0 || pos >= 57) return null;
   if (pos <= 50) {
     const gIdx = (COLOR_META[color].startIdx + pos) % 52;
     return OUTER_TRACK[gIdx];
@@ -850,7 +849,7 @@ export function LudoGameView({
             </div>
           )}
 
-          {/* Crisp SVG Center 4-Triangle Home Star Overlay */}
+          {/* Crisp SVG Center 4-Triangle Home Star Overlay + Live Finished Piece Counters */}
           <svg
             viewBox="0 0 100 100"
             aria-hidden="true"
@@ -860,8 +859,85 @@ export function LudoGameView({
             <polygon points="0,0 100,0 50,50" fill="#10B981" />
             <polygon points="100,0 100,100 50,50" fill="#FBBF24" />
             <polygon points="0,100 100,100 50,50" fill="#0EA5E9" />
-            <circle cx="50" cy="50" r="14" fill="#0F121B" stroke="#FDE047" strokeWidth="3" />
+            <circle cx="50" cy="50" r="15" fill="#0F121B" stroke="#FDE047" strokeWidth="3" />
+            {(
+              [
+                { color: 'red', x: 18, y: 54 },
+                { color: 'green', x: 50, y: 21 },
+                { color: 'yellow', x: 82, y: 54 },
+                { color: 'blue', x: 50, y: 86 },
+              ] as const
+            ).map((t) => {
+              const pl = activeRoom.players.find((p) => p.color === t.color);
+              const done = pl ? pl.pieces.filter((x) => x === 57).length : 0;
+              if (done <= 0) return null;
+              return (
+                <text
+                  key={t.color}
+                  x={t.x}
+                  y={t.y}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fill="#FFFFFF"
+                  fontSize="18"
+                  fontWeight="900"
+                >
+                  {done}
+                </text>
+              );
+            })}
           </svg>
+
+          {/* 4 Pro HTML5 Rounded Corner Home Courtyards (Big Glossy Tap-Friendly Tokens!) */}
+          {(
+            [
+              { color: 'red', posClass: 'left-[6px] top-[6px]', grad: 'from-rose-500 to-rose-700', ring: 'border-rose-400/60 bg-rose-500/15' },
+              { color: 'green', posClass: 'right-[6px] top-[6px]', grad: 'from-emerald-500 to-emerald-700', ring: 'border-emerald-400/60 bg-emerald-500/15' },
+              { color: 'blue', posClass: 'left-[6px] bottom-[6px]', grad: 'from-sky-500 to-sky-700', ring: 'border-sky-400/60 bg-sky-500/15' },
+              { color: 'yellow', posClass: 'right-[6px] bottom-[6px]', grad: 'from-amber-400 to-amber-600', ring: 'border-amber-400/70 bg-amber-400/20' },
+            ] as const
+          ).map((base) => {
+            const pIdx = activeRoom.players.findIndex((p) => p.color === base.color);
+            const player = pIdx >= 0 ? activeRoom.players[pIdx] : null;
+            return (
+              <div
+                key={base.color}
+                className={`absolute z-10 w-[calc(40%-4.8px)] h-[calc(40%-4.8px)] ${base.posClass} p-[8%] bg-gradient-to-br ${base.grad} flex items-center justify-center`}
+              >
+                <div className="w-full h-full rounded-xl bg-[#FFFDF9] shadow-inner grid grid-cols-2 grid-rows-2 p-[10%] gap-[12%] place-items-center">
+                  {[0, 1, 2, 3].map((slotIdx) => {
+                    const isAtHome = Boolean(player && player.pieces[slotIdx] === -1);
+                    const isMovable = Boolean(
+                      isAtHome &&
+                        isMyTurn &&
+                        pIdx === activeRoom.current_turn &&
+                        movableForCurrent.has(slotIdx),
+                    );
+                    return (
+                      <div
+                        key={slotIdx}
+                        className={`w-full h-full rounded-full border-2 ${base.ring} flex items-center justify-center`}
+                      >
+                        {isAtHome && (
+                          <button
+                            type="button"
+                            disabled={!isMovable}
+                            onClick={() => isMovable && void performMove(activeRoom, slotIdx)}
+                            aria-label={`إخراج قطعة ${COLOR_META[base.color].name}`}
+                            className={`w-[88%] h-[88%] rounded-full border-2 border-white shadow-[0_3px_8px_rgba(0,0,0,0.45),inset_0_2px_4px_rgba(255,255,255,0.65)] ${COLOR_META[base.color].token} flex items-center justify-center transition-transform ${
+                              isMovable ? 'ring-[3px] ring-yellow-300 scale-110 animate-bounce cursor-pointer' : ''
+                            }`}
+                          >
+                            <span className="w-[38%] h-[38%] rounded-full bg-white/50 pointer-events-none" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
 
           <div
             dir="ltr"
@@ -919,21 +995,6 @@ export function LudoGameView({
 
           return (
             <div key={key} className={`relative flex items-center justify-center ${bgClass}`}>
-              {/* Clean circular socket ring inside white courtyard — zero black corners! */}
-              {(isRedSlot || isGreenSlot || isBlueSlot || isYellowSlot) && occupants.length === 0 && (
-                <span
-                  aria-hidden="true"
-                  className={`w-[78%] h-[78%] rounded-full border-2 ${
-                    isRedSlot
-                      ? 'bg-rose-500/15 border-rose-400/60'
-                      : isGreenSlot
-                        ? 'bg-emerald-500/15 border-emerald-400/60'
-                        : isBlueSlot
-                          ? 'bg-sky-500/15 border-sky-400/60'
-                          : 'bg-amber-400/20 border-amber-400/70'
-                  }`}
-                />
-              )}
               {isSafe && occupants.length === 0 && <Star className="w-2.5 h-2.5 text-slate-600/70" />}
               {r === 7 && c === 7 && <Crown className="w-4 h-4 text-white drop-shadow-md" />}
               {occupants.map((occ, oi) => {
