@@ -114,7 +114,17 @@ import { VoiceRoomStage } from './components/VoiceRoomStage';
 import { WalletVipView } from './components/WalletVipView';
 
 function MawjLiveApp() {
-  const [activeTab, setActiveTab] = useState<NavTab>('voice');
+  const [activeTab, setActiveTab] = useState<NavTab>(() => {
+    if (typeof window === 'undefined') return 'voice';
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    if (tab === 'ludo') return 'ludo';
+    return 'voice';
+  });
+  const [initialLudoRoomId, setInitialLudoRoomId] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const p = new URLSearchParams(window.location.search);
+    return p.get('tab') === 'ludo' ? p.get('room') : null;
+  });
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [roomSearch, setRoomSearch] = useState('');
   const [appNotifs, setAppNotifs] = useState<
@@ -158,7 +168,9 @@ function MawjLiveApp() {
 
   const [activeRoomId, setActiveRoomId] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
-    return new URLSearchParams(window.location.search).get('room');
+    const p = new URLSearchParams(window.location.search);
+    if (p.get('tab') === 'ludo') return null;
+    return p.get('room');
   });
   const [roomMinimized, setRoomMinimized] = useState(false);
   const [goLiveOpen, setGoLiveOpen] = useState(false);
@@ -2503,6 +2515,13 @@ function MawjLiveApp() {
           <LudoGameView
             userProfile={userProfile}
             allProfiles={allProfiles}
+            initialRoomId={initialLudoRoomId}
+            onConsumeInitialRoom={() => {
+              setInitialLudoRoomId(null);
+              if (typeof window !== 'undefined' && window.location.search) {
+                window.history.replaceState({}, '', window.location.pathname);
+              }
+            }}
             onRequireAuth={() => void handleSignIn()}
             onInviteFriend={async (friend, ludoRoomId, roomTitle) => {
               if (!userProfile) return;
