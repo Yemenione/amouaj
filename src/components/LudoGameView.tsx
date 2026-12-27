@@ -223,7 +223,14 @@ export function LudoGameView({
   const [rooms, setRooms] = useState<LudoRoomRow[]>([]);
   const [loadingRooms, setLoadingRooms] = useState(true);
   const [activeRoom, setActiveRoom] = useState<LudoRoomRow | null>(null);
+  const [silverCoins, setSilverCoins] = useState<number>(userProfile?.gameCoins ?? 1000);
   const [isLocalMode, setIsLocalMode] = useState(false);
+
+  useEffect(() => {
+    if (typeof userProfile?.gameCoins === 'number') {
+      setSilverCoins(userProfile.gameCoins);
+    }
+  }, [userProfile?.gameCoins]);
   const [diceSpinning, setDiceSpinning] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
@@ -774,93 +781,46 @@ export function LudoGameView({
         </div>
       </div>
 
-      {/* Compact Players Strip (fits cleanly on 1 line above the board) */}
-      <div className="flex items-center justify-center gap-1.5 overflow-x-auto">
-        {activeRoom.players.map((p, pIdx) => {
-          const isTurn = pIdx === activeRoom.current_turn && activeRoom.status === 'playing';
-          const doneCount = p.pieces.filter((x) => x === 57).length;
-          return (
-            <div
-              key={p.uid}
-              className={`px-2 py-1 rounded-full border flex items-center gap-1.5 shrink-0 ${
-                isTurn ? `${COLOR_META[p.color].soft} ${COLOR_META[p.color].border}` : 'bg-black/30 border-white/[0.08]'
-              }`}
-            >
-              <span className={`w-2.5 h-2.5 rounded-full border border-white shrink-0 ${COLOR_META[p.color].token}`} />
-              <span className="text-[10px] font-bold text-white max-w-[66px] truncate">{p.name}</span>
-              <span className="text-[9px] text-amber-200 font-mono tabular-nums">{doneCount}/4</span>
-            </div>
-          );
-        })}
-      </div>
-
-      {errorMsg && (
-        <p className="text-xs font-bold text-rose-300 bg-rose-500/15 border border-rose-400/30 rounded-xl px-3 py-2">
-          {errorMsg}
-        </p>
-      )}
-
-      {inviteOpen && !isLocalMode && (
-        <div className="rounded-2xl bg-[#0F121B] border border-amber-400/30 p-3 space-y-2">
-          <p className="text-xs font-bold text-[#FCD34D]">ادعُ صديقاً للطاولة مباشرة:</p>
-          <div className="flex gap-2 overflow-x-auto pb-1">
-            {inviteCandidates.map((f) => (
-              <button
-                key={f.uid}
-                type="button"
-                onClick={async () => {
-                  await onInviteFriend?.(f, activeRoom.id, activeRoom.title);
-                  setFeedback(`تمت دعوة ${f.displayName} ✓`);
-                  window.setTimeout(() => setFeedback(''), 2500);
-                }}
-                className="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-amber-500/20 border border-white/10 text-[11px] font-semibold text-white whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+      {/* Compact Yalla-Ludo Style Unified Game Frame */}
+      <div className="rounded-3xl bg-[#10131D] border border-slate-400/20 p-2 space-y-2 shadow-2xl">
+        {/* Top Opponent Corner Row (Red Top-Left · Green Top-Right) */}
+        <div dir="ltr" className="grid grid-cols-2 gap-2">
+          {(['red', 'green'] as ColorKey[]).map((cKey) => {
+            const pIdx = activeRoom.players.findIndex((p) => p.color === cKey);
+            const p = pIdx >= 0 ? activeRoom.players[pIdx] : null;
+            const isTurn = p && pIdx === activeRoom.current_turn && activeRoom.status === 'playing';
+            return (
+              <div
+                key={cKey}
+                className={`px-2 py-1.5 rounded-xl border flex items-center justify-between gap-1.5 min-h-[40px] ${
+                  isTurn ? `${COLOR_META[cKey].soft} ${COLOR_META[cKey].border} ring-1 ring-amber-300/60` : 'bg-black/35 border-white/[0.06]'
+                }`}
               >
-                <Send className="w-3 h-3 text-[#F59E0B]" />
-                <span>{f.displayName}</span>
-              </button>
-            ))}
-          </div>
-          {feedback && <p className="text-[11px] text-emerald-300 font-bold">{feedback}</p>}
+                {p ? (
+                  <>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className={`w-3.5 h-3.5 rounded-full border border-white shrink-0 ${COLOR_META[cKey].token}`} />
+                      <div className="min-w-0 leading-tight">
+                        <p className="text-[10px] font-bold text-white truncate">{p.name}</p>
+                        <p className="text-[8px] text-slate-300 tabular-nums">{p.pieces.filter((x) => x === 57).length}/4</p>
+                      </div>
+                    </div>
+                    {isTurn && (
+                      <span className={`text-[9px] font-mono font-extrabold tabular-nums px-1.5 py-0.5 rounded-full ${turnSeconds <= 5 ? 'bg-rose-500 text-white animate-pulse' : 'bg-amber-400/25 text-amber-200'}`}>
+                        {turnSeconds}s
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-[9px] text-slate-600 mx-auto">—</span>
+                )}
+              </div>
+            );
+          })}
         </div>
-      )}
 
-      {activeRoom.status === 'waiting' && (
-        <div className="rounded-2xl bg-amber-500/12 border border-amber-400/30 p-3 flex items-center justify-between gap-2">
-          <p className="text-xs text-[#FDE68A]">بانتظار لاعبين ({activeRoom.players.length}/4)...</p>
-          <button
-            type="button"
-            onClick={() => {
-              const nextPlayers = [...activeRoom.players, makePlayer('bot_1', 'روبوت موج', 'yellow', true)];
-              void persistRoom({
-                ...activeRoom,
-                status: 'playing',
-                players: nextPlayers,
-                state: { dice: 6, rolled: false, lastLog: `بدأت اللعبة! دور ${nextPlayers[0].name}` },
-              });
-            }}
-            className="px-3 py-1.5 rounded-xl bg-[#F59E0B] text-slate-950 text-xs font-extrabold cursor-pointer shrink-0"
-          >
-            ابدأ مع بوت
-          </button>
-        </div>
-      )}
-
-      {winner && (
-        <div className="rounded-2xl bg-gradient-to-l from-amber-500/25 via-rose-500/20 to-amber-500/25 border border-amber-300/60 p-4 text-center space-y-2">
-          <Trophy className="w-8 h-8 text-[#FDE047] mx-auto" />
-          <p className="text-base font-extrabold text-white">🎉 مبروك! فاز {winner.name}!</p>
-          <button
-            type="button"
-            onClick={() => setActiveRoom(null)}
-            className="px-5 py-2 rounded-xl bg-[#F59E0B] text-slate-950 text-xs font-extrabold cursor-pointer"
-          >
-            مباراة جديدة
-          </button>
-        </div>
-      )}
-
-      {/* Gorgeous 15×15 Classic Ludo Board — dir="ltr" prevents RTL mirroring! */}
-      <div className="relative">
+        {/* Gorgeous 15×15 Classic Ludo Board — dir="ltr" prevents RTL mirroring! */}
+        <div className="relative">
         {captureFlash && (
           <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center">
             <span className="px-4 py-2 rounded-2xl bg-rose-600/95 border-2 border-amber-300 text-white text-sm font-extrabold shadow-2xl animate-bounce">
@@ -941,56 +901,151 @@ export function LudoGameView({
         </div>
       </div>
 
-      {/* Compact Single-Screen Centered Dice + 15s Timer Dock */}
-      <div className="rounded-2xl bg-[#0F121B]/95 border border-amber-400/25 px-3 py-2.5 flex flex-col items-center gap-2 shadow-xl">
-        <div className="flex items-center justify-center gap-3 w-full">
-          {/* Live 15s Countdown Pill */}
-          <span
-            className={`px-2.5 py-1 rounded-full font-mono text-xs font-extrabold tabular-nums border shrink-0 ${
-              turnSeconds <= 5
-                ? 'bg-rose-500/25 border-rose-400 text-rose-200 animate-pulse'
-                : 'bg-white/[0.06] border-white/15 text-[#FDE68A]'
-            }`}
-          >
-            {turnSeconds}s
-          </span>
+        {/* Bottom Player Corner Row (YOU Blue Bottom-Left · Center Dice · Yellow Bottom-Right) */}
+        <div dir="ltr" className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 pt-0.5">
+          {/* YOUR Corner (Bottom-Left) */}
+          {(() => {
+            const pIdx = activeRoom.players.findIndex((p) => p.color === 'blue');
+            const p = pIdx >= 0 ? activeRoom.players[pIdx] : null;
+            const isTurn = p && pIdx === activeRoom.current_turn && activeRoom.status === 'playing';
+            return (
+              <div
+                className={`px-2 py-1.5 rounded-xl border flex flex-col gap-0.5 min-h-[46px] justify-center ${
+                  isTurn ? `${COLOR_META.blue.soft} ${COLOR_META.blue.border} ring-1 ring-amber-300/60` : 'bg-black/35 border-white/[0.06]'
+                }`}
+              >
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className={`w-3.5 h-3.5 rounded-full border border-white shrink-0 ${COLOR_META.blue.token}`} />
+                  <span className="text-[10px] font-bold text-white truncate">{p?.name || 'أنت'}</span>
+                </div>
+                <div className="flex items-center justify-between text-[8px] text-slate-300 tabular-nums">
+                  <span>{p ? `${p.pieces.filter((x) => x === 57).length}/4` : '0/4'}</span>
+                  <span className="text-slate-200 font-semibold">🪙 {silverCoins}</span>
+                </div>
+              </div>
+            );
+          })()}
 
-          {/* Centered Thumb-Friendly 3D Dice */}
+          {/* Unified Center Dice + Timer */}
           <button
             type="button"
             disabled={!isMyTurn || activeRoom.state.rolled || diceSpinning}
             onClick={() => void handleRollDice()}
-            className={`relative cursor-pointer disabled:opacity-55 active:scale-95 transition-transform rounded-2xl ${
+            className={`relative cursor-pointer disabled:opacity-55 active:scale-95 transition-transform rounded-xl ${
               isMyTurn && !activeRoom.state.rolled && !diceSpinning
-                ? 'ring-4 ring-amber-400/50 animate-pulse'
+                ? 'ring-3 ring-amber-400/70 animate-pulse'
                 : ''
             }`}
             aria-label="ارمِ النرد"
           >
             <DiceFace value={activeRoom.state.dice || 6} spinning={diceSpinning} size="md" />
+            {isMyTurn && (
+              <span
+                className={`absolute -top-2 -right-2 px-1.5 py-0.2 rounded-full font-mono text-[9px] font-extrabold border ${
+                  turnSeconds <= 5 ? 'bg-rose-600 text-white border-rose-200' : 'bg-[#0F121B] text-[#FDE68A] border-amber-400'
+                }`}
+              >
+                {turnSeconds}
+              </span>
+            )}
           </button>
 
-          {/* Compact Action Pill */}
-          <button
-            type="button"
-            disabled={!isMyTurn || activeRoom.state.rolled || diceSpinning}
-            onClick={() => void handleRollDice()}
-            className="px-3.5 py-2 rounded-full bg-gradient-to-l from-[#F59E0B] to-[#F43F5E] hover:brightness-110 disabled:opacity-45 text-white text-[11px] font-extrabold cursor-pointer whitespace-nowrap"
-          >
-            {diceSpinning
-              ? 'رمي...'
-              : activeRoom.state.rolled
-                ? `اختر (${activeRoom.state.dice})`
-                : isMyTurn
-                  ? 'ارمِ!'
-                  : 'انتظر'}
-          </button>
+          {/* Yellow Corner (Bottom-Right) */}
+          {(() => {
+            const pIdx = activeRoom.players.findIndex((p) => p.color === 'yellow');
+            const p = pIdx >= 0 ? activeRoom.players[pIdx] : null;
+            const isTurn = p && pIdx === activeRoom.current_turn && activeRoom.status === 'playing';
+            return (
+              <div
+                className={`px-2 py-1.5 rounded-xl border flex items-center justify-between gap-1.5 min-h-[46px] ${
+                  isTurn ? `${COLOR_META.yellow.soft} ${COLOR_META.yellow.border} ring-1 ring-amber-300/60` : 'bg-black/35 border-white/[0.06]'
+                }`}
+              >
+                {p ? (
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className={`w-3.5 h-3.5 rounded-full border border-white shrink-0 ${COLOR_META.yellow.token}`} />
+                    <div className="min-w-0 leading-tight">
+                      <p className="text-[10px] font-bold text-white truncate">{p.name}</p>
+                      <p className="text-[8px] text-slate-300 tabular-nums">{p.pieces.filter((x) => x === 57).length}/4</p>
+                    </div>
+                  </div>
+                ) : (
+                  <span className="text-[9px] text-slate-600 mx-auto">—</span>
+                )}
+              </div>
+            );
+          })()}
         </div>
 
-        <p className="text-[11px] font-semibold text-center text-[#FDE68A] truncate w-full">
+        <p className="text-[11px] font-semibold text-center text-[#FDE68A] truncate px-1">
           {activeRoom.state.lastLog}
         </p>
       </div>
+
+      {errorMsg && (
+        <p className="text-xs font-bold text-rose-300 bg-rose-500/15 border border-rose-400/30 rounded-xl px-3 py-2">
+          {errorMsg}
+        </p>
+      )}
+
+      {inviteOpen && !isLocalMode && (
+        <div className="rounded-2xl bg-[#0F121B] border border-amber-400/30 p-3 space-y-2">
+          <p className="text-xs font-bold text-[#FCD34D]">ادعُ صديقاً للطاولة مباشرة:</p>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {inviteCandidates.map((f) => (
+              <button
+                key={f.uid}
+                type="button"
+                onClick={async () => {
+                  await onInviteFriend?.(f, activeRoom.id, activeRoom.title);
+                  setFeedback(`تمت دعوة ${f.displayName} ✓`);
+                  window.setTimeout(() => setFeedback(''), 2500);
+                }}
+                className="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-amber-500/20 border border-white/10 text-[11px] font-semibold text-white whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+              >
+                <Send className="w-3 h-3 text-[#F59E0B]" />
+                <span>{f.displayName}</span>
+              </button>
+            ))}
+          </div>
+          {feedback && <p className="text-[11px] text-emerald-300 font-bold">{feedback}</p>}
+        </div>
+      )}
+
+      {activeRoom.status === 'waiting' && (
+        <div className="rounded-2xl bg-amber-500/12 border border-amber-400/30 p-3 flex items-center justify-between gap-2">
+          <p className="text-xs text-[#FDE68A]">بانتظار لاعبين ({activeRoom.players.length}/4)...</p>
+          <button
+            type="button"
+            onClick={() => {
+              const nextPlayers = [...activeRoom.players, makePlayer('bot_1', 'روبوت موج', 'green', true)];
+              void persistRoom({
+                ...activeRoom,
+                status: 'playing',
+                players: nextPlayers,
+                state: { dice: 6, rolled: false, lastLog: `بدأت اللعبة! دور ${nextPlayers[0].name}` },
+              });
+            }}
+            className="px-3 py-1.5 rounded-xl bg-[#F59E0B] text-slate-950 text-xs font-extrabold cursor-pointer shrink-0"
+          >
+            ابدأ مع بوت
+          </button>
+        </div>
+      )}
+
+      {winner && (
+        <div className="rounded-2xl bg-gradient-to-l from-amber-500/25 via-rose-500/20 to-amber-500/25 border border-amber-300/60 p-4 text-center space-y-2">
+          <Trophy className="w-8 h-8 text-[#FDE047] mx-auto" />
+          <p className="text-base font-extrabold text-white">🎉 مبروك! فاز {winner.name}!</p>
+          <button
+            type="button"
+            onClick={() => setActiveRoom(null)}
+            className="px-5 py-2 rounded-xl bg-[#F59E0B] text-slate-950 text-xs font-extrabold cursor-pointer"
+          >
+            مباراة جديدة
+          </button>
+        </div>
+      )}
     </section>
   );
 }

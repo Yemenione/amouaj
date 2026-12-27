@@ -60,6 +60,7 @@ export interface UserProfile {
   avatarFrame?: AvatarFrameId;
   dmPrivacy?: DmPrivacy;
   coins: number;
+  gameCoins?: number;
   spentCoins?: number;
   diamonds: number;
   vipTier: VipTier;

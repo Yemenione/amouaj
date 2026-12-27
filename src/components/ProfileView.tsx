@@ -457,31 +457,43 @@ export function ProfileView({
             </div>
           </div>
 
-          {/* Luxury Balance Spotlight Cards */}
-          <div className="grid grid-cols-2 gap-3">
+          {/* Luxury Balance Spotlight Cards (Gold Coins · Silver Game Coins · Diamonds) */}
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
             <button
               type="button"
               onClick={onOpenWallet}
-              className="text-right p-4 rounded-2xl bg-gradient-to-l from-[#F59E0B]/18 via-[#15131A] to-[#11131B] border border-[#F59E0B]/30 hover:border-[#F59E0B]/60 transition-colors cursor-pointer space-y-1"
+              className="text-right p-3 sm:p-4 rounded-2xl bg-gradient-to-l from-[#F59E0B]/18 via-[#15131A] to-[#11131B] border border-[#F59E0B]/30 hover:border-[#F59E0B]/60 transition-colors cursor-pointer space-y-1"
             >
-              <p className="text-[11px] text-[#FCD34D] inline-flex items-center gap-1.5 font-semibold">
-                <Coins className="w-3.5 h-3.5" />
-                رصيد العملات
+              <p className="text-[10px] sm:text-[11px] text-[#FCD34D] inline-flex items-center gap-1 font-semibold">
+                <Coins className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                <span className="truncate">العملات</span>
               </p>
-              <p className="text-xl sm:text-2xl font-extrabold font-display text-white tabular-nums">
+              <p className="text-base sm:text-2xl font-extrabold font-display text-white tabular-nums">
                 {userProfile.coins.toLocaleString('en-US')}
               </p>
             </button>
+            <div
+              className="text-right p-3 sm:p-4 rounded-2xl bg-gradient-to-l from-slate-300/20 via-[#151821] to-[#11131B] border border-slate-300/35 space-y-1"
+              title="عملات الألعاب الفضية الخاصة بلعبة لودو"
+            >
+              <p className="text-[10px] sm:text-[11px] text-slate-200 inline-flex items-center gap-1 font-semibold">
+                <Coins className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-300 shrink-0" />
+                <span className="truncate">فضة اللعب</span>
+              </p>
+              <p className="text-base sm:text-2xl font-extrabold font-display text-slate-100 tabular-nums">
+                {(userProfile.gameCoins ?? 1000).toLocaleString('en-US')}
+              </p>
+            </div>
             <button
               type="button"
               onClick={onOpenWallet}
-              className="text-right p-4 rounded-2xl bg-gradient-to-l from-sky-500/18 via-[#111520] to-[#11131B] border border-sky-400/30 hover:border-sky-400/60 transition-colors cursor-pointer space-y-1"
+              className="text-right p-3 sm:p-4 rounded-2xl bg-gradient-to-l from-sky-500/18 via-[#111520] to-[#11131B] border border-sky-400/30 hover:border-sky-400/60 transition-colors cursor-pointer space-y-1"
             >
-              <p className="text-[11px] text-sky-300 inline-flex items-center gap-1.5 font-semibold">
-                <Diamond className="w-3.5 h-3.5" />
-                الماسات
+              <p className="text-[10px] sm:text-[11px] text-sky-300 inline-flex items-center gap-1 font-semibold">
+                <Diamond className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                <span className="truncate">الماسات</span>
               </p>
-              <p className="text-xl sm:text-2xl font-extrabold font-display text-white tabular-nums">
+              <p className="text-base sm:text-2xl font-extrabold font-display text-white tabular-nums">
                 {userProfile.diamonds.toLocaleString('en-US')}
               </p>
             </button>
