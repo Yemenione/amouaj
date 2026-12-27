@@ -335,15 +335,26 @@ function MawjLiveApp() {
           uid?: string;
           totalCoins?: number;
           priceUsd?: number;
+          creditedServerSide?: boolean;
+          alreadyCredited?: boolean;
+          coins?: number;
         };
         if (res.ok && data.paid && data.totalCoins && data.totalCoins > 0) {
-          const { data: creditData } = await supabase.rpc('credit_stripe_topup_tx', {
-            p_session_id: sessionId,
-            p_coins_added: data.totalCoins,
-            p_amount_usd: data.priceUsd || 0,
-          });
+          let alreadyCredited = Boolean(data.alreadyCredited);
+          if (data.creditedServerSide) {
+            if (typeof data.coins === 'number') {
+              setUserProfile((prev) => (prev ? { ...prev, coins: data.coins! } : prev));
+            }
+          } else {
+            const { data: creditData } = await supabase.rpc('credit_stripe_topup_tx', {
+              p_session_id: sessionId,
+              p_coins_added: data.totalCoins,
+              p_amount_usd: data.priceUsd || 0,
+            });
+            alreadyCredited = Boolean((creditData as { alreadyCredited?: boolean } | null)?.alreadyCredited);
+          }
           setActiveTab('wallet');
-          if ((creditData as { alreadyCredited?: boolean } | null)?.alreadyCredited) {
+          if (alreadyCredited) {
             showToast('تمت إضافة رصيد هذه العملية مسبقاً إلى محفظتك.');
           } else {
             showToast(`تم تأكيد الدفع وإضافة ${data.totalCoins.toLocaleString('en-US')} عملة إلى محفظتك!`);
