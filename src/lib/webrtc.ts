@@ -82,6 +82,28 @@ export const RTC_CONFIG: RTCConfiguration = {
   iceCandidatePoolSize: 6,
 };
 
+/**
+ * Tune Opus SDP for ultra-low bandwidth & unstable/3G networks (e.g., Yemen):
+ * - 16 kbps mono (~0.12 MB/min, ~5x less data than default stereo)
+ * - usedtx=1 (sends ~0 bytes during silence)
+ * - useinbandfec=1 (Forward Error Correction recovers dropped packets smoothly)
+ */
+function optimizeOpusSdp(sdp: string): string {
+  if (!sdp) return sdp;
+  const opusMatch = sdp.match(/a=rtpmap:(\d+)\s+opus\/48000\/2/i);
+  if (!opusMatch) return sdp;
+  const pt = opusMatch[1];
+  const params = 'minptime=20;useinbandfec=1;usedtx=1;stereo=0;sprop-stereo=0;maxaveragebitrate=16000;maxplaybackrate=16000;cbr=0';
+  const fmtpRegex = new RegExp(`a=fmtp:${pt}\\s+([^\\r\\n]+)`, 'i');
+  if (fmtpRegex.test(sdp)) {
+    return sdp.replace(fmtpRegex, `a=fmtp:${pt} ${params}`);
+  }
+  return sdp.replace(
+    new RegExp(`(a=rtpmap:${pt}\\s+opus\\/48000\\/2\\r?\\n)`, 'i'),
+    `$1a=fmtp:${pt} ${params}\r\n`,
+  );
+}
+
 function sanitizeCandidate(candidate: RTCIceCandidate): Record<string, unknown> {
   const json = candidate.toJSON();
   const clean: Record<string, unknown> = {};
@@ -143,14 +165,14 @@ export function createAudioLevelMonitor(
       }
       const rms = Math.sqrt(sum / data.length);
       const raw = Math.min(100, Math.round(rms * 340));
-      const level = raw < 6 ? 0 : raw;
-      if (lastLevel < 0 || Math.abs(level - lastLevel) >= 4 || (level === 0 && lastLevel !== 0)) {
+      const level = raw < 9 ? 0 : raw;
+      if (lastLevel < 0 || Math.abs(level - lastLevel) >= 8 || (level === 0 && lastLevel !== 0)) {
         lastLevel = level;
         onLevel(level);
       }
     };
     sample();
-    timerId = window.setInterval(sample, 140);
+    timerId = window.setInterval(sample, 280);
   } catch {
     onLevel(0);
   }
@@ -388,7 +410,7 @@ export class DirectCallController {
 
       const sdpOffer: SdpPayload = {
         type: 'offer',
-        sdp: (offer.sdp || '').slice(0, 16000),
+        sdp: optimizeOpusSdp(offer.sdp || '').slice(0, 16000),
       };
 
       const callRef = doc(db, 'calls', params.callId);
@@ -466,7 +488,7 @@ export class DirectCallController {
 
       const sdpAnswer: SdpPayload = {
         type: 'answer',
-        sdp: (answer.sdp || '').slice(0, 16000),
+        sdp: optimizeOpusSdp(answer.sdp || '').slice(0, 16000),
       };
 
       const callRef = doc(db, 'calls', params.call.id);
@@ -708,7 +730,7 @@ export class RoomVoiceMesh {
         this.levelsDirty = false;
         this.callbacks.onPeerLevels({ ...this.peerLevels });
       }
-    }, 140);
+    }, 260);
   }
 
   private async sendSignal(
@@ -848,7 +870,7 @@ export class RoomVoiceMesh {
       await entry.pc.setLocalDescription(offer);
       await this.sendSignal(peerUid, 'offer', {
         type: 'offer',
-        sdp: (offer.sdp || '').slice(0, 16000),
+        sdp: optimizeOpusSdp(offer.sdp || '').slice(0, 16000),
       });
     } catch {
       // ignore renegotiation race
@@ -881,7 +903,7 @@ export class RoomVoiceMesh {
         await entry.pc.setLocalDescription(answer);
         await this.sendSignal(sig.fromUid, 'answer', {
           type: 'answer',
-          sdp: (answer.sdp || '').slice(0, 16000),
+          sdp: optimizeOpusSdp(answer.sdp || '').slice(0, 16000),
         });
       } catch {
         // ignore transient glare
