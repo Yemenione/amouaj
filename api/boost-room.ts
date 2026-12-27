@@ -170,7 +170,7 @@ export default async function handler(req: Req, res: ServerResponse) {
       }),
     });
 
-    // Global trending boost announcement visible to all users
+    // Global live broadcast announcement visible to all users (warm, inviting — no raw "trend" wording)
     await fetch(`${base}/rest/v1/app_notifications`, {
       method: 'POST',
       headers: { ...adminHeaders, Prefer: 'return=minimal' },
@@ -178,8 +178,8 @@ export default async function handler(req: Req, res: ServerResponse) {
         id: `trd-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         target_uid: null,
         sender_label: 'إدارة موج لايف',
-        title: `🔥 رفع ${user.display_name || 'عضو'} غرفة «${room.title || 'مجلس صوتي'}» ترند`,
-        body: `موجودة في الصدارة الآن لمدة ${durationMinutes} دقيقة — انضم الآن!`,
+        title: `🎙️ ${user.display_name || 'عضو'} يبث الآن في «${room.title || 'مجلس صوتي'}»`,
+        body: `مجلسه الصوتي مباشر الآن — انضم وشاركه الأجواء والدردشة لمدة ${durationMinutes} دقيقة! ✨`,
         kind: 'trend',
       }),
     });
