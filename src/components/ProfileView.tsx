@@ -20,6 +20,7 @@ import {
   Radio,
   Shield,
   ShieldCheck,
+  Trash2,
   Trophy,
   Users,
   Wallet,
@@ -29,6 +30,7 @@ import { VIP_LABELS, VIP_TIERS } from '../data/catalog';
 import { calcCharmLevel, calcWealthLevel } from '../lib/audioEngine';
 import { formatHandle, normalizeUsername } from '../lib/chatUtils';
 import { compressImageFile } from '../lib/imageUpload';
+import { supabase } from '../lib/supabase';
 import {
   ARAB_COUNTRIES,
   AVATAR_FRAMES,
@@ -134,6 +136,47 @@ export function ProfileView({
   };
   const [editOpen, setEditOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+
+  const handleConfirmDeleteAccount = async () => {
+    const trimmed = deleteConfirmText.trim().toUpperCase();
+    if (trimmed !== 'DELETE' && deleteConfirmText.trim() !== 'حذف') {
+      setDeleteError('اكتب كلمة حذف أو DELETE للتأكيد.');
+      return;
+    }
+    setDeletingAccount(true);
+    setDeleteError('');
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (!token) {
+        setDeleteError('انتهت الجلسة. سجّل الدخول ثم أعد المحاولة.');
+        return;
+      }
+      const res = await fetch('/api/delete-account', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const json = (await res.json()) as { deleted?: boolean; error?: string };
+      if (!res.ok || !json.deleted) {
+        setDeleteError(json.error || 'تعذر حذف الحساب. حاول لاحقاً.');
+        return;
+      }
+      await onSignOut?.();
+      setDeleteOpen(false);
+      setDeleteConfirmText('');
+    } catch {
+      setDeleteError('تعذر الاتصال بالخادم. حاول مرة أخرى.');
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
 
   const [draftName, setDraftName] = useState('');
   const [draftUsername, setDraftUsername] = useState('');
@@ -1066,7 +1109,7 @@ export function ProfileView({
       {onOpenLegal && (
         <div
           dir="ltr"
-          className="rounded-2xl bg-[#0F121B] border border-white/[0.07] px-4 py-2.5 flex items-center justify-between gap-3 text-[11px]"
+          className="rounded-2xl bg-[#0F121B] border border-white/[0.07] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-[11px]"
         >
           <span className="text-slate-500 font-medium">Privacy & Legal</span>
           <div className="flex items-center gap-3">
@@ -1085,6 +1128,82 @@ export function ProfileView({
             >
               Terms of Service
             </button>
+            {userProfile && (
+              <>
+                <span className="text-white/15">•</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteError('');
+                    setDeleteConfirmText('');
+                    setDeleteOpen(true);
+                  }}
+                  className="text-rose-400 hover:text-rose-300 font-semibold cursor-pointer transition-colors inline-flex items-center gap-1"
+                >
+                  <Trash2 className="w-3 h-3" />
+                  <span>Delete Account</span>
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Permanent Account Deletion Confirmation Modal */}
+      {deleteOpen && (
+        <div
+          className="fixed inset-0 z-[130] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => !deletingAccount && setDeleteOpen(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-3xl bg-[#11131B] border border-rose-500/35 p-6 space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-base font-bold text-white inline-flex items-center gap-2">
+                <Trash2 className="w-4 h-4 text-rose-400" />
+                <span>حذف الحساب نهائياً</span>
+              </h3>
+              <button
+                type="button"
+                disabled={deletingAccount}
+                onClick={() => setDeleteOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              هذا الإجراء نهائي ولا يمكن التراجع عنه؛ سيُحذف حسابك وملفك الشخصي وغرفك النشطة. للتأكيد اكتب{' '}
+              <span className="font-bold text-rose-300">حذف</span> أو{' '}
+              <span className="font-mono font-bold text-rose-300">DELETE</span>.
+            </p>
+            <input
+              type="text"
+              value={deleteConfirmText}
+              onChange={(e) => setDeleteConfirmText(e.target.value)}
+              placeholder="اكتب حذف للتأكيد"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-black/45 border border-white/15 focus:border-rose-400 text-sm text-white outline-none"
+            />
+            {deleteError && <p className="text-xs text-rose-300 font-semibold">{deleteError}</p>}
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={deletingAccount}
+                onClick={() => setDeleteOpen(false)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white cursor-pointer"
+              >
+                إلغاء
+              </button>
+              <button
+                type="button"
+                disabled={deletingAccount}
+                onClick={() => void handleConfirmDeleteAccount()}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+              >
+                {deletingAccount ? 'جاري الحذف...' : 'تأكيد الحذف النهائي'}
+              </button>
+            </div>
           </div>
         </div>
       )}
