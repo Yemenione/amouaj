@@ -9,7 +9,8 @@ export type AdminSection =
   | 'ids'
   | 'gifts'
   | 'payouts'
-  | 'moderation';
+  | 'moderation'
+  | 'admins';
 
 export type VipTier = 'none' | 'knight' | 'prince' | 'king' | 'emperor';
 

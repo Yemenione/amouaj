@@ -106,23 +106,39 @@ function StandaloneAdminShell() {
   }, []);
 
   const [isVerifiedAdmin, setIsVerifiedAdmin] = useState(false);
+  const [adminRole, setAdminRole] = useState<'owner' | 'finance' | 'moderator' | 'support'>('moderator');
+  const [adminPermissions, setAdminPermissions] = useState<string[]>([]);
 
   useEffect(() => {
     let active = true;
     const checkAdmin = async () => {
       if (!authUser?.uid) {
-        if (active) setIsVerifiedAdmin(false);
+        if (active) {
+          setIsVerifiedAdmin(false);
+          setAdminPermissions([]);
+        }
         return;
       }
       try {
         const { data } = await supabase
           .from('app_admins')
-          .select('user_id')
+          .select('user_id,role,permissions')
           .eq('user_id', authUser.uid)
           .maybeSingle();
-        if (active) setIsVerifiedAdmin(Boolean(data?.user_id));
+        if (active && data?.user_id) {
+          setIsVerifiedAdmin(true);
+          const role = (data.role || 'moderator') as 'owner' | 'finance' | 'moderator' | 'support';
+          setAdminRole(role);
+          setAdminPermissions(Array.isArray(data.permissions) ? (data.permissions as string[]) : []);
+        } else if (active) {
+          setIsVerifiedAdmin(false);
+          setAdminPermissions([]);
+        }
       } catch {
-        if (active) setIsVerifiedAdmin(false);
+        if (active) {
+          setIsVerifiedAdmin(false);
+          setAdminPermissions([]);
+        }
       }
     };
     void checkAdmin();
@@ -474,6 +490,8 @@ function StandaloneAdminShell() {
       <AdminPortal
         userProfile={userProfile}
         isVerifiedAdmin={isVerifiedAdmin}
+        adminRole={adminRole}
+        adminPermissions={adminPermissions}
         rooms={persistedRooms}
         usersList={usersList}
         giftCatalog={giftCatalog}

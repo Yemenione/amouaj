@@ -24,6 +24,7 @@ import {
   Plus,
   Radio,
   Search,
+  Shield,
   ShieldAlert,
   Star,
   Trash2,
@@ -50,12 +51,15 @@ import { getNumericId, getTrendingRemainingMinutes } from '../lib/chatUtils';
 import { supabase } from '../lib/supabase';
 import { AdminGoldenIdsPanel } from './AdminGoldenIdsPanel';
 import { AdminNotifyCard } from './AdminNotifyCard';
+import { AdminRolesPanel, type AdminRole } from './AdminRolesPanel';
 import { AdminTrendControl } from './AdminTrendControl';
 import { GiftIcon } from './GiftIcon';
 
 interface AdminPortalProps {
   userProfile: UserProfile | null;
   isVerifiedAdmin?: boolean;
+  adminRole?: AdminRole;
+  adminPermissions?: string[];
   rooms: LiveRoom[];
   usersList: UserProfile[];
   giftCatalog: VirtualGift[];
@@ -87,11 +91,14 @@ const SIDEBAR_ITEMS: { id: AdminSection; label: string; icon: typeof LayoutDashb
   { id: 'gifts', label: 'الهدايا والتسعير', icon: Gift },
   { id: 'payouts', label: 'طلبات السحب', icon: Wallet },
   { id: 'moderation', label: 'البلاغات والإعلانات', icon: Flag },
+  { id: 'admins', label: 'المشرفون والصلاحيات', icon: Shield },
 ];
 
 export function AdminPortal({
   userProfile,
   isVerifiedAdmin = false,
+  adminRole = 'moderator',
+  adminPermissions = [],
   rooms,
   usersList,
   giftCatalog,
@@ -303,7 +310,16 @@ export function AdminPortal({
       </div>
 
       <nav className="flex-1 p-3 space-y-1 overflow-y-auto" aria-label="أقسام الإدارة">
-        {SIDEBAR_ITEMS.map((item) => {
+        {SIDEBAR_ITEMS.filter((item) => {
+          if (adminRole === 'owner') return true;
+          if (item.id === 'admins') return false;
+          if (item.id === 'overview') return true;
+          if (item.id === 'ids') return adminPermissions.includes('golden_ids');
+          if (item.id === 'moderation') {
+            return adminPermissions.includes('reports') || adminPermissions.includes('notify');
+          }
+          return adminPermissions.includes(item.id);
+        }).map((item) => {
           const Icon = item.icon;
           const active = section === item.id;
           return (
@@ -774,6 +790,7 @@ export function AdminPortal({
 
           {/* SECTION 5: GIFT CATALOG & PRICING */}
           {section === 'ids' && <AdminGoldenIdsPanel />}
+          {section === 'admins' && adminRole === 'owner' && <AdminRolesPanel />}
 
           {section === 'gifts' && (
             <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 items-start">
