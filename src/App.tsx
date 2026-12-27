@@ -957,15 +957,24 @@ function MawjLiveApp() {
         );
       })
       .sort((a, b) => {
+        const nowMs = Date.now();
+        const SUPPORT_BOOST_WINDOW_MS = 20 * 60_000;
         const aTrend = getTrendingRemainingMinutes(a.trendingUntil);
         const bTrend = getTrendingRemainingMinutes(b.trendingUntil);
+        // 1. Active paid/admin Trending rooms always appear first
         if ((bTrend > 0 ? 1 : 0) !== (aTrend > 0 ? 1 : 0)) {
           return (bTrend > 0 ? 1 : 0) - (aTrend > 0 ? 1 : 0);
         }
-        if ((b.viewerCount || 0) !== (a.viewerCount || 0)) {
-          return (b.viewerCount || 0) - (a.viewerCount || 0);
+        // 2. Temporary automatic marketing boost for rooms recently supported (expires after 20 min)
+        const aUpdated = (a.updatedAt as { toMillis?: () => number } | null | undefined)?.toMillis?.() || 0;
+        const bUpdated = (b.updatedAt as { toMillis?: () => number } | null | undefined)?.toMillis?.() || 0;
+        const aHotSupport = (a.diamondsEarned || 0) > 0 && nowMs - aUpdated < SUPPORT_BOOST_WINDOW_MS ? a.diamondsEarned || 0 : 0;
+        const bHotSupport = (b.diamondsEarned || 0) > 0 && nowMs - bUpdated < SUPPORT_BOOST_WINDOW_MS ? b.diamondsEarned || 0 : 0;
+        if (bHotSupport !== aHotSupport) {
+          return bHotSupport - aHotSupport;
         }
-        return (b.diamondsEarned || 0) - (a.diamondsEarned || 0);
+        // 3. Normal ranking strictly by live users inside
+        return (b.viewerCount || 0) - (a.viewerCount || 0);
       });
   }, [allRooms, allProfiles, categoryFilter, roomSearch]);
 

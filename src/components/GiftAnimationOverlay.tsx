@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Sparkles } from 'lucide-react';
 import { playGiftAnimationSound, stopActiveSfx } from '../lib/audioEngine';
 import { VirtualGift } from '../types';
@@ -20,24 +20,24 @@ interface GiftAnimationOverlayProps {
 }
 
 const DURATION_MAP: Record<VirtualGift['iconKey'], number> = {
-  plane: 3700,
-  falcon: 3400,
-  lion: 3800,
-  car: 3300,
-  castle: 3500,
-  crown: 3200,
-  lantern: 3100,
-  dallah: 3000,
-  gem: 2900,
-  rose: 3100,
-  flag_sa: 3000,
-  flag_ae: 3000,
-  flag_ye: 3000,
-  flag_eg: 3000,
-  flag_kw: 3000,
-  flag_qa: 3000,
-  flag_iq: 3000,
-  flag_ma: 3000,
+  plane: 2600,
+  falcon: 2400,
+  lion: 2600,
+  car: 2400,
+  castle: 2500,
+  crown: 2300,
+  lantern: 2200,
+  dallah: 2200,
+  gem: 2100,
+  rose: 2200,
+  flag_sa: 2100,
+  flag_ae: 2100,
+  flag_ye: 2100,
+  flag_eg: 2100,
+  flag_kw: 2100,
+  flag_qa: 2100,
+  flag_iq: 2100,
+  flag_ma: 2100,
 };
 
 export function GiftAnimationOverlay({
@@ -45,16 +45,21 @@ export function GiftAnimationOverlay({
   onDone,
   fixed = false,
 }: GiftAnimationOverlayProps) {
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
+
   useEffect(() => {
     if (!animation) return undefined;
     playGiftAnimationSound(animation.gift.iconKey, 0.32);
-    const ms = DURATION_MAP[animation.gift.iconKey] || 3200;
-    const timer = window.setTimeout(onDone, ms);
+    const ms = DURATION_MAP[animation.gift.iconKey] || 2300;
+    const timer = window.setTimeout(() => onDoneRef.current(), ms);
     return () => {
       window.clearTimeout(timer);
       stopActiveSfx();
     };
-  }, [animation, onDone]);
+    // Depend only on animation.id so parent re-renders never reset/hang the timer
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [animation?.id]);
 
   if (!animation) return null;
   const { gift, senderName, recipientLabel, quantity } = animation;

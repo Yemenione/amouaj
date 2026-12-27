@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Crown, Sparkles } from 'lucide-react';
 import { playVipEntranceSound, stopActiveSfx } from '../lib/audioEngine';
 import { VIP_STYLES } from '../lib/royalThemes';
@@ -34,15 +34,22 @@ export function VipEntranceOverlay({
   volume = 0.65,
   fixed = false,
 }: VipEntranceOverlayProps) {
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
+  const volumeRef = useRef(volume);
+  volumeRef.current = volume;
+
   useEffect(() => {
     if (!entrance) return undefined;
-    playVipEntranceSound(entrance.vipTier, Math.min(0.36, volume * 0.55));
-    const timer = window.setTimeout(onDone, 3600);
+    playVipEntranceSound(entrance.vipTier, Math.min(0.36, volumeRef.current * 0.55));
+    const timer = window.setTimeout(() => onDoneRef.current(), 2800);
     return () => {
       window.clearTimeout(timer);
       stopActiveSfx();
     };
-  }, [entrance, onDone, volume]);
+    // Depend only on entrance.id so parent re-renders never reset/hang the timer
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entrance?.id]);
 
   if (!entrance) return null;
   const style = VIP_STYLES[entrance.vipTier];
