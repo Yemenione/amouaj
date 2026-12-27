@@ -10,6 +10,7 @@ export interface ActiveVipEntrance {
   userName: string;
   vehicleLabel: string;
   message?: string;
+  imageUrl?: string;
 }
 
 export const VIP_VEHICLE_LABELS: Record<Exclude<VipTier, 'none'>, string> = {
@@ -68,7 +69,16 @@ export function VipEntranceOverlay({
 
       {/* Animated Luxury Vehicle Showcase */}
       <div className="relative w-full flex items-center justify-center">
-        {entrance.vipTier === 'knight' && (
+        {entrance.imageUrl ? (
+          <div className="animate-car-race relative flex items-center justify-center">
+            <img
+              src={entrance.imageUrl}
+              alt={entrance.vehicleLabel}
+              className="w-[310px] sm:w-[450px] md:w-[550px] h-auto object-contain mix-blend-screen drop-shadow-[0_16px_46px_rgba(245,158,11,0.75)] select-none"
+            />
+            <Sparkles className="absolute -top-4 right-10 w-7 h-7 text-amber-200 animate-ping" />
+          </div>
+        ) : entrance.vipTier === 'knight' ? (
           /* Real Photorealistic BMW M8 Competition */
           <div className="animate-car-race relative flex items-center justify-center">
             <img
@@ -77,9 +87,7 @@ export function VipEntranceOverlay({
               className="w-[300px] sm:w-[440px] md:w-[540px] h-auto object-contain mix-blend-screen drop-shadow-[0_14px_40px_rgba(56,189,248,0.65)] select-none"
             />
           </div>
-        )}
-
-        {entrance.vipTier === 'prince' && (
+        ) : entrance.vipTier === 'prince' ? (
           /* Real Photorealistic Mercedes-Maybach S680 */
           <div className="animate-car-race relative flex items-center justify-center">
             <img
@@ -88,9 +96,7 @@ export function VipEntranceOverlay({
               className="w-[300px] sm:w-[450px] md:w-[550px] h-auto object-contain mix-blend-screen drop-shadow-[0_14px_44px_rgba(168,85,247,0.7)] select-none"
             />
           </div>
-        )}
-
-        {entrance.vipTier === 'king' && (
+        ) : entrance.vipTier === 'king' ? (
           /* Real Photorealistic Rolls-Royce Phantom */
           <div className="animate-car-race relative flex items-center justify-center">
             <img
@@ -100,9 +106,7 @@ export function VipEntranceOverlay({
             />
             <Sparkles className="absolute -top-4 right-10 w-7 h-7 text-amber-200 animate-ping" />
           </div>
-        )}
-
-        {entrance.vipTier === 'emperor' && (
+        ) : (
           /* Imperial Gulf Superyacht */
           <div className="animate-car-race relative flex items-center">
             <svg viewBox="0 0 320 130" className="w-72 sm:w-96 md:w-[460px] h-auto drop-shadow-[0_20px_52px_rgba(244,63,94,0.85)]">

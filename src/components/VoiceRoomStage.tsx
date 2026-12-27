@@ -103,6 +103,7 @@ import { GiftIcon } from './GiftIcon';
 import { MediaImage } from './MediaImage';
 import { ProfileModalTarget, PublicProfileModal } from './PublicProfileModal';
 import { RoomShareModal, ShareFriendOption } from './RoomShareModal';
+import { STORE_VEHICLES } from './StoreSection';
 import { VIP_VEHICLE_LABELS, VipEntranceOverlay } from './VipEntranceOverlay';
 
 interface VoiceRoomStageProps {
@@ -276,6 +277,8 @@ export function VoiceRoomStage({
     id: string;
     text: string;
     vipTier: Exclude<VipTier, 'none'>;
+    vehicleLabel?: string;
+    imageUrl?: string;
   } | null>(null);
   const vipJoinSentRef = useRef<string | null>(null);
 
@@ -762,18 +765,14 @@ export function VoiceRoomStage({
     if (userProfile.vipTier !== 'none') return;
     const eqId = window.localStorage.getItem(`mawj_equipped_vehicle:${userProfile.uid}`);
     if (!eqId) return;
-    const tierMap: Record<string, Exclude<VipTier, 'none'>> = {
-      veh_bmw: 'knight',
-      veh_maybach: 'prince',
-      veh_rolls: 'king',
-      veh_yacht: 'emperor',
-    };
-    const tier = tierMap[eqId];
-    if (!tier) return;
+    const matched = STORE_VEHICLES.find((v) => v.id === eqId);
+    if (!matched) return;
     setVipEntranceBanner({
       id: `eq-veh-${userProfile.uid}-${Date.now()}`,
-      vipTier: tier,
-      text: `دخل ${userProfile.displayName} على متن ${VIP_VEHICLE_LABELS[tier]}`,
+      vipTier: matched.styleTier,
+      vehicleLabel: matched.name,
+      imageUrl: matched.imageUrl,
+      text: `دخل ${userProfile.displayName} على متن ${matched.name}`,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room.id, userProfile?.uid]);
@@ -2407,8 +2406,9 @@ export function VoiceRoomStage({
                     id: vipEntranceBanner.id,
                     vipTier: vipEntranceBanner.vipTier,
                     userName: '',
-                    vehicleLabel: VIP_VEHICLE_LABELS[vipEntranceBanner.vipTier],
+                    vehicleLabel: vipEntranceBanner.vehicleLabel || VIP_VEHICLE_LABELS[vipEntranceBanner.vipTier],
                     message: vipEntranceBanner.text,
+                    imageUrl: vipEntranceBanner.imageUrl,
                   }
                 : null
             }

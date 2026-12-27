@@ -564,9 +564,16 @@ export function ProfileView({
                           : 'bg-black/30 border-white/10'
                       }`}
                     >
-                      <div className="min-w-0">
-                        <p className="text-xs sm:text-sm font-bold text-white truncate">{v.name}</p>
-                        <p className="text-[11px] text-slate-400 truncate">{v.tagline}</p>
+                      <div className="flex items-center gap-3 min-w-0">
+                        {v.imageUrl && (
+                          <div className="w-16 h-11 rounded-xl bg-black/80 border border-white/10 overflow-hidden shrink-0 flex items-center justify-center">
+                            <img src={v.imageUrl} alt={v.name} className="w-full h-full object-contain mix-blend-screen" />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="text-xs sm:text-sm font-bold text-white truncate">{v.name}</p>
+                          <p className="text-[11px] text-slate-400 truncate">{v.tagline}</p>
+                        </div>
                       </div>
                       <button
                         type="button"
