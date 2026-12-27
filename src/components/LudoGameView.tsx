@@ -240,6 +240,7 @@ export function LudoGameView({
   const [playerMode, setPlayerMode] = useState<2 | 4>(2);
   const [turnSeconds, setTurnSeconds] = useState(15);
   const [captureFlash, setCaptureFlash] = useState('');
+  const [isAnimatingMove, setIsAnimatingMove] = useState(false);
   const lastLocalWriteRef = useRef(0);
 
   const loadRooms = useCallback(async () => {
@@ -400,6 +401,7 @@ export function LudoGameView({
   const myUid = userProfile?.uid || 'guest_me';
   const isMyTurn = Boolean(
     activeRoom &&
+      !isAnimatingMove &&
       activeRoom.status === 'playing' &&
       currentPlayer &&
       (currentPlayer.uid === myUid || (isLocalMode && !currentPlayer.isBot)),
@@ -407,66 +409,93 @@ export function LudoGameView({
 
   const performMove = useCallback(
     async (room: LudoRoomRow, pieceIdx: number) => {
-      const players = room.players.map((p) => ({ ...p, pieces: [...p.pieces] }));
+      if (isAnimatingMove) return;
       const pIdx = room.current_turn;
-      const actor = players[pIdx];
       const dice = room.state.dice;
-      const oldPos = actor.pieces[pieceIdx];
+      const oldPos = room.players[pIdx].pieces[pieceIdx];
       const newPos = oldPos === -1 ? 0 : oldPos + dice;
       if (newPos > 57) return;
 
-      actor.pieces[pieceIdx] = newPos;
-      let captured = false;
-      let logText =
-        newPos === 57
-          ? `🏆 وصلت قطعة ${actor.name} إلى النهاية! دور إضافي!`
-          : oldPos === -1
-            ? `أخرج ${actor.name} قطعة إلى المسار!`
-            : `تحرّك ${actor.name} (${dice} خطوات)`;
-
-      if (newPos >= 0 && newPos <= 50) {
-        const gIdx = (COLOR_META[actor.color].startIdx + newPos) % 52;
-        if (!SAFE_GLOBAL_INDICES.has(gIdx)) {
-          players.forEach((other, oi) => {
-            if (oi === pIdx) return;
-            other.pieces.forEach((opos, opIdx) => {
-              if (opos >= 0 && opos <= 50) {
-                const otherGlobal = (COLOR_META[other.color].startIdx + opos) % 52;
-                if (otherGlobal === gIdx) {
-                  other.pieces[opIdx] = -1;
-                  captured = true;
-                  logText = `💥 أكل ${actor.name} قطعة ${other.name}! دور إضافي!`;
-                }
-              }
-            });
-          });
+      // Animate token smoothly STEP-BY-STEP square-by-square like Yalla Ludo!
+      setIsAnimatingMove(true);
+      lastLocalWriteRef.current = Date.now() + 3000;
+      try {
+        if (oldPos >= 0) {
+          for (let step = oldPos + 1; step <= newPos; step++) {
+            const stepPlayers = room.players.map((p, idx) =>
+              idx === pIdx
+                ? { ...p, pieces: p.pieces.map((v, vi) => (vi === pieceIdx ? step : v)) }
+                : p,
+            );
+            setActiveRoom((cur) => (cur ? { ...cur, players: stepPlayers } : cur));
+            playLudoClick(420 + (step - oldPos) * 40, 0.055);
+            if (step < newPos) {
+              await new Promise((res) => setTimeout(res, 155));
+            }
+          }
+        } else {
+          playLudoClick(600, 0.09);
         }
+
+        const players = room.players.map((p) => ({ ...p, pieces: [...p.pieces] }));
+        const actor = players[pIdx];
+        actor.pieces[pieceIdx] = newPos;
+        let captured = false;
+        let logText =
+          newPos === 57
+            ? `🏆 وصلت قطعة ${actor.name} إلى النهاية! دور إضافي!`
+            : oldPos === -1
+              ? `أخرج ${actor.name} قطعة إلى المسار!`
+              : `تحرّك ${actor.name} (${dice} خطوات)`;
+
+        if (newPos >= 0 && newPos <= 50) {
+          const gIdx = (COLOR_META[actor.color].startIdx + newPos) % 52;
+          if (!SAFE_GLOBAL_INDICES.has(gIdx)) {
+            players.forEach((other, oi) => {
+              if (oi === pIdx) return;
+              other.pieces.forEach((opos, opIdx) => {
+                if (opos >= 0 && opos <= 50) {
+                  const otherGlobal = (COLOR_META[other.color].startIdx + opos) % 52;
+                  if (otherGlobal === gIdx) {
+                    other.pieces[opIdx] = -1;
+                    captured = true;
+                    logText = `💥 أكل ${actor.name} قطعة ${other.name}! دور إضافي!`;
+                  }
+                }
+              });
+            });
+          }
+        }
+
+        if (captured) {
+          playLudoClick(880, 0.14);
+          setCaptureFlash(`💥 ${actor.name} أكل قطعة!`);
+          window.setTimeout(() => setCaptureFlash(''), 1600);
+        } else if (newPos === 57) {
+          playLudoClick(990, 0.16);
+        }
+
+        const won = actor.pieces.every((pos) => pos === 57);
+        const keepTurn = !won && (dice === 6 || captured || newPos === 57);
+        const nextTurn = keepTurn ? pIdx : (pIdx + 1) % players.length;
+
+        await persistRoom({
+          ...room,
+          players,
+          status: won ? 'finished' : 'playing',
+          winner_uid: won ? actor.uid : null,
+          current_turn: nextTurn,
+          state: {
+            dice,
+            rolled: false,
+            lastLog: won ? `🎉 فاز ${actor.name} باللعبة!` : logText,
+          },
+        });
+      } finally {
+        setIsAnimatingMove(false);
       }
-
-      playLudoClick(captured ? 880 : newPos === 57 ? 990 : 540, 0.12);
-      if (captured) {
-        setCaptureFlash(`💥 ${actor.name} أكل قطعة!`);
-        window.setTimeout(() => setCaptureFlash(''), 1600);
-      }
-
-      const won = actor.pieces.every((pos) => pos === 57);
-      const keepTurn = !won && (dice === 6 || captured || newPos === 57);
-      const nextTurn = keepTurn ? pIdx : (pIdx + 1) % players.length;
-
-      await persistRoom({
-        ...room,
-        players,
-        status: won ? 'finished' : 'playing',
-        winner_uid: won ? actor.uid : null,
-        current_turn: nextTurn,
-        state: {
-          dice,
-          rolled: false,
-          lastLog: won ? `🎉 فاز ${actor.name} باللعبة!` : logText,
-        },
-      });
     },
-    [persistRoom],
+    [isAnimatingMove, persistRoom],
   );
 
   const handleRollDice = useCallback(async () => {
