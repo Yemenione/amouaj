@@ -260,8 +260,11 @@ export function FriendsChatView({
 
   const isSelectedFriend = Boolean(selectedPeer && acceptedFriendUids.has(selectedPeer.uid));
   const peerPrivacy: DmPrivacy = peerLiveProfile?.dmPrivacy || selectedPeer?.dmPrivacy || 'friends';
+  const isOfficialThread = Boolean(
+    selectedPeer?.uid === 'official_mawj' || activeThreadId?.startsWith('official_mawj__'),
+  );
   const canMessageSelected = Boolean(
-    userProfile && selectedPeer && (isSelectedFriend || peerPrivacy === 'everyone'),
+    userProfile && selectedPeer && !isOfficialThread && (isSelectedFriend || peerPrivacy === 'everyone'),
   );
 
   const ensureThreadAndSend = async (payload: { text?: string; imageUrl?: string }) => {
@@ -722,7 +725,12 @@ export function FriendsChatView({
                 </div>
 
                 <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto p-4 space-y-2.5">
-                  {!canMessageSelected && (
+                  {isOfficialThread && (
+                    <div className="rounded-xl bg-amber-500/10 border border-amber-400/30 px-3.5 py-2 text-center text-[11px] font-bold text-[#FDE68A]">
+                      رسائل وإشعارات رسمية موثقة من إدارة موج لايف
+                    </div>
+                  )}
+                  {!canMessageSelected && !isOfficialThread && (
                     <div className="rounded-xl bg-[#F59E0B]/10 border border-[#F59E0B]/30 p-4 text-center space-y-2.5">
                       <Lock className="w-5 h-5 text-[#FCD34D] mx-auto" />
                       <p className="text-xs text-slate-200 leading-relaxed">
