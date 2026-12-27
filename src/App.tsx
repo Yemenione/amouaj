@@ -1018,6 +1018,21 @@ function MawjLiveApp() {
   const handleEnterRoom = useCallback(
     (room: LiveRoom) => {
       setRoomMinimized(false);
+      // Global Admin ban from entering live rooms (temporary or permanent)
+      if (userProfile?.bannedUntil) {
+        const banMs = Date.parse(String(userProfile.bannedUntil));
+        if (Number.isFinite(banMs) && banMs > Date.now()) {
+          const isPerm = banMs > Date.parse('2090-01-01');
+          const reasonSuffix = userProfile.banReason ? ` (${userProfile.banReason})` : '';
+          showToast(
+            isPerm
+              ? `حسابك محظور نهائياً من دخول الغرف الصوتية${reasonSuffix}.`
+              : `حسابك ممنوع مؤقتاً من دخول الغرف حتى ${new Date(banMs).toLocaleString('ar-EG')}${reasonSuffix}.`,
+            'error',
+          );
+          return;
+        }
+      }
       const isHost = Boolean(userProfile && room.hostId === userProfile.uid);
       const isMod = Boolean(userProfile && (room.moderatorUids || []).includes(userProfile.uid));
 

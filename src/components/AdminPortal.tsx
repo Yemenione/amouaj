@@ -114,6 +114,10 @@ export function AdminPortal({
 
   // Payout filters
   const [payoutSearch, setPayoutSearch] = useState('');
+  const [userSearch, setUserSearch] = useState('');
+  const [banBusyUid, setBanBusyUid] = useState<string | null>(null);
+  const [banOverrides, setBanOverrides] = useState<Record<string, string | null>>({});
+  const [banNotice, setBanNotice] = useState('');
   const [payoutFilter, setPayoutFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
 
   // Gift form
@@ -149,19 +153,72 @@ export function AdminPortal({
     });
   }, [payouts, payoutFilter, payoutSearch]);
 
+  const handleAdminBan = async (targetUid: string, targetName: string, hours: number) => {
+    setBanBusyUid(targetUid);
+    setBanNotice('');
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) return;
+      const res = await fetch('/api/admin-ban', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          targetUid,
+          hours,
+          reason: hours === 0 ? '' : 'مخالفة قوانين الغرف الصوتية',
+        }),
+      });
+      const json = (await res.json()) as { ok?: boolean; bannedUntil?: string | null; error?: string };
+      if (!res.ok || !json.ok) {
+        setBanNotice(json.error || 'تعذر تنفيذ قرار الحظر.');
+        return;
+      }
+      setBanOverrides((prev) => ({ ...prev, [targetUid]: json.bannedUntil ?? null }));
+      setBanNotice(
+        hours === 0
+          ? `تم فك الحظر عن ${targetName} ✓`
+          : hours === -1
+            ? `تم حظر ${targetName} نهائياً من دخول الغرف ✓`
+            : `تم منع ${targetName} من دخول الغرف لمدة ${hours >= 24 ? `${Math.round(hours / 24)} يوم` : `${hours} ساعة`} ✓`,
+      );
+      window.setTimeout(() => setBanNotice(''), 3500);
+    } finally {
+      setBanBusyUid(null);
+    }
+  };
+
   const displayUsers = useMemo(() => {
-    return usersList.map((u) => ({
-      uid: u.uid,
-      displayName: u.displayName,
-      numericId: u.numericId,
-      email: u.email,
-      vipTier: u.vipTier,
-      isVerified: Boolean(u.isVerified),
-      coins: u.coins,
-      diamonds: u.diamonds,
-      status: u.isVerified ? 'موثق' : 'نشط',
-    }));
-  }, [usersList]);
+    const rawQ = userSearch.trim().toLowerCase();
+    const cleanedQ = rawQ.replace(/^(id:|id\s+|#|@)/i, '').trim();
+    return usersList
+      .map((u) => {
+        const nid = getNumericId(u.uid, u.numericId);
+        const effBan = u.uid in banOverrides ? banOverrides[u.uid] : u.bannedUntil || null;
+        return {
+          uid: u.uid,
+          displayName: u.displayName,
+          numericId: u.numericId,
+          computedId: nid,
+          email: u.email,
+          vipTier: u.vipTier,
+          isVerified: Boolean(u.isVerified),
+          coins: u.coins,
+          diamonds: u.diamonds,
+          bannedUntil: effBan,
+          status: u.isVerified ? 'موثق' : 'نشط',
+        };
+      })
+      .filter((u) => {
+        if (!cleanedQ) return true;
+        return (
+          u.computedId.includes(cleanedQ) ||
+          u.uid.toLowerCase().includes(cleanedQ) ||
+          u.displayName.toLowerCase().includes(cleanedQ) ||
+          u.email.toLowerCase().includes(cleanedQ)
+        );
+      });
+  }, [usersList, userSearch, banOverrides]);
 
   if (!isAdmin) {
     return (
@@ -579,10 +636,27 @@ export function AdminPortal({
           {/* SECTION 3: USERS */}
           {section === 'users' && (
             <div className="rounded-xl bg-[#0F1118] border border-white/[0.08] overflow-hidden">
-              <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
-                <h2 className="text-base font-bold font-display text-white">دليل المستخدمين</h2>
-                <span className="text-xs text-slate-400 tabular-nums">{displayUsers.length} حساب</span>
+              <div className="px-5 py-4 border-b border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-base font-bold font-display text-white">دليل المستخدمين</h2>
+                  <span className="text-xs text-slate-400 tabular-nums">({displayUsers.length})</span>
+                </div>
+                <div className="relative w-full sm:w-72">
+                  <Search className="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="search"
+                    value={userSearch}
+                    onChange={(e) => setUserSearch(e.target.value)}
+                    placeholder="ابحث بالـ ID أو الاسم أو البريد..."
+                    className="w-full pr-9 pl-3 py-2 rounded-xl bg-[#07080C] border border-white/10 text-xs text-white placeholder:text-slate-500 outline-none focus:border-[#F59E0B]"
+                  />
+                </div>
               </div>
+              {banNotice && (
+                <div className="px-5 py-2.5 bg-amber-500/12 border-b border-amber-400/25 text-xs font-bold text-[#FDE68A]">
+                  {banNotice}
+                </div>
+              )}
               <div className="overflow-x-auto">
                 <table className="w-full text-sm text-right">
                   <thead className="bg-[#07080C]/70 text-xs text-slate-400 border-b border-white/[0.06]">
@@ -635,28 +709,57 @@ export function AdminPortal({
                           {u.diamonds.toLocaleString('en-US')}
                         </td>
                         <td className="px-5 py-3.5">
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-1.5 flex-wrap">
                             <button
                               type="button"
                               onClick={() =>
                                 void onAdminUpdateUser?.(u.uid, { isVerified: !u.isVerified })
                               }
-                              className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
+                              className={`px-2 py-1 rounded-lg text-[11px] font-semibold cursor-pointer ${
                                 u.isVerified
                                   ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
                                   : 'bg-white/[0.06] text-slate-200 hover:bg-white/[0.12]'
                               }`}
                             >
-                              {u.isVerified ? 'إلغاء التوثيق' : 'توثيق الحساب'}
+                              {u.isVerified ? 'إلغاء التوثيق' : 'توثيق'}
                             </button>
                             <button
                               type="button"
                               onClick={() => void onAdminUpdateUser?.(u.uid, { coinsDelta: 1000 })}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F59E0B]/15 text-[#FCD34D] hover:bg-[#F59E0B]/25 text-xs font-semibold cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#F59E0B]/15 text-[#FCD34D] hover:bg-[#F59E0B]/25 text-[11px] font-semibold cursor-pointer"
                             >
                               <Coins className="w-3 h-3" />
-                              +1,000
+                              +1K
                             </button>
+                            {u.bannedUntil && Date.parse(u.bannedUntil) > Date.now() ? (
+                              <button
+                                type="button"
+                                disabled={banBusyUid === u.uid}
+                                onClick={() => void handleAdminBan(u.uid, u.displayName, 0)}
+                                className="px-2 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold cursor-pointer"
+                              >
+                                فك الحظر
+                              </button>
+                            ) : (
+                              <>
+                                {[
+                                  { h: 1, label: 'منع 1س' },
+                                  { h: 24, label: '24س' },
+                                  { h: 168, label: '7ي' },
+                                  { h: -1, label: 'دائم' },
+                                ].map((opt) => (
+                                  <button
+                                    key={opt.h}
+                                    type="button"
+                                    disabled={banBusyUid === u.uid}
+                                    onClick={() => void handleAdminBan(u.uid, u.displayName, opt.h)}
+                                    className="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-300 text-[10px] font-bold cursor-pointer"
+                                  >
+                                    {opt.label}
+                                  </button>
+                                ))}
+                              </>
+                            )}
                           </div>
                         </td>
                       </tr>

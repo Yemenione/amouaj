@@ -64,6 +64,8 @@ export interface UserProfile {
   diamonds: number;
   vipTier: VipTier;
   isVerified?: boolean;
+  bannedUntil?: string | null;
+  banReason?: string | null;
   followersCount?: number;
   followingCount?: number;
   likesReceived?: number;
