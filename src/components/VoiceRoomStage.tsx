@@ -1469,7 +1469,15 @@ export function VoiceRoomStage({
           const shouldAutoClose = remainingMembers.length === 0 && !anyOccupied;
 
           await updateDoc(roomRef, {
-            seats: nextSeats,
+            seats: shouldAutoClose
+              ? nextSeats.map((s) => ({
+                  ...s,
+                  occupiedByUid: '',
+                  occupiedByName: '',
+                  occupiedByAvatar: '',
+                  occupiedByFrame: 'none' as const,
+                }))
+              : nextSeats,
             activeMembers: remainingMembers,
             viewerCount: Math.max(0, remainingMembers.length),
             ...(shouldAutoClose ? { isLive: false } : {}),
@@ -4221,15 +4229,18 @@ export function VoiceRoomStage({
         </div>
       )}
 
-      {/* Report Modal */}
+      {/* Report Modal with preset reasons + custom details */}
       {reportOpen && (
-        <div className="fixed inset-0 z-[70] bg-black/75 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
           <form
             onSubmit={handleReportSubmit}
-            className="w-full max-w-md bg-[#131026] border border-white/15 rounded-2xl p-5 space-y-4"
+            className="w-full sm:max-w-md bg-[#0F121B] border border-white/15 rounded-t-3xl sm:rounded-3xl p-5 space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold font-display text-white">إبلاغ عن الغرفة</h2>
+              <div className="flex items-center gap-2">
+                <Flag className="w-4 h-4 text-[#F43F5E]" />
+                <h2 className="text-base font-bold font-display text-white">إبلاغ عن الغرفة</h2>
+              </div>
               <button
                 type="button"
                 onClick={() => setReportOpen(false)}
@@ -4238,13 +4249,42 @@ export function VoiceRoomStage({
                 <X className="w-5 h-5" />
               </button>
             </div>
+            <div className="space-y-1.5">
+              <p className="text-[11px] text-slate-400">اختر سبباً سريعاً:</p>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  'محتوى مسيء أو تحرّش',
+                  'سب وقذف',
+                  'انتحال شخصية',
+                  'إزعاج أو سبام',
+                  'روابط مشبوهة',
+                ].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() =>
+                      setReportReason((prev) =>
+                        prev.includes(preset) ? prev : prev ? `${preset} — ${prev}` : preset,
+                      )
+                    }
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer transition-colors ${
+                      reportReason.includes(preset)
+                        ? 'bg-[#F43F5E]/25 border-[#F43F5E] text-[#FDA4AF]'
+                        : 'bg-black/30 border-white/10 text-slate-300 hover:border-white/25'
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+            </div>
             <textarea
               rows={3}
               maxLength={240}
               value={reportReason}
               onChange={(e) => setReportReason(e.target.value)}
-              placeholder="وضح سبب البلاغ ليتم مراجعته..."
-              className="w-full px-3 py-2 rounded-xl bg-black/35 border border-white/10 text-sm text-white placeholder:text-slate-500"
+              placeholder="اكتب تفاصيل البلاغ ليصل مباشرة للإدارة..."
+              className="w-full px-3 py-2.5 rounded-xl bg-black/35 border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#F43F5E]"
             />
             <div className="flex justify-end gap-2">
               <button
@@ -4256,7 +4296,8 @@ export function VoiceRoomStage({
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-full bg-[#F43F5E] text-white text-sm font-semibold cursor-pointer"
+                disabled={!reportReason.trim()}
+                className="px-5 py-2 rounded-full bg-[#F43F5E] hover:brightness-110 disabled:opacity-50 text-white text-sm font-bold cursor-pointer"
               >
                 إرسال البلاغ
               </button>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, Image as ImageIcon, Mic, Phone, Plus, Radio, User, Users, Wallet } from 'lucide-react';
+import { Bell, Image as ImageIcon, Mic, Phone, Plus, Radio, Trash2, User, Users, Wallet, X } from 'lucide-react';
 import { PROFILE_COVER_PRESETS } from '../lib/royalThemes';
 import { NavTab, UserProfile } from '../types';
 import { MediaImage } from './MediaImage';
@@ -48,7 +48,27 @@ export function TopNav({
 }: TopNavProps) {
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [dismissedIds, setDismissedIds] = useState<Set<string>>(() => {
+    if (typeof window === 'undefined') return new Set();
+    try {
+      const raw = window.localStorage.getItem('mawj_dismissed_notifs');
+      return raw ? new Set(JSON.parse(raw) as string[]) : new Set();
+    } catch {
+      return new Set();
+    }
+  });
   const menuRef = useRef<HTMLDivElement | null>(null);
+
+  const visibleNotifications = notifications.filter((n) => !dismissedIds.has(n.id));
+
+  const persistDismissed = (next: Set<string>) => {
+    setDismissedIds(next);
+    try {
+      window.localStorage.setItem('mawj_dismissed_notifs', JSON.stringify(Array.from(next).slice(-100)));
+    } catch {
+      // ignore
+    }
+  };
 
   useEffect(() => {
     if (!createMenuOpen && !notifOpen) return undefined;
@@ -132,9 +152,9 @@ export function TopNav({
                   className="relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-slate-200 transition-colors cursor-pointer"
                 >
                   <Bell className="w-4 h-4" />
-                  {notifications.length > 0 && (
+                  {visibleNotifications.length > 0 && (
                     <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#F43F5E] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
-                      {notifications.length > 9 ? '9+' : notifications.length}
+                      {visibleNotifications.length > 9 ? '9+' : visibleNotifications.length}
                     </span>
                   )}
                 </button>
@@ -166,37 +186,56 @@ export function TopNav({
             {userProfile && notifOpen && (
               <div className="absolute left-0 top-[calc(100%+8px)] w-80 max-w-[92vw] rounded-2xl bg-[#0F121B]/98 border border-white/[0.1] backdrop-blur-xl shadow-2xl p-2 space-y-1 z-50">
                 <div className="px-3 py-1.5 flex items-center justify-between border-b border-white/[0.06]">
-                  <p className="text-xs font-bold text-[#FCD34D]">الإشعارات</p>
-                  {notifications.length > 0 && (
-                    <span className="text-[10px] text-slate-400 tabular-nums">
-                      {notifications.length} تنبيه
-                    </span>
+                  <div className="flex items-center gap-2">
+                    <p className="text-xs font-bold text-[#FCD34D]">الإشعارات</p>
+                    {visibleNotifications.length > 0 && (
+                      <span className="text-[10px] text-slate-400 tabular-nums">
+                        ({visibleNotifications.length})
+                      </span>
+                    )}
+                  </div>
+                  {visibleNotifications.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = new Set(dismissedIds);
+                        visibleNotifications.forEach((n) => next.add(n.id));
+                        persistDismissed(next);
+                      }}
+                      className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-300 hover:text-rose-200 cursor-pointer"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      <span>مسح الكل</span>
+                    </button>
                   )}
                 </div>
-                {notifications.length === 0 ? (
+                {visibleNotifications.length === 0 ? (
                   <p className="px-3 py-5 text-center text-xs text-slate-400">
                     لا توجد إشعارات جديدة حالياً.
                   </p>
                 ) : (
                   <div className="max-h-80 overflow-y-auto space-y-1">
-                    {notifications.slice(0, 8).map((item) => {
+                    {visibleNotifications.slice(0, 8).map((item) => {
                       const preset = item.coverUrl?.startsWith('preset:')
                         ? PROFILE_COVER_PRESETS.find((p) => p.url === item.coverUrl)
                         : null;
                       return (
-                        <button
+                        <div
                           key={item.id}
+                          className={`w-full px-2 py-1.5 rounded-xl flex items-center gap-1.5 transition-colors ${
+                            item.isLive
+                              ? 'bg-[#F43F5E]/12 hover:bg-[#F43F5E]/20 border border-[#F43F5E]/25'
+                              : 'hover:bg-white/[0.08]'
+                          }`}
+                        >
+                        <button
                           type="button"
                           onClick={() => {
                             setNotifOpen(false);
                             if (item.onAction) item.onAction();
                             else onSelectTab(item.tab);
                           }}
-                          className={`w-full text-right px-2.5 py-2 rounded-xl flex items-center gap-2.5 cursor-pointer transition-colors ${
-                            item.isLive
-                              ? 'bg-[#F43F5E]/12 hover:bg-[#F43F5E]/20 border border-[#F43F5E]/25'
-                              : 'hover:bg-white/[0.08]'
-                          }`}
+                          className="flex-1 min-w-0 text-right flex items-center gap-2.5 cursor-pointer"
                         >
                           {item.coverUrl && (
                             <div className="relative w-10 h-10 rounded-xl overflow-hidden shrink-0 border border-white/15 bg-black">
@@ -232,6 +271,21 @@ export function TopNav({
                             </span>
                           )}
                         </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const next = new Set(dismissedIds);
+                            next.add(item.id);
+                            persistDismissed(next);
+                          }}
+                          aria-label="حذف الإشعار"
+                          title="حذف"
+                          className="w-6 h-6 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 shrink-0 cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                        </div>
                       );
                     })}
                   </div>
