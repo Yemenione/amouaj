@@ -290,6 +290,7 @@ export function VoiceRoomStage({
   const [membersOpen, setMembersOpen] = useState(false);
   const [membersTab, setMembersTab] = useState<'active' | 'hands' | 'banned'>('active');
   const [supportersOpen, setSupportersOpen] = useState(false);
+  const [showQuickChips, setShowQuickChips] = useState(true);
   const [pkSecondsLeft, setPkSecondsLeft] = useState(0);
   const [pkWinnerText, setPkWinnerText] = useState('');
   const [themeOpen, setThemeOpen] = useState(false);
@@ -2238,10 +2239,24 @@ export function VoiceRoomStage({
                   <span aria-hidden="true">·</span>
                   <span className="inline-flex items-center gap-1 tabular-nums text-white/80">
                     <Diamond className="w-3 h-3" style={{ color: theme.accentHex }} />
-                    {liveRoom.diamondsEarned.toLocaleString('en-US')}
+                    {formatCompactK(liveRoom.diamondsEarned)}
                   </span>
                 </div>
               </button>
+
+              {!isHost && userProfile && (
+                <button
+                  type="button"
+                  onClick={() => onToggleFollow(liveRoom.hostId)}
+                  className={`px-3 py-1 rounded-full text-[11px] font-bold shrink-0 cursor-pointer transition-all ${
+                    followedUids.has(liveRoom.hostId)
+                      ? 'bg-white/[0.12] text-slate-200 border border-white/20'
+                      : 'bg-gradient-to-l from-[#7C3AED] to-[#A855F7] text-white shadow-md shadow-purple-500/30 hover:brightness-110'
+                  }`}
+                >
+                  {followedUids.has(liveRoom.hostId) ? 'متابع' : 'متابعة'}
+                </button>
+              )}
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -2914,6 +2929,17 @@ export function VoiceRoomStage({
                           {isMsgHost && <Crown className="w-3 h-3 shrink-0" />}
                           {!isMsgHost && isMsgMod && <Shield className="w-3 h-3 text-sky-400 shrink-0" />}
                           <span className="truncate">{m.senderName}</span>
+                          {m.senderVip && m.senderVip !== 'none' && (
+                            <span className="px-1.5 py-px rounded-full bg-amber-500/25 border border-amber-300/45 text-[9px] font-mono font-bold text-[#FDE68A] shrink-0">
+                              {m.senderVip === 'emperor'
+                                ? 'Lv.99'
+                                : m.senderVip === 'king'
+                                  ? 'Lv.60'
+                                  : m.senderVip === 'prince'
+                                    ? 'Lv.35'
+                                    : 'Lv.15'}
+                            </span>
+                          )}
                           {m.senderBadge && (
                             <span
                               className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold shrink-0 ${
@@ -3238,6 +3264,39 @@ export function VoiceRoomStage({
                 {em}
               </button>
             ))}
+          </div>
+        )}
+
+        {/* HelloTalk-style Quick Greeting Chips above mobile input */}
+        {showQuickChips && !replyTarget && !mentionOpen && !chatEmojiOpen && (
+          <div className="mb-1.5 flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            {['👋 أهلاً بالجميع!', '🌹 عضو جديد هنا', '✨ مساء النور', '🔥 منورين المجلس'].map(
+              (chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() => {
+                    if (!userProfile) {
+                      onRequireAuth();
+                      return;
+                    }
+                    setChatInput(chip);
+                    mobileInputRef.current?.focus();
+                  }}
+                  className="px-2.5 py-1 rounded-full bg-white/[0.08] hover:bg-white/[0.16] border border-white/[0.08] text-[11px] font-medium text-white/90 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                >
+                  {chip}
+                </button>
+              ),
+            )}
+            <button
+              type="button"
+              onClick={() => setShowQuickChips(false)}
+              aria-label="إخفاء الاقتراحات"
+              className="w-6 h-6 rounded-full bg-white/[0.06] text-white/60 hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
+            >
+              <X className="w-3 h-3" />
+            </button>
           </div>
         )}
 
