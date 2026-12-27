@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Copy,
@@ -46,19 +46,64 @@ interface LudoRoomRow {
   updated_at?: string;
 }
 
-const COLOR_ORDER: ColorKey[] = ['red', 'green', 'yellow', 'blue'];
+const COLOR_ORDER: ColorKey[] = ['red', 'yellow', 'green', 'blue'];
 
 const COLOR_META: Record<
   ColorKey,
-  { name: string; bg: string; soft: string; border: string; text: string; startIdx: number }
+  {
+    name: string;
+    token: string;
+    baseBg: string;
+    laneBg: string;
+    soft: string;
+    border: string;
+    startIdx: number;
+    homeSlots: Array<[number, number]>;
+  }
 > = {
-  red: { name: 'أحمر', bg: 'bg-rose-500', soft: 'bg-rose-500/20', border: 'border-rose-400', text: 'text-rose-300', startIdx: 0 },
-  green: { name: 'أخضر', bg: 'bg-emerald-500', soft: 'bg-emerald-500/20', border: 'border-emerald-400', text: 'text-emerald-300', startIdx: 13 },
-  yellow: { name: 'أصفر', bg: 'bg-amber-400', soft: 'bg-amber-400/20', border: 'border-amber-300', text: 'text-amber-200', startIdx: 26 },
-  blue: { name: 'أزرق', bg: 'bg-sky-500', soft: 'bg-sky-500/20', border: 'border-sky-400', text: 'text-sky-300', startIdx: 39 },
+  green: {
+    name: 'أخضر',
+    token: 'bg-gradient-to-br from-emerald-400 to-emerald-700',
+    baseBg: 'bg-emerald-600',
+    laneBg: 'bg-emerald-400/85',
+    soft: 'bg-emerald-500/20',
+    border: 'border-emerald-400',
+    startIdx: 13,
+    homeSlots: [[1, 1], [1, 4], [4, 1], [4, 4]],
+  },
+  yellow: {
+    name: 'أصفر',
+    token: 'bg-gradient-to-br from-amber-300 to-amber-600',
+    baseBg: 'bg-amber-400',
+    laneBg: 'bg-amber-300/90',
+    soft: 'bg-amber-400/20',
+    border: 'border-amber-300',
+    startIdx: 26,
+    homeSlots: [[1, 10], [1, 13], [4, 10], [4, 13]],
+  },
+  red: {
+    name: 'أحمر',
+    token: 'bg-gradient-to-br from-rose-400 to-rose-700',
+    baseBg: 'bg-rose-500',
+    laneBg: 'bg-rose-400/85',
+    soft: 'bg-rose-500/20',
+    border: 'border-rose-400',
+    startIdx: 0,
+    homeSlots: [[10, 1], [10, 4], [13, 1], [13, 4]],
+  },
+  blue: {
+    name: 'أزرق',
+    token: 'bg-gradient-to-br from-sky-400 to-sky-700',
+    baseBg: 'bg-sky-500',
+    laneBg: 'bg-sky-400/85',
+    soft: 'bg-sky-500/20',
+    border: 'border-sky-400',
+    startIdx: 39,
+    homeSlots: [[10, 10], [10, 13], [13, 10], [13, 13]],
+  },
 };
 
-// Standard 52-cell outer loop on 15x15 Ludo board: [row, col]
+// Classic 52-cell outer loop on 15x15 Ludo board: [row, col]
 const OUTER_TRACK: Array<[number, number]> = [
   [6, 1], [6, 2], [6, 3], [6, 4], [6, 5],
   [5, 6], [4, 6], [3, 6], [2, 6], [1, 6], [0, 6],
@@ -84,8 +129,9 @@ const HOME_LANES: Record<ColorKey, Array<[number, number]>> = {
 
 const SAFE_GLOBAL_INDICES = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
 
-function getCellCoord(color: ColorKey, pos: number): [number, number] | null {
-  if (pos < 0 || pos >= 57) return null;
+function getCellCoord(color: ColorKey, pos: number, pieceIdx: number): [number, number] | null {
+  if (pos === -1) return COLOR_META[color].homeSlots[pieceIdx] || null;
+  if (pos >= 57) return null;
   if (pos <= 50) {
     const gIdx = (COLOR_META[color].startIdx + pos) % 52;
     return OUTER_TRACK[gIdx];
@@ -110,6 +156,54 @@ function makePlayer(uid: string, name: string, color: ColorKey, isBot = false): 
   return { uid, name, color, isBot, pieces: [-1, -1, -1, -1] };
 }
 
+function playLudoClick(freq = 520, duration = 0.08) {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + duration);
+  } catch {
+    // ignore audio block
+  }
+}
+
+const DICE_PIPS: Record<number, number[]> = {
+  1: [4],
+  2: [0, 8],
+  3: [0, 4, 8],
+  4: [0, 2, 6, 8],
+  5: [0, 2, 4, 6, 8],
+  6: [0, 2, 3, 5, 6, 8],
+};
+
+function DiceFace({ value, spinning }: { value: number; spinning: boolean }) {
+  const pips = DICE_PIPS[value] || DICE_PIPS[6];
+  return (
+    <div
+      className={`w-12 h-12 rounded-xl bg-gradient-to-br from-white to-slate-200 border-2 border-amber-300 shadow-lg grid grid-cols-3 grid-rows-3 p-1.5 gap-0.5 shrink-0 ${
+        spinning ? 'animate-spin' : ''
+      }`}
+    >
+      {Array.from({ length: 9 }).map((_, i) => (
+        <div key={i} className="flex items-center justify-center">
+          {pips.includes(i) && (
+            <span className={`w-2 h-2 rounded-full ${value === 6 ? 'bg-rose-600' : 'bg-slate-900'}`} />
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 interface LudoGameViewProps {
   userProfile: UserProfile | null;
   allProfiles: PublicProfile[];
@@ -131,16 +225,18 @@ export function LudoGameView({
   const [inviteOpen, setInviteOpen] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
   const [feedback, setFeedback] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+  const lastLocalWriteRef = useRef(0);
 
   const loadRooms = useCallback(async () => {
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('ludo_rooms')
         .select('*')
         .in('status', ['waiting', 'playing'])
         .order('updated_at', { ascending: false })
         .limit(20);
-      if (Array.isArray(data)) {
+      if (!error && Array.isArray(data)) {
         setRooms(data as LudoRoomRow[]);
       }
     } catch {
@@ -152,63 +248,84 @@ export function LudoGameView({
 
   useEffect(() => {
     void loadRooms();
-    const timer = window.setInterval(() => void loadRooms(), 5000);
+    const timer = window.setInterval(() => void loadRooms(), 6000);
     return () => window.clearInterval(timer);
   }, [loadRooms]);
 
-  // Sync active online room
+  // Safe online room sync (skips right after a local move so UI never snaps back)
   useEffect(() => {
     if (!activeRoom || isLocalMode) return undefined;
     const sync = async () => {
+      if (Date.now() - lastLocalWriteRef.current < 1500) return;
       const { data } = await supabase
         .from('ludo_rooms')
         .select('*')
         .eq('id', activeRoom.id)
         .maybeSingle();
-      if (data) setActiveRoom(data as LudoRoomRow);
+      if (data && Date.now() - lastLocalWriteRef.current >= 1500) {
+        setActiveRoom(data as LudoRoomRow);
+      }
     };
-    const timer = window.setInterval(() => void sync(), 2200);
+    const timer = window.setInterval(() => void sync(), 2500);
     return () => window.clearInterval(timer);
   }, [activeRoom?.id, isLocalMode]);
 
-  const persistRoom = async (next: LudoRoomRow) => {
-    setActiveRoom(next);
-    if (isLocalMode) return;
-    await supabase
-      .from('ludo_rooms')
-      .update({
-        status: next.status,
-        players: next.players,
-        state: next.state,
-        current_turn: next.current_turn,
-        winner_uid: next.winner_uid,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', next.id);
-  };
+  const persistRoom = useCallback(
+    async (next: LudoRoomRow) => {
+      lastLocalWriteRef.current = Date.now();
+      setActiveRoom(next);
+      if (isLocalMode) return;
+      const { error } = await supabase
+        .from('ludo_rooms')
+        .update({
+          status: next.status,
+          players: next.players,
+          state: next.state,
+          current_turn: next.current_turn,
+          winner_uid: next.winner_uid,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', next.id);
+      if (error) {
+        setErrorMsg('تعذر مزامنة الحركة مع الخادم. حاول مجدداً.');
+      }
+    },
+    [isLocalMode],
+  );
 
-  const handleStartBotGame = () => {
+  const handleStartBotGame = (playerCount: 2 | 4) => {
+    setErrorMsg('');
     const myUid = userProfile?.uid || 'guest_me';
     const myName = userProfile?.displayName || 'أنت';
-    const localRoom: LudoRoomRow = {
+    const players: LudoPlayer[] =
+      playerCount === 4
+        ? [
+            makePlayer(myUid, myName, 'red', false),
+            makePlayer('bot_1', 'روبوت موج 1', 'green', true),
+            makePlayer('bot_2', 'روبوت موج 2', 'yellow', true),
+            makePlayer('bot_3', 'روبوت موج 3', 'blue', true),
+          ]
+        : [
+            makePlayer(myUid, myName, 'red', false),
+            makePlayer('bot_1', 'روبوت موج', 'yellow', true),
+          ];
+
+    setIsLocalMode(true);
+    setActiveRoom({
       id: `local-${Date.now()}`,
       host_id: myUid,
       host_name: myName,
-      title: 'مباراة سريعة ضد البوت',
+      title: playerCount === 4 ? 'مباراة 4 لاعبين ضد البوت' : 'مباراة سريعة ضد البوت',
       status: 'playing',
-      players: [
-        makePlayer(myUid, myName, 'red', false),
-        makePlayer('bot_1', 'روبوت موج 1', 'yellow', true),
-      ],
-      state: { dice: 0, rolled: false, lastLog: `دور ${myName} — ارمِ النرد!` },
+      players,
+      state: { dice: 6, rolled: false, lastLog: `دور ${myName} — اضغط على النرد للرمي!` },
       current_turn: 0,
       winner_uid: null,
-    };
-    setIsLocalMode(true);
-    setActiveRoom(localRoom);
+    });
   };
 
   const handleCreateOnlineRoom = async () => {
+    setErrorMsg('');
     if (!userProfile) {
       onRequireAuth();
       return;
@@ -221,30 +338,35 @@ export function LudoGameView({
       title: `طاولة ${userProfile.displayName}`,
       status: 'waiting',
       players: [makePlayer(userProfile.uid, userProfile.displayName, 'red', false)],
-      state: { dice: 0, rolled: false, lastLog: 'بانتظار انضمام لاعب آخر أو بدء اللعبة ضد البوت.' },
+      state: { dice: 6, rolled: false, lastLog: 'بانتظار لاعب آخر — يمكنك بدء اللعبة الآن أو دعوة صديق!' },
       current_turn: 0,
       winner_uid: null,
     };
     const { error } = await supabase.from('ludo_rooms').insert(newRoom);
-    if (!error) {
-      setIsLocalMode(false);
-      setActiveRoom(newRoom);
-      void loadRooms();
+    if (error) {
+      setErrorMsg(`تعذر إنشاء الطاولة: ${error.message}`);
+      return;
     }
+    setIsLocalMode(false);
+    setActiveRoom(newRoom);
+    void loadRooms();
   };
 
   const handleJoinRoom = async (room: LudoRoomRow) => {
+    setErrorMsg('');
     if (!userProfile) {
       onRequireAuth();
       return;
     }
-    const alreadyIn = room.players.some((p) => p.uid === userProfile.uid);
-    if (alreadyIn) {
+    if (room.players.some((p) => p.uid === userProfile.uid)) {
       setIsLocalMode(false);
       setActiveRoom(room);
       return;
     }
-    if (room.players.length >= 4) return;
+    if (room.players.length >= 4) {
+      setErrorMsg('هذه الطاولة ممتلئة (4/4).');
+      return;
+    }
     const usedColors = new Set(room.players.map((p) => p.color));
     const nextColor = COLOR_ORDER.find((c) => !usedColors.has(c)) || 'green';
     const nextPlayers = [...room.players, makePlayer(userProfile.uid, userProfile.displayName, nextColor, false)];
@@ -252,7 +374,7 @@ export function LudoGameView({
       ...room,
       status: 'playing',
       players: nextPlayers,
-      state: { dice: 0, rolled: false, lastLog: `انضم ${userProfile.displayName}! دور ${nextPlayers[0].name}` },
+      state: { dice: 6, rolled: false, lastLog: `انضم ${userProfile.displayName}! دور ${nextPlayers[0].name}` },
     };
     setIsLocalMode(false);
     await persistRoom(next);
@@ -281,12 +403,11 @@ export function LudoGameView({
       let captured = false;
       let logText =
         newPos === 57
-          ? `🏆 وصلت قطعة ${actor.name} إلى النهاية!`
+          ? `🏆 وصلت قطعة ${actor.name} إلى النهاية! دور إضافي!`
           : oldPos === -1
-            ? `أخرج ${actor.name} قطعة جديدة!`
-            : `تحرّك ${actor.name} بمقدار ${dice}`;
+            ? `أخرج ${actor.name} قطعة إلى المسار!`
+            : `تحرّك ${actor.name} (${dice} خطوات)`;
 
-      // Check capture on shared track (0..50)
       if (newPos >= 0 && newPos <= 50) {
         const gIdx = (COLOR_META[actor.color].startIdx + newPos) % 52;
         if (!SAFE_GLOBAL_INDICES.has(gIdx)) {
@@ -306,33 +427,34 @@ export function LudoGameView({
         }
       }
 
+      playLudoClick(captured ? 880 : newPos === 57 ? 990 : 540, 0.12);
+
       const won = actor.pieces.every((pos) => pos === 57);
       const keepTurn = !won && (dice === 6 || captured || newPos === 57);
       const nextTurn = keepTurn ? pIdx : (pIdx + 1) % players.length;
 
-      const nextRoom: LudoRoomRow = {
+      await persistRoom({
         ...room,
         players,
         status: won ? 'finished' : 'playing',
         winner_uid: won ? actor.uid : null,
         current_turn: nextTurn,
         state: {
-          dice: keepTurn ? 0 : dice,
+          dice,
           rolled: false,
           lastLog: won ? `🎉 فاز ${actor.name} باللعبة!` : logText,
         },
-      };
-      await persistRoom(nextRoom);
+      });
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isLocalMode],
+    [persistRoom],
   );
 
   const handleRollDice = useCallback(async () => {
     if (!activeRoom || activeRoom.status !== 'playing' || activeRoom.state.rolled || !currentPlayer) return;
     setDiceSpinning(true);
+    playLudoClick(340, 0.1);
     const val = Math.floor(Math.random() * 6) + 1;
-    await new Promise((r) => setTimeout(r, 320));
+    await new Promise((r) => setTimeout(r, 340));
     setDiceSpinning(false);
 
     const movable = getMovablePieces(currentPlayer, val);
@@ -344,7 +466,7 @@ export function LudoGameView({
         state: {
           dice: val,
           rolled: false,
-          lastLog: `رمى ${currentPlayer.name} (${val}) — لا توجد حركة متاحة، انتقل الدور.`,
+          lastLog: `رمى ${currentPlayer.name} (${val}) — لا حركة متاحة، انتقل الدور.`,
         },
       });
       return;
@@ -355,18 +477,16 @@ export function LudoGameView({
       state: {
         dice: val,
         rolled: true,
-        lastLog: `رمى ${currentPlayer.name} (${val}) — اختر قطعة لتحريكها`,
+        lastLog: `رمى ${currentPlayer.name} (${val}) — اضغط على القطعة المتوهجة!`,
       },
     };
     await persistRoom(updated);
-    // Auto-move if only 1 legal move for human player
     if (movable.length === 1 && !currentPlayer.isBot) {
-      window.setTimeout(() => void performMove(updated, movable[0]), 380);
+      window.setTimeout(() => void performMove(updated, movable[0]), 400);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeRoom, currentPlayer, performMove]);
+  }, [activeRoom, currentPlayer, performMove, persistRoom]);
 
-  // Automatic Bot AI turn in local quick-play
+  // Smart Bot AI turn
   useEffect(() => {
     if (!activeRoom || !isLocalMode || activeRoom.status !== 'playing' || !currentPlayer?.isBot) return undefined;
     const t = window.setTimeout(() => {
@@ -375,12 +495,11 @@ export function LudoGameView({
       } else {
         const movable = getMovablePieces(currentPlayer, activeRoom.state.dice);
         if (movable.length > 0) {
-          // Prefer leaving base or advancing furthest piece
           const best = movable.sort((a, b) => currentPlayer.pieces[b] - currentPlayer.pieces[a])[0];
           void performMove(activeRoom, best);
         }
       }
-    }, 680);
+    }, 700);
     return () => window.clearTimeout(t);
   }, [activeRoom, isLocalMode, currentPlayer, handleRollDice, performMove]);
 
@@ -389,13 +508,13 @@ export function LudoGameView({
     return new Set(getMovablePieces(currentPlayer, activeRoom.state.dice));
   }, [activeRoom, currentPlayer]);
 
-  // Map board coordinates -> occupying pieces
+  // Map ALL pieces (including home base tokens!) onto 15x15 cells
   const boardPiecesMap = useMemo(() => {
     const map = new Map<string, Array<{ color: ColorKey; idx: number; pIdx: number }>>();
     if (!activeRoom) return map;
     activeRoom.players.forEach((p, pIdx) => {
       p.pieces.forEach((pos, idx) => {
-        const coord = getCellCoord(p.color, pos);
+        const coord = getCellCoord(p.color, pos, idx);
         if (!coord) return;
         const key = `${coord[0]},${coord[1]}`;
         const list = map.get(key) || [];
@@ -415,7 +534,7 @@ export function LudoGameView({
   if (!activeRoom) {
     return (
       <section className="max-w-3xl mx-auto space-y-5 pb-10">
-        <div className="rounded-3xl bg-gradient-to-l from-[#1C142B] via-[#101320] to-[#0D1A24] border border-amber-400/25 p-5 space-y-4">
+        <div className="rounded-3xl bg-gradient-to-l from-[#1C142B] via-[#101320] to-[#0D1A24] border border-amber-400/25 p-5 space-y-4 shadow-xl">
           <div className="flex items-center justify-between gap-3">
             <div className="space-y-1">
               <h1 className="text-xl sm:text-2xl font-extrabold font-display text-white inline-flex items-center gap-2">
@@ -423,32 +542,46 @@ export function LudoGameView({
                 <span>لودو موج لايف</span>
               </h1>
               <p className="text-xs text-slate-300">
-                العب لودو أونلاين مع الأعضاء، ادعُ أصدقاءك، أو ابدأ مباراة فورية ضد البوت!
+                العب فوراً ضد البوت (لاعبين أو 4 لاعبين) أو أنشئ طاولة أونلاين وادعُ أصدقاءك!
               </p>
             </div>
+            <DiceFace value={6} spinning={false} />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {errorMsg && (
+            <p className="text-xs font-bold text-rose-300 bg-rose-500/15 border border-rose-400/30 rounded-xl px-3 py-2">
+              {errorMsg}
+            </p>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <button
               type="button"
-              onClick={handleStartBotGame}
-              className="py-3.5 px-4 rounded-2xl bg-gradient-to-l from-[#F59E0B] to-[#D97706] hover:brightness-110 text-slate-950 text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-amber-500/20"
+              onClick={() => handleStartBotGame(2)}
+              className="py-3 px-4 rounded-2xl bg-gradient-to-l from-[#F59E0B] to-[#D97706] hover:brightness-110 text-slate-950 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-amber-500/20"
             >
               <Play className="w-4 h-4 fill-current" />
-              <span>لعب سريع ضد البوت</span>
+              <span>سريع (لاعبين)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleStartBotGame(4)}
+              className="py-3 px-4 rounded-2xl bg-white/[0.08] hover:bg-white/[0.15] border border-white/15 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Users className="w-4 h-4 text-[#FCD34D]" />
+              <span>4 لاعبين (بوت)</span>
             </button>
             <button
               type="button"
               onClick={() => void handleCreateOnlineRoom()}
-              className="py-3.5 px-4 rounded-2xl bg-gradient-to-l from-[#F43F5E] to-[#E11D48] hover:brightness-110 text-white text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-rose-500/20"
+              className="py-3 px-4 rounded-2xl bg-gradient-to-l from-[#F43F5E] to-[#E11D48] hover:brightness-110 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-rose-500/20"
             >
               <Plus className="w-4 h-4" />
-              <span>إنشاء طاولة أونلاين</span>
+              <span>طاولة أونلاين</span>
             </button>
           </div>
         </div>
 
-        {/* Open Online Tables */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-white inline-flex items-center gap-1.5">
@@ -466,8 +599,8 @@ export function LudoGameView({
           </div>
 
           {rooms.length === 0 ? (
-            <div className="rounded-2xl bg-[#0F121B] border border-white/[0.08] p-8 text-center text-xs text-slate-400">
-              لا توجد طاولات مفتوحة حالياً — أنشئ أول طاولة أونلاين وادعُ أصدقاءك!
+            <div className="rounded-2xl bg-[#0F121B] border border-white/[0.08] p-6 text-center text-xs text-slate-400">
+              لا توجد طاولات أونلاين مفتوحة حالياً — اضغط «طاولة أونلاين» أو العب فوراً ضد البوت!
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -498,14 +631,13 @@ export function LudoGameView({
     );
   }
 
-  // ACTIVE LUDO BOARD
   const winner = activeRoom.winner_uid
     ? activeRoom.players.find((p) => p.uid === activeRoom.winner_uid)
     : null;
 
   return (
-    <section className="max-w-lg mx-auto space-y-3 pb-10">
-      {/* Compact Header */}
+    <section className="max-w-md mx-auto space-y-3 pb-10">
+      {/* Header */}
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
@@ -528,7 +660,7 @@ export function LudoGameView({
                   setCopiedId(true);
                   window.setTimeout(() => setCopiedId(false), 1800);
                 }}
-                className="px-2.5 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.14] text-[10px] font-bold text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                className="px-2.5 py-1.5 rounded-full bg-white/[0.07] text-[10px] font-bold text-slate-200 inline-flex items-center gap-1 cursor-pointer"
               >
                 <Copy className="w-3 h-3" />
                 <span>{copiedId ? 'نُسخ' : 'رابط'}</span>
@@ -546,10 +678,15 @@ export function LudoGameView({
         </div>
       </div>
 
-      {/* Invite Friends Drawer */}
+      {errorMsg && (
+        <p className="text-xs font-bold text-rose-300 bg-rose-500/15 border border-rose-400/30 rounded-xl px-3 py-2">
+          {errorMsg}
+        </p>
+      )}
+
       {inviteOpen && !isLocalMode && (
         <div className="rounded-2xl bg-[#0F121B] border border-amber-400/30 p-3 space-y-2">
-          <p className="text-xs font-bold text-[#FCD34D]">ادعُ صديقاً للطاولة مباشرة في الخاص:</p>
+          <p className="text-xs font-bold text-[#FCD34D]">ادعُ صديقاً للطاولة مباشرة:</p>
           <div className="flex gap-2 overflow-x-auto pb-1">
             {inviteCandidates.map((f) => (
               <button
@@ -571,10 +708,9 @@ export function LudoGameView({
         </div>
       )}
 
-      {/* Waiting Room Bar */}
       {activeRoom.status === 'waiting' && (
-        <div className="rounded-2xl bg-amber-500/12 border border-amber-400/30 p-3.5 flex items-center justify-between gap-3">
-          <p className="text-xs text-[#FDE68A]">بانتظار انضمام لاعبين ({activeRoom.players.length}/4)...</p>
+        <div className="rounded-2xl bg-amber-500/12 border border-amber-400/30 p-3 flex items-center justify-between gap-2">
+          <p className="text-xs text-[#FDE68A]">بانتظار لاعبين ({activeRoom.players.length}/4)...</p>
           <button
             type="button"
             onClick={() => {
@@ -583,17 +719,16 @@ export function LudoGameView({
                 ...activeRoom,
                 status: 'playing',
                 players: nextPlayers,
-                state: { dice: 0, rolled: false, lastLog: `بدأت اللعبة! دور ${nextPlayers[0].name}` },
+                state: { dice: 6, rolled: false, lastLog: `بدأت اللعبة! دور ${nextPlayers[0].name}` },
               });
             }}
             className="px-3 py-1.5 rounded-xl bg-[#F59E0B] text-slate-950 text-xs font-extrabold cursor-pointer shrink-0"
           >
-            ابدأ الآن مع بوت
+            ابدأ مع بوت
           </button>
         </div>
       )}
 
-      {/* Winner Celebration */}
       {winner && (
         <div className="rounded-2xl bg-gradient-to-l from-amber-500/25 via-rose-500/20 to-amber-500/25 border border-amber-300/60 p-4 text-center space-y-2">
           <Trophy className="w-8 h-8 text-[#FDE047] mx-auto" />
@@ -603,14 +738,14 @@ export function LudoGameView({
             onClick={() => setActiveRoom(null)}
             className="px-5 py-2 rounded-xl bg-[#F59E0B] text-slate-950 text-xs font-extrabold cursor-pointer"
           >
-            العودة للصالة
+            مباراة جديدة
           </button>
         </div>
       )}
 
-      {/* Classic 15×15 Ludo Board */}
+      {/* Gorgeous 15×15 Classic Ludo Board with Visible Home Base Tokens */}
       <div
-        className="aspect-square w-full rounded-2xl overflow-hidden border-2 border-amber-400/40 bg-[#181B26] shadow-2xl grid"
+        className="aspect-square w-full rounded-2xl overflow-hidden border-[3px] border-amber-400/60 bg-[#181B26] shadow-[0_14px_40px_rgba(0,0,0,0.65)] grid"
         style={{ gridTemplateColumns: 'repeat(15, minmax(0, 1fr))', gridTemplateRows: 'repeat(15, minmax(0, 1fr))' }}
       >
         {Array.from({ length: 15 * 15 }).map((_, cellIdx) => {
@@ -619,32 +754,39 @@ export function LudoGameView({
           const key = `${r},${c}`;
           const occupants = boardPiecesMap.get(key) || [];
 
-          // 4 Colored corner bases
-          let bgClass = 'bg-[#F4F1EA]/95 border-[0.5px] border-black/15';
-          if (r < 6 && c < 6) bgClass = 'bg-emerald-600/90';
-          else if (r < 6 && c > 8) bgClass = 'bg-amber-400/95';
-          else if (r > 8 && c < 6) bgClass = 'bg-rose-500/95';
-          else if (r > 8 && c > 8) bgClass = 'bg-sky-500/95';
-          else if (r >= 6 && r <= 8 && c >= 6 && c <= 8) bgClass = 'bg-gradient-to-br from-amber-400 via-rose-500 to-sky-500';
-          else if (r === 7 && c >= 1 && c <= 5) bgClass = 'bg-rose-400/80';
-          else if (c === 7 && r >= 1 && r <= 5) bgClass = 'bg-emerald-400/80';
-          else if (r === 7 && c >= 9 && c <= 13) bgClass = 'bg-amber-300/90';
-          else if (c === 7 && r >= 9 && r <= 13) bgClass = 'bg-sky-400/80';
+          const isGreenSlot = (r === 1 || r === 4) && (c === 1 || c === 4);
+          const isYellowSlot = (r === 1 || r === 4) && (c === 10 || c === 13);
+          const isRedSlot = (r === 10 || r === 13) && (c === 1 || c === 4);
+          const isBlueSlot = (r === 10 || r === 13) && (c === 10 || c === 13);
+
+          let bgClass = 'bg-[#F8F6F0] border-[0.5px] border-black/15';
+          if (r < 6 && c < 6) {
+            bgClass = isGreenSlot ? 'bg-white/95 rounded-full m-[1px] shadow-inner' : 'bg-emerald-600';
+          } else if (r < 6 && c > 8) {
+            bgClass = isYellowSlot ? 'bg-white/95 rounded-full m-[1px] shadow-inner' : 'bg-amber-400';
+          } else if (r > 8 && c < 6) {
+            bgClass = isRedSlot ? 'bg-white/95 rounded-full m-[1px] shadow-inner' : 'bg-rose-500';
+          } else if (r > 8 && c > 8) {
+            bgClass = isBlueSlot ? 'bg-white/95 rounded-full m-[1px] shadow-inner' : 'bg-sky-500';
+          } else if (r >= 6 && r <= 8 && c >= 6 && c <= 8) {
+            bgClass = 'bg-gradient-to-br from-amber-400 via-rose-500 to-sky-500';
+          } else if (r === 7 && c >= 1 && c <= 5) {
+            bgClass = COLOR_META.red.laneBg + ' border-[0.5px] border-white/25';
+          } else if (c === 7 && r >= 1 && r <= 5) {
+            bgClass = COLOR_META.green.laneBg + ' border-[0.5px] border-white/25';
+          } else if (r === 7 && c >= 9 && c <= 13) {
+            bgClass = COLOR_META.yellow.laneBg + ' border-[0.5px] border-white/25';
+          } else if (c === 7 && r >= 9 && r <= 13) {
+            bgClass = COLOR_META.blue.laneBg + ' border-[0.5px] border-white/25';
+          }
 
           const globalIdx = OUTER_TRACK.findIndex(([tr, tc]) => tr === r && tc === c);
           const isSafe = globalIdx >= 0 && SAFE_GLOBAL_INDICES.has(globalIdx);
 
           return (
-            <div
-              key={key}
-              className={`relative flex items-center justify-center ${bgClass}`}
-            >
-              {isSafe && occupants.length === 0 && (
-                <Star className="w-2.5 h-2.5 text-slate-700/60" />
-              )}
-              {r === 7 && c === 7 && (
-                <Crown className="w-3.5 h-3.5 text-white drop-shadow" />
-              )}
+            <div key={key} className={`relative flex items-center justify-center ${bgClass}`}>
+              {isSafe && occupants.length === 0 && <Star className="w-2.5 h-2.5 text-slate-600/70" />}
+              {r === 7 && c === 7 && <Crown className="w-4 h-4 text-white drop-shadow-md" />}
               {occupants.map((occ, oi) => {
                 const isMovable =
                   isMyTurn && occ.pIdx === activeRoom.current_turn && movableForCurrent.has(occ.idx);
@@ -654,9 +796,11 @@ export function LudoGameView({
                     type="button"
                     disabled={!isMovable}
                     onClick={() => isMovable && void performMove(activeRoom, occ.idx)}
-                    className={`w-[78%] h-[78%] rounded-full border-2 border-white shadow-md ${COLOR_META[occ.color].bg} ${
-                      isMovable ? 'ring-2 ring-yellow-300 animate-bounce cursor-pointer z-20' : ''
-                    }`}
+                    aria-label={`تحريك قطعة ${COLOR_META[occ.color].name}`}
+                    className={`w-[82%] h-[82%] rounded-full border-2 border-white shadow-[0_2px_6px_rgba(0,0,0,0.45)] ${COLOR_META[occ.color].token} ${
+                      isMovable ? 'ring-2 ring-yellow-300 scale-110 animate-bounce cursor-pointer z-20' : ''
+                    } ${occupants.length > 1 ? 'absolute w-[62%] h-[62%]' : ''}`}
+                    style={occupants.length > 1 ? { transform: `translate(${oi * 2}px, ${oi * -2}px)` } : undefined}
                   />
                 );
               })}
@@ -665,63 +809,60 @@ export function LudoGameView({
         })}
       </div>
 
-      {/* Turn Status + Base Pieces + Dice Controller */}
-      <div className="rounded-2xl bg-[#0F121B] border border-white/[0.1] p-3.5 space-y-3">
+      {/* Turn Status + Real 3D Dice Controller */}
+      <div className="rounded-2xl bg-[#0F121B] border border-white/[0.12] p-3.5 space-y-3 shadow-xl">
         <p className="text-xs font-bold text-center text-[#FDE68A]">{activeRoom.state.lastLog}</p>
 
-        {/* Players Base Pieces Selector */}
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            disabled={!isMyTurn || activeRoom.state.rolled || diceSpinning}
+            onClick={() => void handleRollDice()}
+            className="cursor-pointer disabled:opacity-50 active:scale-95 transition-transform"
+            aria-label="ارمِ النرد"
+          >
+            <DiceFace value={activeRoom.state.dice || 6} spinning={diceSpinning} />
+          </button>
+
+          <button
+            type="button"
+            disabled={!isMyTurn || activeRoom.state.rolled || diceSpinning}
+            onClick={() => void handleRollDice()}
+            className="flex-1 py-3 rounded-2xl bg-gradient-to-l from-[#F59E0B] via-[#F43F5E] to-[#E11D48] hover:brightness-110 disabled:opacity-45 text-white text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-rose-500/20"
+          >
+            <Dices className={`w-4 h-4 ${diceSpinning ? 'animate-spin' : ''}`} />
+            <span>
+              {diceSpinning
+                ? 'جاري الرمي...'
+                : activeRoom.state.rolled
+                  ? `اختر قطعة (${activeRoom.state.dice})`
+                  : isMyTurn
+                    ? 'ارمِ النرد الآن!'
+                    : `دور ${currentPlayer?.name || '...'}`}
+            </span>
+          </button>
+        </div>
+
         <div className="grid grid-cols-2 gap-2">
           {activeRoom.players.map((p, pIdx) => {
             const isTurn = pIdx === activeRoom.current_turn && activeRoom.status === 'playing';
-            const inBase = p.pieces
-              .map((pos, idx) => ({ pos, idx }))
-              .filter((x) => x.pos === -1);
-            const canSpawn = isMyTurn && isTurn && activeRoom.state.rolled && activeRoom.state.dice === 6 && inBase.length > 0;
+            const doneCount = p.pieces.filter((x) => x === 57).length;
             return (
               <div
                 key={p.uid}
-                className={`p-2 rounded-xl border flex items-center justify-between gap-2 ${
+                className={`px-2.5 py-2 rounded-xl border flex items-center gap-2 ${
                   isTurn ? `${COLOR_META[p.color].soft} ${COLOR_META[p.color].border}` : 'bg-black/30 border-white/[0.06]'
                 }`}
               >
-                <div className="min-w-0">
+                <span className={`w-3.5 h-3.5 rounded-full border border-white shrink-0 ${COLOR_META[p.color].token}`} />
+                <div className="min-w-0 flex-1">
                   <p className="text-[11px] font-bold text-white truncate">{p.name}</p>
-                  <p className="text-[9px] text-slate-400">
-                    {p.pieces.filter((x) => x === 57).length}/4 نهائي · {inBase.length} بالقاعدة
-                  </p>
+                  <p className="text-[9px] text-slate-400 tabular-nums">{doneCount}/4 وصلت للنهاية</p>
                 </div>
-                {canSpawn && (
-                  <button
-                    type="button"
-                    onClick={() => void performMove(activeRoom, inBase[0].idx)}
-                    className="px-2 py-1 rounded-lg bg-[#F59E0B] text-slate-950 text-[10px] font-extrabold cursor-pointer shrink-0 animate-pulse"
-                  >
-                    إخراج
-                  </button>
-                )}
               </div>
             );
           })}
         </div>
-
-        {/* Dice Roll Button */}
-        <button
-          type="button"
-          disabled={!isMyTurn || activeRoom.state.rolled || diceSpinning}
-          onClick={() => void handleRollDice()}
-          className="w-full py-3 rounded-2xl bg-gradient-to-l from-[#F59E0B] via-[#F43F5E] to-[#E11D48] hover:brightness-110 disabled:opacity-45 text-white text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-rose-500/20"
-        >
-          <Dices className={`w-5 h-5 ${diceSpinning ? 'animate-spin' : ''}`} />
-          <span>
-            {diceSpinning
-              ? 'جاري رمي النرد...'
-              : activeRoom.state.rolled
-                ? `الرقم: ${activeRoom.state.dice} — اختر قطعة`
-                : isMyTurn
-                  ? 'ارمِ النرد الآن!'
-                  : `انتظر دور ${currentPlayer?.name || '...'}`}
-          </span>
-        </button>
       </div>
     </section>
   );
