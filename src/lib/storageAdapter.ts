@@ -1,17 +1,14 @@
 /**
- * Decoupled, pluggable File Storage Adapter for Mawj Live (amouaj).
+ * Decoupled File Storage Adapter for Mawj Live (amouaj).
  *
- * Intentionally separated from Supabase Storage so the project can connect
- * any external object storage in the future (Cloudflare R2, AWS S3,
- * Backblaze B2, Bunny Storage, Cloudinary, or a custom signed-upload API)
- * by changing environment variables only — with zero UI rewrites.
- *
- * Env configuration:
- *   VITE_STORAGE_PROVIDER   = "inline" (default) | "api"
- *   VITE_STORAGE_UPLOAD_URL = HTTPS upload endpoint when provider="api"
+ * Default flow in production:
+ *   1. Compress image client-side via `fallbackInline()`.
+ *   2. Upload compressed data URL to `/api/upload` (Vercel Blob CDN).
+ *   3. Return fast global HTTPS CDN URL (falls back cleanly to inline base64
+ *      if `/api/upload` is unavailable locally).
  */
 
-export type StorageProviderKind = 'inline' | 'api';
+export type StorageProviderKind = 'inline' | 'api' | 'vercel-blob';
 
 export interface StoredFileResult {
   url: string;
@@ -30,72 +27,55 @@ export interface UploadImageOptions {
 
 export interface StorageAdapter {
   readonly kind: StorageProviderKind;
-  uploadImage(file: File, options: UploadImageOptions, fallbackInline: () => Promise<string>): Promise<StoredFileResult>;
+  uploadImage(
+    file: File,
+    options: UploadImageOptions,
+    fallbackInline: () => Promise<string>,
+  ): Promise<StoredFileResult>;
   deleteFile(key: string): Promise<void>;
 }
 
-function getConfiguredProvider(): StorageProviderKind {
-  const raw = (import.meta.env.VITE_STORAGE_PROVIDER || 'inline').toLowerCase().trim();
-  return raw === 'api' && import.meta.env.VITE_STORAGE_UPLOAD_URL ? 'api' : 'inline';
-}
-
-const inlineAdapter: StorageAdapter = {
-  kind: 'inline',
+const blobApiAdapter: StorageAdapter = {
+  kind: 'vercel-blob',
   async uploadImage(_file, options, fallbackInline) {
-    const url = await fallbackInline();
+    const dataUrl = await fallbackInline();
+    try {
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          dataUrl,
+          folder: options.folder || 'media',
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { url?: string; key?: string };
+        if (data.url && /^https?:\/\//i.test(data.url)) {
+          return {
+            url: data.url,
+            key: data.key || `${options.folder || 'media'}/${Date.now()}`,
+            provider: 'vercel-blob',
+          };
+        }
+      }
+    } catch {
+      // Graceful fallback to inline data URL when offline or running local Vite without /api
+    }
     return {
-      url,
+      url: dataUrl,
       key: `${options.folder || 'media'}/${Date.now()}`,
       provider: 'inline',
     };
   },
   async deleteFile() {
-    // Inline data URLs live inside the database row and need no external deletion.
-  },
-};
-
-const externalApiAdapter: StorageAdapter = {
-  kind: 'api',
-  async uploadImage(file, options, fallbackInline) {
-    const endpoint = import.meta.env.VITE_STORAGE_UPLOAD_URL;
-    if (!endpoint) {
-      return inlineAdapter.uploadImage(file, options, fallbackInline);
-    }
-
-    const formData = new FormData();
-    formData.append('file', file);
-    if (options.folder) formData.append('folder', options.folder);
-
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      body: formData,
-    });
-    if (!response.ok) {
-      throw new Error(`فشل رفع الملف إلى مزوّد التخزين الخارجي (${response.status}).`);
-    }
-
-    const data = (await response.json()) as { url?: string; key?: string };
-    if (!data.url) {
-      throw new Error('استجابة مزوّد التخزين الخارجي لا تحتوي على رابط الملف (url).');
-    }
-
-    return {
-      url: data.url,
-      key: data.key || `${options.folder || 'media'}/${file.name}`,
-      provider: 'api',
-    };
-  },
-  async deleteFile(key: string) {
-    const endpoint = import.meta.env.VITE_STORAGE_UPLOAD_URL;
-    if (!endpoint || !key) return;
-    await fetch(`${endpoint}?key=${encodeURIComponent(key)}`, { method: 'DELETE' }).catch(() => {});
+    // Public CDN blobs are cheap and immutable; explicit cleanup handled server-side if needed.
   },
 };
 
 export function getStorageAdapter(): StorageAdapter {
-  return getConfiguredProvider() === 'api' ? externalApiAdapter : inlineAdapter;
+  return blobApiAdapter;
 }
 
 export function getActiveStorageProviderName(): StorageProviderKind {
-  return getConfiguredProvider();
+  return 'vercel-blob';
 }
