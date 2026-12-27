@@ -84,26 +84,28 @@ export function RankingsView({
   const scoreUnit = board === 'creators' ? 'ماسة' : board === 'wealth' ? 'عملة دعم' : 'نقطة PK';
 
   return (
-    <section className="space-y-10">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/[0.08] pb-5">
-        <div className="space-y-1">
-          <h1 className="text-2xl md:text-3xl font-bold font-display text-white">
+    <section className="space-y-6 md:space-y-8">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-white/[0.06] pb-4">
+        <div className="space-y-0.5">
+          <h1 className="text-xl md:text-2xl font-extrabold font-display text-white">
             المتصدرون والمستويات
           </h1>
-          <p className="text-sm text-slate-400">
-            قوائم الشرف اليومية والأسبوعية لأفضل المضيفين، كبار الداعمين، وأبطال تحديات PK.
+          <p className="text-xs sm:text-sm text-slate-400">
+            قوائم الشرف لأفضل المضيفين، كبار الداعمين، وأبطال تحديات PK.
           </p>
         </div>
 
         {/* Period segmented control */}
-        <div className="flex items-center gap-1 p-1 bg-[#11131B] rounded-xl border border-white/[0.06]">
+        <div className="flex items-center gap-1 p-1 bg-[#0F121B] rounded-xl border border-white/[0.07]">
           {(['daily', 'weekly', 'all'] as const).map((p) => (
             <button
               key={p}
               type="button"
               onClick={() => setPeriod(p)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
-                period === p ? 'bg-[#F43F5E] text-white' : 'text-slate-400 hover:text-white'
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                period === p
+                  ? 'bg-gradient-to-l from-[#F59E0B] to-[#F43F5E] text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white'
               }`}
             >
               {p === 'daily' ? 'يومي' : p === 'weekly' ? 'أسبوعي' : 'الكل'}
@@ -154,7 +156,7 @@ export function RankingsView({
 
       {/* Main Split: Leaderboard + Personal Level & Profile Card */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 items-start">
-        <div className="rounded-2xl bg-[#11131B] border border-white/[0.08] overflow-hidden">
+        <div className="rounded-2xl bg-[#0F121B] border border-white/[0.07] overflow-hidden">
           {/* Top 3 podium row */}
           <div className="grid grid-cols-3 gap-3 p-5 border-b border-white/[0.08] bg-[#0D0F16]">
             {entries.slice(0, 3).map((entry) => (
@@ -244,7 +246,7 @@ export function RankingsView({
         </div>
 
         {/* User Levels & Profile Panel */}
-        <aside className="rounded-2xl bg-[#11131B] border border-white/[0.08] p-5 space-y-6">
+        <aside className="rounded-2xl bg-[#0F121B] border border-white/[0.07] p-5 space-y-5">
           <div className="flex items-center gap-2.5">
             <Trophy className="w-5 h-5 text-[#F59E0B]" />
             <h2 className="text-base font-bold font-display text-white">تقدم المستويات والملف الشخصي</h2>

@@ -72,7 +72,7 @@ export function TopNav({
 
   return (
     <>
-      <header className="sticky top-0 z-40 h-14 md:h-16 bg-[#090A0F]/90 backdrop-blur-md border-b border-white/[0.08]">
+      <header className="sticky top-0 z-40 h-14 md:h-16 bg-[#07090F]/85 backdrop-blur-xl border-b border-white/[0.06]">
         <div className="max-w-[1360px] mx-auto h-full px-4 md:px-6 flex items-center justify-between gap-8">
           {/* Zone 1: Luxury Brand Logo + Wordmark */}
           <button
@@ -164,7 +164,7 @@ export function TopNav({
             )}
 
             {userProfile && notifOpen && (
-              <div className="absolute left-0 top-[calc(100%+8px)] w-80 max-w-[92vw] rounded-2xl bg-[#11131B]/98 border border-white/15 backdrop-blur-md shadow-2xl p-2 space-y-1 z-50">
+              <div className="absolute left-0 top-[calc(100%+8px)] w-80 max-w-[92vw] rounded-2xl bg-[#0F121B]/98 border border-white/[0.1] backdrop-blur-xl shadow-2xl p-2 space-y-1 z-50">
                 <div className="px-3 py-1.5 flex items-center justify-between border-b border-white/[0.06]">
                   <p className="text-xs font-bold text-[#FCD34D]">الإشعارات</p>
                   {notifications.length > 0 && (
@@ -240,7 +240,7 @@ export function TopNav({
             )}
 
             {userProfile && createMenuOpen && (
-              <div className="absolute left-0 top-[calc(100%+8px)] w-64 rounded-2xl bg-[#11131B]/98 border border-white/15 backdrop-blur-md shadow-2xl p-2 space-y-1 z-50">
+              <div className="absolute left-0 top-[calc(100%+8px)] w-64 rounded-2xl bg-[#0F121B]/98 border border-white/[0.1] backdrop-blur-xl shadow-2xl p-2 space-y-1 z-50">
                 <button
                   type="button"
                   onClick={() => {

@@ -165,7 +165,7 @@ export function StoreSection({
           </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:inline-flex gap-1 p-1 rounded-xl bg-[#11131B] border border-white/[0.08]">
+        <div className="grid grid-cols-2 sm:inline-flex gap-1 p-1 rounded-xl bg-[#0F121B] border border-white/[0.07]">
           {(
             [
               { id: 'frames', label: 'الإطارات' },
