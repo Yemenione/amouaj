@@ -738,7 +738,10 @@ export function VoiceRoomStage({
   useEffect(() => {
     if (room.isDemo) return undefined;
     if (!userProfile && liveRoom.allowGuests === false) return undefined;
-    const agoraAppId = String(import.meta.env.VITE_AGORA_APP_ID || '').trim();
+    // Prefer proven WebRTC + Metered TURN (16kbps Opus mono + FEC + DTX) which works reliably across Yemen ISPs;
+    // Agora can be re-enabled explicitly by setting VITE_VOICE_PROVIDER=agora once Token/App Certificate is configured.
+    const useAgora = String(import.meta.env.VITE_VOICE_PROVIDER || '').trim() === 'agora';
+    const agoraAppId = useAgora ? String(import.meta.env.VITE_AGORA_APP_ID || '').trim() : '';
     const myUid = userProfile ? userProfile.uid : guestSessionKeyRef.current;
     const myName = userProfile ? userProfile.displayName : 'زائر';
     const callbacks = {
