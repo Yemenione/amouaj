@@ -3930,7 +3930,7 @@ export function VoiceRoomStage({
                         : 'bg-black/30 border-white/[0.08] hover:border-white/25'
                     }`}
                   >
-                    <GiftIcon iconKey={gift.iconKey} className="w-7 h-7" color={gift.accent} animated />
+                    <GiftIcon iconKey={gift.iconKey} gifUrl={gift.gifUrl} className="w-8 h-8" color={gift.accent} animated />
                     <span className="text-xs font-medium text-white whitespace-nowrap">
                       {gift.name}
                     </span>

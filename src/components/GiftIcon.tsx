@@ -17,6 +17,7 @@ interface GiftIconProps {
   className?: string;
   color?: string;
   animated?: boolean;
+  gifUrl?: string;
 }
 
 export function GiftIcon({
@@ -24,7 +25,17 @@ export function GiftIcon({
   className = 'w-5 h-5',
   color,
   animated = false,
+  gifUrl,
 }: GiftIconProps) {
+  if (gifUrl) {
+    return (
+      <img
+        src={gifUrl}
+        alt={iconKey}
+        className={`${className} object-contain select-none`}
+      />
+    );
+  }
   const animClass = animated
     ? iconKey === 'gem' || iconKey === 'crown' || iconKey === 'castle' || iconKey === 'lion' || iconKey === 'lantern'
       ? 'animate-gift-pulse'

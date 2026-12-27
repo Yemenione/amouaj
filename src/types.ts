@@ -333,6 +333,8 @@ export interface VirtualGift {
     | 'flag_ma';
   tagline: string;
   active?: boolean;
+  /** Optional transparent animated GIF/WebP URL (e.g. /gifts/rose.gif) */
+  gifUrl?: string;
 }
 
 export interface GiftRecipient {

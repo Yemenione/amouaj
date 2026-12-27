@@ -362,7 +362,7 @@ export function StoreSection({
                 className="w-14 h-14 rounded-2xl bg-black/45 border flex items-center justify-center shadow-inner"
                 style={{ borderColor: `${g.accent}55` }}
               >
-                <GiftIcon iconKey={g.iconKey} className="w-8 h-8" color={g.accent} animated />
+                <GiftIcon iconKey={g.iconKey} gifUrl={g.gifUrl} className="w-8 h-8" color={g.accent} animated />
               </div>
               <div className="space-y-0.5">
                 <p className="text-xs font-bold text-white">{g.name}</p>

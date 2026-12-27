@@ -74,6 +74,21 @@ export function GiftAnimationOverlay({
         }}
       />
 
+      {/* 0. CUSTOM TRANSPARENT ANIMATED GIF / WEBP GIFT */}
+      {gift.gifUrl ? (
+        <div className="relative w-full h-full flex items-center justify-center">
+          <div
+            className="absolute w-72 h-72 rounded-full blur-3xl animate-pulse opacity-35"
+            style={{ backgroundColor: gift.accent }}
+          />
+          <img
+            src={gift.gifUrl}
+            alt={gift.name}
+            className="relative z-10 w-[260px] sm:w-[340px] md:w-[420px] max-h-[60vh] object-contain select-none drop-shadow-[0_18px_46px_rgba(0,0,0,0.6)]"
+          />
+        </div>
+      ) : (
+        <>
       {/* 1. LUXURY PRIVATE JET (طائرة خاصة) */}
       {gift.iconKey === 'plane' && (
         <div className="relative w-full h-full flex items-center justify-center">
@@ -320,6 +335,8 @@ export function GiftAnimationOverlay({
             </span>
           ))}
         </div>
+      )}
+        </>
       )}
 
       {/* Celebration Sender -> Recipient Banner */}
