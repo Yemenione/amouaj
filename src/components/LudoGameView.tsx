@@ -278,6 +278,7 @@ interface LudoGameViewProps {
   allProfiles: PublicProfile[];
   initialRoomId?: string | null;
   onConsumeInitialRoom?: () => void;
+  onActiveMatchChange?: (info: { active: boolean; title: string; isMyTurn: boolean }) => void;
   onRequireAuth: () => void;
   onInviteFriend?: (friend: PublicProfile, roomId: string, roomTitle: string) => Promise<void>;
 }
@@ -287,6 +288,7 @@ export function LudoGameView({
   allProfiles,
   initialRoomId,
   onConsumeInitialRoom,
+  onActiveMatchChange,
   onRequireAuth,
   onInviteFriend,
 }: LudoGameViewProps) {
@@ -605,6 +607,15 @@ export function LudoGameView({
       currentPlayer &&
       (currentPlayer.uid === myUid || (isLocalMode && !currentPlayer.isBot)),
   );
+
+  // Report active match state to App so Ludo stays alive in the background across tabs
+  useEffect(() => {
+    onActiveMatchChange?.({
+      active: Boolean(activeRoom && activeRoom.status !== 'finished'),
+      title: activeRoom?.title || 'لودو موج لايف',
+      isMyTurn,
+    });
+  }, [activeRoom, isMyTurn, onActiveMatchChange]);
 
   const performMove = useCallback(
     async (room: LudoRoomRow, pieceIdx: number) => {

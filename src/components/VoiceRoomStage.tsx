@@ -304,6 +304,8 @@ export function VoiceRoomStage({
   const [chatFilter, setChatFilter] = useState<'all' | 'chat' | 'gift' | 'system'>('all');
   const [roomIdCopied, setRoomIdCopied] = useState(false);
   const [boostingTrend, setBoostingTrend] = useState(false);
+  const [trendConfirm, setTrendConfirm] = useState<{ priceCoins: number; durationMinutes: number } | null>(null);
+  const [loadingTrendCfg, setLoadingTrendCfg] = useState(false);
   const [giftCategoryTab, setGiftCategoryTab] = useState<'all' | 'luxury' | 'flags' | 'classic'>('all');
   const [showQuickChips, setShowQuickChips] = useState(true);
   const [pkSecondsLeft, setPkSecondsLeft] = useState(0);
@@ -2396,28 +2398,20 @@ export function VoiceRoomStage({
               {isHost && !room.isDemo && (
                 <button
                   type="button"
-                  disabled={boostingTrend}
+                  disabled={boostingTrend || loadingTrendCfg}
                   onClick={async () => {
-                    setBoostingTrend(true);
+                    setLoadingTrendCfg(true);
                     try {
-                      const { data } = await supabase.auth.getSession();
-                      const token = data.session?.access_token;
-                      if (!token) return;
-                      const res = await fetch('/api/boost-room', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                        body: JSON.stringify({ mode: 'buy', roomId: room.id }),
+                      const res = await fetch('/api/boost-room');
+                      const json = (await res.json()) as { priceCoins?: number; durationMinutes?: number };
+                      setTrendConfirm({
+                        priceCoins: Math.max(50, Number(json.priceCoins || 500)),
+                        durationMinutes: Math.max(5, Number(json.durationMinutes || 30)),
                       });
-                      const json = (await res.json()) as { boosted?: boolean; durationMinutes?: number; error?: string };
-                      if (!res.ok || !json.boosted) {
-                        setMicHint(json.error || 'تعذر رفع الغرفة ترند.');
-                      } else {
-                        setMicHint(`🔥 تم رفع غرفتك ترند لمدة ${json.durationMinutes || 30} دقيقة!`);
-                      }
                     } catch {
-                      setMicHint('تعذر الاتصال بالخادم.');
+                      setTrendConfirm({ priceCoins: 500, durationMinutes: 30 });
                     } finally {
-                      setBoostingTrend(false);
+                      setLoadingTrendCfg(false);
                     }
                   }}
                   aria-label="رفع الغرفة ترند"
@@ -2425,7 +2419,7 @@ export function VoiceRoomStage({
                   className="min-h-[34px] px-2.5 inline-flex items-center gap-1 rounded-full bg-gradient-to-l from-orange-500 to-amber-500 hover:brightness-110 disabled:opacity-60 text-slate-950 text-[10px] font-extrabold cursor-pointer transition-all shrink-0 shadow-md shadow-orange-500/30"
                 >
                   <Flame className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">{boostingTrend ? '...' : 'ترند'}</span>
+                  <span className="hidden sm:inline">{boostingTrend || loadingTrendCfg ? '...' : 'ترند'}</span>
                 </button>
               )}
               {onMinimize && (
@@ -4733,6 +4727,110 @@ export function VoiceRoomStage({
           onShareRoomToMoments ? () => onShareRoomToMoments(liveRoom) : undefined
         }
       />
+
+      {/* Trend Boost Confirmation Modal (shows live Admin price & duration before deducting) */}
+      {trendConfirm && (() => {
+        const myCoins = Number(userProfile?.coins ?? 0);
+        const canAfford = myCoins >= trendConfirm.priceCoins;
+        return (
+          <div className="fixed inset-0 z-[140] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+            <div
+              dir="rtl"
+              className="w-full max-w-sm rounded-3xl bg-gradient-to-b from-[#1E1410] via-[#12131C] to-[#0B0D14] border border-orange-400/50 p-5 space-y-4 shadow-[0_24px_70px_rgba(249,115,22,0.28)]"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-400 flex items-center justify-center shadow-lg shadow-orange-500/35 shrink-0">
+                  <Flame className="w-6 h-6 text-slate-950" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-base font-extrabold text-white">تأكيد رفع الغرفة ترند</h3>
+                  <p className="text-xs text-slate-300 truncate">{liveRoom.title}</p>
+                </div>
+              </div>
+
+              <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5 space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-400">مدة التثبيت في الصدارة</span>
+                  <span className="font-extrabold text-[#FDE68A] tabular-nums">
+                    {trendConfirm.durationMinutes} دقيقة
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-400">السعر</span>
+                  <span className="font-extrabold text-orange-300 tabular-nums">
+                    {trendConfirm.priceCoins.toLocaleString('en-US')} عملة
+                  </span>
+                </div>
+                <div className="h-px bg-white/10" />
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-400">رصيدك الحالي</span>
+                  <span
+                    className={`font-extrabold tabular-nums ${
+                      canAfford ? 'text-emerald-300' : 'text-rose-400'
+                    }`}
+                  >
+                    {myCoins.toLocaleString('en-US')} عملة
+                  </span>
+                </div>
+              </div>
+
+              {!canAfford && (
+                <p className="text-[11px] font-bold text-rose-300 bg-rose-500/15 border border-rose-400/30 rounded-xl px-3 py-2 text-center">
+                  رصيدك غير كافٍ. اشحن العملات أولاً لرفع الغرفة ترند.
+                </p>
+              )}
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  disabled={boostingTrend || !canAfford}
+                  onClick={async () => {
+                    setBoostingTrend(true);
+                    try {
+                      const { data } = await supabase.auth.getSession();
+                      const token = data.session?.access_token;
+                      if (!token) return;
+                      const res = await fetch('/api/boost-room', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                        body: JSON.stringify({ mode: 'buy', roomId: room.id }),
+                      });
+                      const json = (await res.json()) as {
+                        boosted?: boolean;
+                        durationMinutes?: number;
+                        error?: string;
+                      };
+                      if (!res.ok || !json.boosted) {
+                        setMicHint(json.error || 'تعذر رفع الغرفة ترند.');
+                      } else {
+                        setMicHint(
+                          `🔥 تم رفع غرفتك ترند لمدة ${json.durationMinutes || trendConfirm.durationMinutes} دقيقة!`,
+                        );
+                      }
+                      setTrendConfirm(null);
+                    } catch {
+                      setMicHint('تعذر الاتصال بالخادم.');
+                    } finally {
+                      setBoostingTrend(false);
+                    }
+                  }}
+                  className="py-2.5 rounded-xl bg-gradient-to-l from-orange-500 to-amber-400 hover:brightness-110 disabled:opacity-50 text-slate-950 text-xs font-extrabold cursor-pointer"
+                >
+                  {boostingTrend ? 'جاري الرفع...' : 'موافق، ارفع ترند'}
+                </button>
+                <button
+                  type="button"
+                  disabled={boostingTrend}
+                  onClick={() => setTrendConfirm(null)}
+                  className="py-2.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-white text-xs font-bold cursor-pointer"
+                >
+                  إلغاء
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Member Public Profile + Full Host/Mod Controls Modal */}
       {selectedProfile && (

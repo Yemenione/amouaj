@@ -125,6 +125,20 @@ function MawjLiveApp() {
     const p = new URLSearchParams(window.location.search);
     return p.get('tab') === 'ludo' ? p.get('room') : null;
   });
+  const [ludoVisited, setLudoVisited] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('tab') === 'ludo';
+  });
+  const [ludoBgState, setLudoBgState] = useState<{ active: boolean; title: string; isMyTurn: boolean }>({
+    active: false,
+    title: 'لودو موج لايف',
+    isMyTurn: false,
+  });
+  useEffect(() => {
+    if (activeTab === 'ludo' || initialLudoRoomId) {
+      setLudoVisited(true);
+    }
+  }, [activeTab, initialLudoRoomId]);
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [roomSearch, setRoomSearch] = useState('');
   const [appNotifs, setAppNotifs] = useState<
@@ -2511,18 +2525,20 @@ function MawjLiveApp() {
           />
         )}
 
-        {activeTab === 'ludo' && (
-          <LudoGameView
-            userProfile={userProfile}
-            allProfiles={allProfiles}
-            initialRoomId={initialLudoRoomId}
-            onConsumeInitialRoom={() => {
-              setInitialLudoRoomId(null);
-              if (typeof window !== 'undefined' && window.location.search) {
-                window.history.replaceState({}, '', window.location.pathname);
-              }
-            }}
-            onRequireAuth={() => void handleSignIn()}
+        {ludoVisited && (
+          <div className={activeTab === 'ludo' ? 'block' : 'hidden'}>
+            <LudoGameView
+              userProfile={userProfile}
+              allProfiles={allProfiles}
+              initialRoomId={initialLudoRoomId}
+              onConsumeInitialRoom={() => {
+                setInitialLudoRoomId(null);
+                if (typeof window !== 'undefined' && window.location.search) {
+                  window.history.replaceState({}, '', window.location.pathname);
+                }
+              }}
+              onActiveMatchChange={setLudoBgState}
+              onRequireAuth={() => void handleSignIn()}
             onInviteFriend={async (friend, ludoRoomId, roomTitle) => {
               if (!userProfile) return;
               const threadId = pairThreadId(userProfile.uid, friend.uid);
@@ -2564,6 +2580,7 @@ function MawjLiveApp() {
               showToast(`تمت دعوة ${friend.displayName} لطاولة اللودو!`);
             }}
           />
+          </div>
         )}
 
         {activeTab === 'moments' && (
@@ -2790,6 +2807,16 @@ function MawjLiveApp() {
       )}
 
       {/* Sleek Draggable Floating Mini-Room Player */}
+      {ludoBgState.active && activeTab !== 'ludo' && (
+        <button
+          type="button"
+          onClick={() => setActiveTab('ludo')}
+          className="fixed bottom-24 left-3 z-[85] inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-gradient-to-l from-[#1C142B] to-[#0F172A] border border-amber-400/60 text-white text-xs font-extrabold shadow-[0_10px_30px_rgba(245,158,11,0.35)] cursor-pointer active:scale-95 transition-transform"
+        >
+          <span className={`w-2.5 h-2.5 rounded-full ${ludoBgState.isMyTurn ? 'bg-amber-400 animate-ping' : 'bg-emerald-400'}`} />
+          <span>{ludoBgState.isMyTurn ? '🎲 دورك في لودو!' : 'العودة للودو'}</span>
+        </button>
+      )}
       {activeRoom && roomMinimized && (() => {
         const miniHost = allProfiles.find((p) => p.uid === activeRoom.hostId);
         const miniCoverUrl =
