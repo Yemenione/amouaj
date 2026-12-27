@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Sparkles } from 'lucide-react';
 import { playGiftAnimationSound, stopActiveSfx } from '../lib/audioEngine';
 import { VirtualGift } from '../types';
+import { FLAG_EMOJI_MAP } from './GiftIcon';
 
 export interface ActiveGiftAnimation {
   id: string;
@@ -29,6 +30,14 @@ const DURATION_MAP: Record<VirtualGift['iconKey'], number> = {
   dallah: 3000,
   gem: 2900,
   rose: 3100,
+  flag_sa: 3000,
+  flag_ae: 3000,
+  flag_ye: 3000,
+  flag_eg: 3000,
+  flag_kw: 3000,
+  flag_qa: 3000,
+  flag_iq: 3000,
+  flag_ma: 3000,
 };
 
 export function GiftAnimationOverlay({
@@ -374,6 +383,36 @@ export function GiftAnimationOverlay({
               نور الأمسية الملكي
             </span>
           </div>
+        </div>
+      )}
+
+      {/* 11. WAVING ARAB COUNTRY FLAG GIFTS */}
+      {FLAG_EMOJI_MAP[gift.iconKey] && (
+        <div className="relative w-full h-full flex flex-col items-center justify-center gap-3">
+          <div
+            className="absolute w-72 h-72 rounded-full blur-3xl animate-pulse opacity-40"
+            style={{ backgroundColor: gift.accent }}
+          />
+          <div className="animate-castle-rise flex flex-col items-center gap-3">
+            <span className="text-[110px] sm:text-[148px] leading-none drop-shadow-[0_18px_42px_rgba(0,0,0,0.65)]">
+              {FLAG_EMOJI_MAP[gift.iconKey]}
+            </span>
+            <span
+              className="px-5 py-1.5 rounded-full text-sm font-extrabold text-white shadow-xl border border-white/30"
+              style={{ backgroundColor: `${gift.accent}D9` }}
+            >
+              {gift.name} · {gift.tagline}
+            </span>
+          </div>
+          {[14, 28, 72, 86].map((leftPct, i) => (
+            <span
+              key={leftPct}
+              className="absolute top-14 text-3xl animate-petal-fall"
+              style={{ left: `${leftPct}%`, animationDelay: `${i * 0.16}s` }}
+            >
+              {FLAG_EMOJI_MAP[gift.iconKey]}
+            </span>
+          ))}
         </div>
       )}
 

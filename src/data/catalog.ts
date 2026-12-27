@@ -50,6 +50,14 @@ export const GIFT_CATALOG: VirtualGift[] = [
   { id: 'plane', name: 'طائرة خاصة', coins: 2500, accent: '#FB7185', iconKey: 'plane', tagline: 'دعم جولات PK' },
   { id: 'castle', name: 'قلعة ذهبية', coins: 5000, accent: '#D97706', iconKey: 'castle', tagline: 'هدية القصور' },
   { id: 'lion', name: 'أسد الخليج الملكي', coins: 8000, accent: '#F43F5E', iconKey: 'lion', tagline: 'أقوى هدية أسطورية' },
+  { id: 'flag_sa', name: 'علم السعودية', coins: 100, accent: '#10B981', iconKey: 'flag_sa', tagline: 'تحية المملكة' },
+  { id: 'flag_ae', name: 'علم الإمارات', coins: 100, accent: '#EF4444', iconKey: 'flag_ae', tagline: 'تحية الإمارات' },
+  { id: 'flag_ye', name: 'علم اليمن', coins: 100, accent: '#F43F5E', iconKey: 'flag_ye', tagline: 'تحية اليمن السعيد' },
+  { id: 'flag_eg', name: 'علم مصر', coins: 100, accent: '#F59E0B', iconKey: 'flag_eg', tagline: 'تحية أم الدنيا' },
+  { id: 'flag_kw', name: 'علم الكويت', coins: 100, accent: '#10B981', iconKey: 'flag_kw', tagline: 'تحية الكويت' },
+  { id: 'flag_qa', name: 'علم قطر', coins: 100, accent: '#9F1239', iconKey: 'flag_qa', tagline: 'تحية قطر' },
+  { id: 'flag_iq', name: 'علم العراق', coins: 100, accent: '#EF4444', iconKey: 'flag_iq', tagline: 'تحية الرافدين' },
+  { id: 'flag_ma', name: 'علم المغرب', coins: 100, accent: '#DC2626', iconKey: 'flag_ma', tagline: 'تحية المغرب' },
 ];
 
 export const COIN_PACKAGES: CoinPackage[] = [

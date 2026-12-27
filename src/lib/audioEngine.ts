@@ -149,7 +149,25 @@ function playEngineRevSound(ctx: AudioContext, baseHz: number, peakHz: number, d
 }
 
 export function playGiftAnimationSound(
-  iconKey: 'rose' | 'dallah' | 'gem' | 'lantern' | 'car' | 'crown' | 'falcon' | 'plane' | 'castle' | 'lion',
+  iconKey:
+    | 'rose'
+    | 'dallah'
+    | 'gem'
+    | 'lantern'
+    | 'car'
+    | 'crown'
+    | 'falcon'
+    | 'plane'
+    | 'castle'
+    | 'lion'
+    | 'flag_sa'
+    | 'flag_ae'
+    | 'flag_ye'
+    | 'flag_eg'
+    | 'flag_kw'
+    | 'flag_qa'
+    | 'flag_iq'
+    | 'flag_ma',
   volume = 0.35,
 ): void {
   if (volume <= 0 || !canTriggerSfx()) return;

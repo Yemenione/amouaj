@@ -312,7 +312,25 @@ export interface VirtualGift {
   name: string;
   coins: number;
   accent: string;
-  iconKey: 'rose' | 'dallah' | 'gem' | 'lantern' | 'car' | 'crown' | 'falcon' | 'plane' | 'castle' | 'lion';
+  iconKey:
+    | 'rose'
+    | 'dallah'
+    | 'gem'
+    | 'lantern'
+    | 'car'
+    | 'crown'
+    | 'falcon'
+    | 'plane'
+    | 'castle'
+    | 'lion'
+    | 'flag_sa'
+    | 'flag_ae'
+    | 'flag_ye'
+    | 'flag_eg'
+    | 'flag_kw'
+    | 'flag_qa'
+    | 'flag_iq'
+    | 'flag_ma';
   tagline: string;
   active?: boolean;
 }

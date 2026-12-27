@@ -1,6 +1,17 @@
 import { Car, Castle, Coffee, Crown, Feather, Flame, Flower2, Gem, Lamp, Plane } from 'lucide-react';
 import { VirtualGift } from '../types';
 
+export const FLAG_EMOJI_MAP: Partial<Record<VirtualGift['iconKey'], string>> = {
+  flag_sa: '🇸🇦',
+  flag_ae: '🇦🇪',
+  flag_ye: '🇾🇪',
+  flag_eg: '🇪🇬',
+  flag_kw: '🇰🇼',
+  flag_qa: '🇶🇦',
+  flag_iq: '🇮🇶',
+  flag_ma: '🇲🇦',
+};
+
 interface GiftIconProps {
   iconKey: VirtualGift['iconKey'];
   className?: string;
@@ -21,6 +32,20 @@ export function GiftIcon({
     : '';
   const merged = `${className} ${animClass}`.trim();
   const style = color ? { color } : undefined;
+
+  const flagEmoji = FLAG_EMOJI_MAP[iconKey];
+  if (flagEmoji) {
+    return (
+      <span
+        className={`inline-flex items-center justify-center leading-none select-none text-[1.45rem] ${animClass}`}
+        role="img"
+        aria-label={iconKey}
+      >
+        {flagEmoji}
+      </span>
+    );
+  }
+
   switch (iconKey) {
     case 'rose':
       return <Flower2 className={merged} style={style} />;
