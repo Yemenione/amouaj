@@ -87,6 +87,7 @@ import {
   VIP_STYLES,
 } from '../lib/royalThemes';
 import { useVisualViewportLock } from '../lib/useVisualViewport';
+import { AgoraVoiceEngine } from '../lib/agoraVoice';
 import { RoomVoiceMesh } from '../lib/webrtc';
 import {
   GiftRecipient,
@@ -378,7 +379,7 @@ export function VoiceRoomStage({
 
   const viewport = useVisualViewportLock(!minimized);
   const micHandleRef = useRef<MicMeterHandle | null>(null);
-  const meshRef = useRef<RoomVoiceMesh | null>(null);
+  const meshRef = useRef<RoomVoiceMesh | AgoraVoiceEngine | null>(null);
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
   const desktopInputRef = useRef<HTMLInputElement | null>(null);
   const mobileInputRef = useRef<HTMLInputElement | null>(null);
@@ -732,20 +733,22 @@ export function VoiceRoomStage({
     void listAudioInputDevices().then(setDevices).catch(() => {});
   }, []);
 
-  // Initialize real WebRTC RoomVoiceMesh for persisted rooms (listen-only for unauthenticated guests!)
+  // Initialize Agora SFU Voice Engine (when VITE_AGORA_APP_ID is set) or fallback to WebRTC Mesh.
+  // Unauthenticated guests join seamlessly as listen-only audience!
   useEffect(() => {
     if (room.isDemo) return undefined;
     if (!userProfile && liveRoom.allowGuests === false) return undefined;
-    const mesh = new RoomVoiceMesh({
-      roomId: room.id,
-      myUid: userProfile ? userProfile.uid : guestSessionKeyRef.current,
-      myName: userProfile ? userProfile.displayName : 'زائر',
-      callbacks: {
-        onPeerLevels: (levels) => setPeerLevels(levels),
-        onPeerStates: (states) => setPeerStates(states),
-        onAutoplayBlocked: () => setAutoplayBlocked(true),
-      },
-    });
+    const agoraAppId = String(import.meta.env.VITE_AGORA_APP_ID || '').trim();
+    const myUid = userProfile ? userProfile.uid : guestSessionKeyRef.current;
+    const myName = userProfile ? userProfile.displayName : 'زائر';
+    const callbacks = {
+      onPeerLevels: (levels: Record<string, number>) => setPeerLevels(levels),
+      onPeerStates: (states: Record<string, RTCPeerConnectionState>) => setPeerStates(states),
+      onAutoplayBlocked: () => setAutoplayBlocked(true),
+    };
+    const mesh = agoraAppId
+      ? new AgoraVoiceEngine({ appId: agoraAppId, roomId: room.id, myUid, myName, callbacks })
+      : new RoomVoiceMesh({ roomId: room.id, myUid, myName, callbacks });
     meshRef.current = mesh;
     mesh.setSpeakerVolume(speakerVolume);
     mesh.start();
