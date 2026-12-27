@@ -294,6 +294,8 @@ export function VoiceRoomStage({
   const [membersOpen, setMembersOpen] = useState(false);
   const [membersTab, setMembersTab] = useState<'active' | 'hands' | 'banned'>('active');
   const [supportersOpen, setSupportersOpen] = useState(false);
+  const [chatFilter, setChatFilter] = useState<'all' | 'chat' | 'gift' | 'system'>('all');
+  const [roomIdCopied, setRoomIdCopied] = useState(false);
   const [showQuickChips, setShowQuickChips] = useState(true);
   const [pkSecondsLeft, setPkSecondsLeft] = useState(0);
   const [pkWinnerText, setPkWinnerText] = useState('');
@@ -930,10 +932,18 @@ export function VoiceRoomStage({
   }, [room.id, room.isDemo, userProfile]);
 
   const displayedMessages = useMemo(() => {
-    if (pendingMessages.length === 0) return messages;
     const serverIds = new Set(messages.map((m) => m.id));
-    return [...messages, ...pendingMessages.filter((p) => !serverIds.has(p.id))];
-  }, [messages, pendingMessages]);
+    const merged =
+      pendingMessages.length === 0
+        ? messages
+        : [...messages, ...pendingMessages.filter((p) => !serverIds.has(p.id))];
+    if (chatFilter === 'all') return merged;
+    return merged.filter((m) => {
+      if (chatFilter === 'chat') return !m.type || m.type === 'chat';
+      if (chatFilter === 'system') return m.type === 'system' || m.type === 'join';
+      return m.type === chatFilter;
+    });
+  }, [messages, pendingMessages, chatFilter]);
 
   const scrollChatToBottom = (force = false) => {
     const el = chatScrollRef.current;
@@ -2245,6 +2255,30 @@ export function VoiceRoomStage({
                 <div className="flex items-center gap-2 text-[11px] text-white/65">
                   <span className="truncate">{liveRoom.hostName}</span>
                   <span aria-hidden="true">·</span>
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void copyToClipboard(liveRoom.id.slice(0, 8));
+                      setRoomIdCopied(true);
+                      window.setTimeout(() => setRoomIdCopied(false), 1800);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        void copyToClipboard(liveRoom.id.slice(0, 8));
+                        setRoomIdCopied(true);
+                        window.setTimeout(() => setRoomIdCopied(false), 1800);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white/[0.08] hover:bg-white/[0.16] text-[10px] font-mono text-white/85 shrink-0 transition-colors"
+                    title="انسخ رقم الغرفة"
+                  >
+                    <span>{roomIdCopied ? 'تم النسخ ✓' : `ID:${liveRoom.id.slice(0, 6)}`}</span>
+                  </span>
+                  <span aria-hidden="true">·</span>
                   <span className="inline-flex items-center gap-1 tabular-nums text-white/80">
                     <Diamond className="w-3 h-3" style={{ color: theme.accentHex }} />
                     {formatCompactK(liveRoom.diamondsEarned)}
@@ -2621,8 +2655,16 @@ export function VoiceRoomStage({
               </div>
             </div>
 
-            {/* Reference Seat Architecture: Center Hero Host + 2 Flanks Right + 2 Flanks Left + 4 Bottom */}
-            <div className="max-w-[660px] w-full mx-auto my-auto py-1.5 space-y-4 sm:space-y-6">
+            {/* Reference Seat Architecture: Center Hero Host + Overhead Spotlight + 2 Flanks + 4 Bottom */}
+            <div className="relative max-w-[660px] w-full mx-auto my-auto py-1.5 space-y-4 sm:space-y-6">
+              {/* Warm VIP Overhead Spotlight Cone behind Host */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 w-56 sm:w-72 h-44 sm:h-52 rounded-full blur-3xl opacity-35"
+                style={{
+                  background: `radial-gradient(ellipse at top, ${theme.accentHex}AA 0%, transparent 72%)`,
+                }}
+              />
               {/* Upper Tier: Right Flank (2) — Hero Host Center — Left Flank (2) */}
               <div className="grid grid-cols-[minmax(68px,1fr)_auto_minmax(68px,1fr)] items-center gap-2 sm:gap-5">
                 <div className="flex flex-col items-center gap-3.5 sm:gap-5">
@@ -2801,6 +2843,31 @@ export function VoiceRoomStage({
               )}
             </div>
           )}
+
+          {/* Compact In-Room Chat Filter Pills (All · Chat · Gift · Notice) */}
+          <div className="px-3.5 pt-2 pb-1 flex items-center gap-1.5 overflow-x-auto shrink-0 border-b border-white/[0.06]">
+            {(
+              [
+                { id: 'all', label: 'الكل' },
+                { id: 'chat', label: 'الشات' },
+                { id: 'gift', label: 'الهدايا' },
+                { id: 'system', label: 'الإشعارات' },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setChatFilter(f.id)}
+                className={`px-2.5 py-1 rounded-full text-[10px] font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                  chatFilter === f.id
+                    ? 'bg-gradient-to-l from-[#F59E0B] to-[#F43F5E] text-white shadow-sm'
+                    : 'bg-white/[0.06] text-slate-300/80 hover:bg-white/[0.12] hover:text-white'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
 
           <div
             ref={chatScrollRef}
