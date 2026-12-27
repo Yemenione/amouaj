@@ -186,18 +186,20 @@ const DICE_PIPS: Record<number, number[]> = {
   6: [0, 2, 3, 5, 6, 8],
 };
 
-function DiceFace({ value, spinning }: { value: number; spinning: boolean }) {
+function DiceFace({ value, spinning, size = 'md' }: { value: number; spinning: boolean; size?: 'md' | 'lg' }) {
   const pips = DICE_PIPS[value] || DICE_PIPS[6];
+  const dim = size === 'lg' ? 'w-16 h-16 rounded-2xl p-2 gap-1' : 'w-12 h-12 rounded-xl p-1.5 gap-0.5';
+  const dot = size === 'lg' ? 'w-3 h-3' : 'w-2 h-2';
   return (
     <div
-      className={`w-12 h-12 rounded-xl bg-gradient-to-br from-white to-slate-200 border-2 border-amber-300 shadow-lg grid grid-cols-3 grid-rows-3 p-1.5 gap-0.5 shrink-0 ${
-        spinning ? 'animate-spin' : ''
+      className={`${dim} bg-gradient-to-br from-white via-slate-50 to-slate-200 border-[3px] border-amber-300 shadow-[0_8px_24px_rgba(0,0,0,0.5),inset_0_2px_4px_rgba(255,255,255,0.9)] grid grid-cols-3 grid-rows-3 shrink-0 transition-transform ${
+        spinning ? 'animate-spin scale-105' : ''
       }`}
     >
       {Array.from({ length: 9 }).map((_, i) => (
         <div key={i} className="flex items-center justify-center">
           {pips.includes(i) && (
-            <span className={`w-2 h-2 rounded-full ${value === 6 ? 'bg-rose-600' : 'bg-slate-900'}`} />
+            <span className={`${dot} rounded-full shadow-inner ${value === 6 ? 'bg-gradient-to-br from-rose-500 to-red-700' : 'bg-gradient-to-br from-slate-800 to-black'}`} />
           )}
         </div>
       ))}
@@ -576,29 +578,43 @@ export function LudoGameView({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <button
               type="button"
-              onClick={() => handleStartBotGame(2)}
-              className="py-3 px-4 rounded-2xl bg-gradient-to-l from-[#F59E0B] to-[#D97706] hover:brightness-110 text-slate-950 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-amber-500/20"
+              onClick={() => void handleCreateOnlineRoom()}
+              className="py-3.5 px-4 rounded-2xl bg-gradient-to-l from-[#F43F5E] to-[#E11D48] hover:brightness-110 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-rose-500/25"
             >
-              <Play className="w-4 h-4 fill-current" />
-              <span>سريع (لاعبين)</span>
+              <UserPlus className="w-4 h-4" />
+              <span>خاصة مع الأصدقاء</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const openRoom = rooms.find((r) => r.status === 'waiting' && r.players.length < 4);
+                if (openRoom) {
+                  void handleJoinRoom(openRoom);
+                } else {
+                  void handleCreateOnlineRoom();
+                }
+              }}
+              className="py-3.5 px-4 rounded-2xl bg-gradient-to-l from-emerald-500 to-teal-600 hover:brightness-110 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-emerald-500/20"
+            >
+              <Users className="w-4 h-4" />
+              <span>أونلاين مع اللاعبين</span>
             </button>
             <button
               type="button"
               onClick={() => handleStartBotGame(4)}
-              className="py-3 px-4 rounded-2xl bg-white/[0.08] hover:bg-white/[0.15] border border-white/15 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer"
+              className="py-3.5 px-4 rounded-2xl bg-gradient-to-l from-[#F59E0B] to-[#D97706] hover:brightness-110 text-slate-950 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-amber-500/20"
             >
-              <Users className="w-4 h-4 text-[#FCD34D]" />
-              <span>4 لاعبين (بوت)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleCreateOnlineRoom()}
-              className="py-3 px-4 rounded-2xl bg-gradient-to-l from-[#F43F5E] to-[#E11D48] hover:brightness-110 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-rose-500/20"
-            >
-              <Plus className="w-4 h-4" />
-              <span>طاولة أونلاين</span>
+              <Play className="w-4 h-4 fill-current" />
+              <span>ضد البوت (4 لاعبين)</span>
             </button>
           </div>
+          <button
+            type="button"
+            onClick={() => handleStartBotGame(2)}
+            className="w-full py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-bold text-slate-200 cursor-pointer"
+          >
+            أو ابدأ مباراة سريعة (لاعبين ضد البوت)
+          </button>
         </div>
 
         <div className="space-y-3">
@@ -820,11 +836,13 @@ export function LudoGameView({
                     disabled={!isMovable}
                     onClick={() => isMovable && void performMove(activeRoom, occ.idx)}
                     aria-label={`تحريك قطعة ${COLOR_META[occ.color].name}`}
-                    className={`w-[82%] h-[82%] rounded-full border-2 border-white shadow-[0_2px_6px_rgba(0,0,0,0.45)] ${COLOR_META[occ.color].token} ${
-                      isMovable ? 'ring-2 ring-yellow-300 scale-110 animate-bounce cursor-pointer z-20' : ''
-                    } ${occupants.length > 1 ? 'absolute w-[62%] h-[62%]' : ''}`}
+                    className={`relative flex items-center justify-center rounded-full border-2 border-white shadow-[0_3px_8px_rgba(0,0,0,0.55),inset_0_2px_3px_rgba(255,255,255,0.55)] ${COLOR_META[occ.color].token} ${
+                      isMovable ? 'ring-[3px] ring-yellow-300 scale-115 animate-bounce cursor-pointer z-20' : ''
+                    } ${occupants.length > 1 ? 'absolute w-[62%] h-[62%]' : 'w-[84%] h-[84%]'}`}
                     style={occupants.length > 1 ? { transform: `translate(${oi * 2}px, ${oi * -2}px)` } : undefined}
-                  />
+                  >
+                    <span className="w-[38%] h-[38%] rounded-full bg-white/45 shadow-inner pointer-events-none" />
+                  </button>
                 );
               })}
             </div>
@@ -832,35 +850,40 @@ export function LudoGameView({
         })}
       </div>
 
-      {/* Turn Status + Real 3D Dice Controller */}
-      <div className="rounded-2xl bg-[#0F121B] border border-white/[0.12] p-3.5 space-y-3 shadow-xl">
+      {/* Turn Status + Centered Mobile Thumb-Friendly 3D Dice Controller */}
+      <div className="rounded-3xl bg-[#0F121B]/95 border border-amber-400/25 p-4 space-y-3 shadow-2xl">
         <p className="text-xs font-bold text-center text-[#FDE68A]">{activeRoom.state.lastLog}</p>
 
-        <div className="flex items-center gap-3">
+        {/* Centered Dice Showcase for Phone Ergonomics */}
+        <div className="flex flex-col items-center justify-center gap-2.5 py-1">
           <button
             type="button"
             disabled={!isMyTurn || activeRoom.state.rolled || diceSpinning}
             onClick={() => void handleRollDice()}
-            className="cursor-pointer disabled:opacity-50 active:scale-95 transition-transform"
+            className={`relative cursor-pointer disabled:opacity-55 active:scale-95 transition-transform rounded-2xl ${
+              isMyTurn && !activeRoom.state.rolled && !diceSpinning
+                ? 'ring-4 ring-amber-400/50 animate-pulse'
+                : ''
+            }`}
             aria-label="ارمِ النرد"
           >
-            <DiceFace value={activeRoom.state.dice || 6} spinning={diceSpinning} />
+            <DiceFace value={activeRoom.state.dice || 6} spinning={diceSpinning} size="lg" />
           </button>
 
           <button
             type="button"
             disabled={!isMyTurn || activeRoom.state.rolled || diceSpinning}
             onClick={() => void handleRollDice()}
-            className="flex-1 py-3 rounded-2xl bg-gradient-to-l from-[#F59E0B] via-[#F43F5E] to-[#E11D48] hover:brightness-110 disabled:opacity-45 text-white text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-rose-500/20"
+            className="px-7 py-2 rounded-full bg-gradient-to-l from-[#F59E0B] via-[#F43F5E] to-[#E11D48] hover:brightness-110 disabled:opacity-45 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer shadow-lg shadow-rose-500/25"
           >
-            <Dices className={`w-4 h-4 ${diceSpinning ? 'animate-spin' : ''}`} />
+            <Dices className={`w-3.5 h-3.5 ${diceSpinning ? 'animate-spin' : ''}`} />
             <span>
               {diceSpinning
                 ? 'جاري الرمي...'
                 : activeRoom.state.rolled
-                  ? `اختر قطعة (${activeRoom.state.dice})`
+                  ? `الرقم ${activeRoom.state.dice} — اضغط قطعة`
                   : isMyTurn
-                    ? 'ارمِ النرد الآن!'
+                    ? 'اضغط لرمي النرد'
                     : `دور ${currentPlayer?.name || '...'}`}
             </span>
           </button>
