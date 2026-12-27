@@ -48,6 +48,7 @@ export interface FirestoreErrorInfo {
 
 export interface UserProfile {
   uid: string;
+  numericId?: string;
   username?: string;
   displayName: string;
   email: string;
@@ -72,6 +73,7 @@ export interface UserProfile {
 
 export interface PublicProfile {
   uid: string;
+  numericId?: string;
   username?: string;
   displayName: string;
   photoURL?: string;

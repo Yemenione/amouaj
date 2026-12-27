@@ -312,11 +312,15 @@ export function PublicProfileModal({
               <button
                 type="button"
                 dir="ltr"
-                onClick={() => void copyToClipboard(getNumericId(target.uid))}
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-[11px] font-mono font-bold text-[#FDE68A] tabular-nums cursor-pointer transition-colors"
+                onClick={() => void copyToClipboard(getNumericId(target.uid, profile?.numericId))}
+                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold tabular-nums cursor-pointer transition-colors ${
+                  getNumericId(target.uid, profile?.numericId).length <= 5
+                    ? 'bg-gradient-to-l from-amber-500/30 to-rose-500/25 border border-amber-300/60 text-[#FDE047]'
+                    : 'bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-[#FDE68A]'
+                }`}
                 title="انسخ رقم ID العضو"
               >
-                ID: {getNumericId(target.uid)}
+                ID: {getNumericId(target.uid, profile?.numericId)}
               </button>
             </div>
 

@@ -943,7 +943,7 @@ function MawjLiveApp() {
         if (!catOk) return false;
         if (!cleanedQ) return true;
         const hostProfile = allProfiles.find((p) => p.uid === r.hostId);
-        const numericId = getNumericId(r.hostId);
+        const numericId = getNumericId(r.hostId, hostProfile?.numericId);
         return (
           r.title.toLowerCase().includes(cleanedQ) ||
           r.hostName.toLowerCase().includes(cleanedQ) ||
@@ -966,7 +966,7 @@ function MawjLiveApp() {
     if (!cleanedQ) return [];
     return allProfiles
       .filter((p) => {
-        const nid = getNumericId(p.uid);
+        const nid = getNumericId(p.uid, p.numericId);
         return (
           p.displayName.toLowerCase().includes(cleanedQ) ||
           nid.includes(cleanedQ) ||
@@ -1657,6 +1657,23 @@ function MawjLiveApp() {
       setUserProfile((prev) =>
         prev ? { ...prev, coins: nextCoins, spentCoins: nextSpent, vipTier: tier.id } : prev,
       );
+      // Automatically grant a short 5-digit VIP numeric ID if the user doesn't have one yet
+      void supabase.auth.getSession().then(({ data: sd }) => {
+        const token = sd.session?.access_token;
+        if (!token) return;
+        void fetch('/api/buy-id', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ mode: 'vip-assign' }),
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((j: { numericId?: string } | null) => {
+            if (j?.numericId) {
+              setUserProfile((prev) => (prev ? { ...prev, numericId: j.numericId } : prev));
+            }
+          })
+          .catch(() => undefined);
+      });
       setTransactions((prev) => [newTx, ...prev]);
       showToast(`مبروك! تم تفعيل ${tier.name} بنجاح.`);
     } catch (error) {
@@ -2116,7 +2133,7 @@ function MawjLiveApp() {
                               <div className="min-w-0">
                                 <p className="text-xs font-bold text-white truncate">{p.displayName}</p>
                                 <p dir="ltr" className="text-[10px] font-mono text-amber-300/90 tabular-nums text-right">
-                                  ID:{getNumericId(p.uid)}
+                                  ID:{getNumericId(p.uid, p.numericId)}
                                 </p>
                               </div>
                             </div>

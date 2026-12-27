@@ -370,11 +370,15 @@ export function ProfileView({
                   <button
                     type="button"
                     dir="ltr"
-                    onClick={() => void copyToClipboard(getNumericId(userProfile.uid))}
-                    className="px-2 py-0.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] border border-white/10 font-mono text-[11px] font-bold text-[#FDE68A] tabular-nums cursor-pointer transition-colors"
+                    onClick={() => void copyToClipboard(getNumericId(userProfile.uid, userProfile.numericId))}
+                    className={`px-2 py-0.5 rounded-full font-mono text-[11px] font-bold tabular-nums cursor-pointer transition-colors ${
+                      getNumericId(userProfile.uid, userProfile.numericId).length <= 5
+                        ? 'bg-gradient-to-l from-amber-500/30 to-rose-500/25 border border-amber-300/60 text-[#FDE047] shadow-sm shadow-amber-500/20'
+                        : 'bg-white/[0.08] hover:bg-white/[0.15] border border-white/10 text-[#FDE68A]'
+                    }`}
                     title="انسخ رقم الـ ID الخاص بك"
                   >
-                    ID: {getNumericId(userProfile.uid)}
+                    ID: {getNumericId(userProfile.uid, userProfile.numericId)}
                   </button>
                   {userProfile.country && (
                     <span className="inline-flex items-center gap-1 text-slate-400">

@@ -6,6 +6,7 @@ import { AvatarFrameId, UserProfile, VipTier, VirtualGift } from '../types';
 import { FramedAvatar } from './FramedAvatar';
 import { ActiveGiftAnimation, GiftAnimationOverlay } from './GiftAnimationOverlay';
 import { GiftIcon } from './GiftIcon';
+import { GoldenIdsSection } from './GoldenIdsSection';
 import { ActiveVipEntrance, VipEntranceOverlay } from './VipEntranceOverlay';
 
 export interface StoreFrameItem {
@@ -140,7 +141,7 @@ export function StoreSection({
   onPreviewVehicle,
 }: StoreSectionProps) {
   const [busyKey, setBusyKey] = useState<string | null>(null);
-  const [tab, setTab] = useState<'frames' | 'vehicles' | 'gifts' | 'extras'>('frames');
+  const [tab, setTab] = useState<'frames' | 'vehicles' | 'ids' | 'gifts' | 'extras'>('frames');
   const [previewAnim, setPreviewAnim] = useState<ActiveGiftAnimation | null>(null);
   const [previewVehicle, setPreviewVehicle] = useState<ActiveVipEntrance | null>(null);
 
@@ -197,6 +198,7 @@ export function StoreSection({
             [
               { id: 'frames', label: 'الإطارات' },
               { id: 'vehicles', label: 'الدخوليات' },
+              { id: 'ids', label: 'الأيديهات الذهبية' },
               { id: 'gifts', label: 'الهدايا المتحركة' },
               { id: 'extras', label: 'الفقاعات والألقاب' },
             ] as const
@@ -349,6 +351,10 @@ export function StoreSection({
             );
           })}
         </div>
+      )}
+
+      {tab === 'ids' && (
+        <GoldenIdsSection userProfile={userProfile} onRequireAuth={onRequireAuth} />
       )}
 
       {tab === 'gifts' && (

@@ -3,10 +3,12 @@
  */
 
 /**
- * Deterministic 6-digit numeric ID linked permanently to a user's UID (100000-999999).
- * Used as both the user's visible ID and their hosted room's numeric ID.
+ * Deterministic 6-digit numeric ID linked permanently to a user's UID (100000-999999),
+ * or returns their purchased/assigned short Golden/VIP numeric ID when available.
  */
-export function getNumericId(uid?: string): string {
+export function getNumericId(uid?: string, overrideNumericId?: string | null): string {
+  const cleanOverride = (overrideNumericId || '').trim();
+  if (/^\d{4,6}$/.test(cleanOverride)) return cleanOverride;
   const input = (uid || '0').trim();
   let hash = 2166136261;
   for (let i = 0; i < input.length; i++) {

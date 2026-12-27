@@ -2262,7 +2262,7 @@ export function VoiceRoomStage({
                     tabIndex={0}
                     onClick={(e) => {
                       e.stopPropagation();
-                      const nid = getNumericId(liveRoom.hostId);
+                      const nid = getNumericId(liveRoom.hostId, isHost ? userProfile?.numericId : undefined);
                       void copyToClipboard(nid);
                       setRoomIdCopied(true);
                       window.setTimeout(() => setRoomIdCopied(false), 1800);
@@ -2271,16 +2271,20 @@ export function VoiceRoomStage({
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
                         e.stopPropagation();
-                        const nid = getNumericId(liveRoom.hostId);
+                        const nid = getNumericId(liveRoom.hostId, isHost ? userProfile?.numericId : undefined);
                         void copyToClipboard(nid);
                         setRoomIdCopied(true);
                         window.setTimeout(() => setRoomIdCopied(false), 1800);
                       }
                     }}
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white/[0.08] hover:bg-white/[0.16] text-[10px] font-mono text-white/85 shrink-0 transition-colors tabular-nums"
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-mono shrink-0 transition-colors tabular-nums ${
+                      getNumericId(liveRoom.hostId, isHost ? userProfile?.numericId : undefined).length <= 5
+                        ? 'bg-gradient-to-l from-amber-500/30 to-rose-500/25 border border-amber-300/60 text-[#FDE047] font-bold'
+                        : 'bg-white/[0.08] hover:bg-white/[0.16] text-white/85'
+                    }`}
                     title="انسخ رقم الغرفة"
                   >
-                    <span>{roomIdCopied ? 'تم النسخ ✓' : `ID:${getNumericId(liveRoom.hostId)}`}</span>
+                    <span>{roomIdCopied ? 'تم النسخ ✓' : `ID:${getNumericId(liveRoom.hostId, isHost ? userProfile?.numericId : undefined)}`}</span>
                   </span>
                   <span aria-hidden="true">·</span>
                   <span className="inline-flex items-center gap-1 tabular-nums text-white/80">
