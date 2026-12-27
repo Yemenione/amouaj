@@ -25,6 +25,7 @@ interface TopNavProps {
   onQuickOpenCalls?: () => void;
   pendingFriendCount?: number;
   notifications?: TopNotificationItem[];
+  onClearAllNotifications?: () => void;
 }
 
 const NAV_ITEMS: { id: NavTab; label: string; shortLabel: string; icon: typeof Mic }[] = [
@@ -45,6 +46,7 @@ export function TopNav({
   onQuickOpenCalls,
   pendingFriendCount = 0,
   notifications = [],
+  onClearAllNotifications,
 }: TopNavProps) {
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -62,7 +64,9 @@ export function TopNav({
   const visibleNotifications = notifications.filter((n) => !dismissedIds.has(n.id));
 
   const persistDismissed = (next: Set<string>) => {
-    setDismissedIds(next);
+    // Cap stored IDs to last 80 so browser memory stays super light forever
+    const trimmed = new Set(Array.from(next).slice(-80));
+    setDismissedIds(trimmed);
     try {
       window.localStorage.setItem('mawj_dismissed_notifs', JSON.stringify(Array.from(next).slice(-100)));
     } catch {
@@ -204,6 +208,7 @@ export function TopNav({
                         const next = new Set(dismissedIds);
                         visibleNotifications.forEach((n) => next.add(n.id));
                         persistDismissed(next);
+                        onClearAllNotifications?.();
                       }}
                       className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-300 hover:text-rose-200 cursor-pointer"
                     >

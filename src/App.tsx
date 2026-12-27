@@ -1260,6 +1260,34 @@ function MawjLiveApp() {
       });
       setPersistedRooms((prev) => [{ ...newRoom, isDemo: false }, ...prev]);
       setActiveRoomId(roomId);
+      // Notify followers automatically when you open a new live room (best-effort, non-blocking)
+      void (async () => {
+        try {
+          const { data: followers } = await supabase
+            .from('follows')
+            .select('follower_uid')
+            .eq('target_uid', userProfile.uid)
+            .limit(40);
+          if (Array.isArray(followers) && followers.length > 0) {
+            const rows = followers
+              .map((f) => String(f.follower_uid || ''))
+              .filter((uid) => uid && uid !== userProfile.uid)
+              .map((uid) => ({
+                id: `rm-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                target_uid: uid,
+                sender_label: userProfile.displayName,
+                title: `🎙️ ${userProfile.displayName} فتح غرفة صوتية الآن!`,
+                body: `«${newRoom.title}» — انضم الآن للاستماع والدردشة.`,
+                kind: 'room_live',
+              }));
+            if (rows.length > 0) {
+              await supabase.from('app_notifications').insert(rows);
+            }
+          }
+        } catch {
+          // non-fatal follower alert
+        }
+      })();
       showToast(
         payload.isLocked
           ? 'تم إطلاق الغرفة المقفلة برمز سري بنجاح.'
@@ -1713,7 +1741,53 @@ function MawjLiveApp() {
         // best-effort target follower counter update
       }
 
-      showToast(isFollowing ? 'تم إلغاء المتابعة.' : 'تمت المتابعة بنجاح.');
+      // Mutual follow = instant friendship + live follow notification!
+      if (!isFollowing) {
+        try {
+          const reverseSnap = await getDoc(doc(db, 'follows', `${targetUid}_${userProfile.uid}`));
+          const isMutual = reverseSnap.exists();
+          if (isMutual) {
+            const reqId = pairThreadId(userProfile.uid, targetUid);
+            const targetProf = allProfiles.find((p) => p.uid === targetUid);
+            await setDoc(
+              doc(db, 'friendRequests', reqId),
+              {
+                id: reqId,
+                fromUid: targetUid,
+                fromName: targetProf?.displayName || 'عضو',
+                fromPhoto: targetProf?.photoURL || '',
+                toUid: userProfile.uid,
+                toName: userProfile.displayName,
+                toPhoto: userProfile.photoURL || '',
+                status: 'accepted',
+                updatedAt: serverTimestamp(),
+              },
+              { merge: true },
+            );
+          }
+          await supabase.from('app_notifications').insert({
+            id: `flw-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            target_uid: targetUid,
+            sender_label: userProfile.displayName,
+            title: isMutual
+              ? `🎉 أصبحتَ أنت و${userProfile.displayName} صديقَين الآن!`
+              : `👋 ${userProfile.displayName} بدأ بمتابعتك!`,
+            body: isMutual
+              ? 'متابعة متبادلة — يمكنك الدردشة والاتصال به مباشرة.'
+              : 'تابعه بالمقابل لتصبحا صديقَين فوراً بدون طلب صداقة.',
+            kind: 'follow',
+          });
+          showToast(
+            isMutual
+              ? '🎉 متابعة متبادلة! أصبحتما صديقَين الآن!'
+              : 'تمت المتابعة وإرسال إشعار للعضو.',
+          );
+        } catch {
+          showToast('تمت المتابعة بنجاح.');
+        }
+      } else {
+        showToast('تم إلغاء المتابعة.');
+      }
     } catch (error) {
       handleFirestoreError(
         error,
@@ -2107,12 +2181,29 @@ function MawjLiveApp() {
           setFriendsSubTab('calls');
           setActiveTab('friends');
         }}
+        onClearAllNotifications={() => {
+          if (!userProfile) return;
+          const personalIds = appNotifs
+            .filter((n) => n.target_uid === userProfile.uid)
+            .map((n) => n.id);
+          setAppNotifs((prev) => prev.filter((n) => n.target_uid !== userProfile.uid));
+          if (personalIds.length > 0) {
+            void supabase.from('app_notifications').delete().in('id', personalIds);
+          }
+        }}
         notifications={[
-          // Official Admin Notifications & Global Purchase / Trend Announcements
+          // Official Admin Notifications, Follow Alerts, Room-Live Alerts & Announcements
           ...appNotifs.map((n) => ({
             id: `appn-${n.id}`,
             text: n.title,
             subtitle: n.body || n.sender_label,
+            onAction: () => {
+              // Auto-delete personal targeted notifications once read/opened to keep DB & memory light
+              if (userProfile && n.target_uid === userProfile.uid) {
+                setAppNotifs((prev) => prev.filter((item) => item.id !== n.id));
+                void supabase.from('app_notifications').delete().eq('id', n.id);
+              }
+            },
             badge:
               n.kind === 'purchase'
                 ? 'شراء جديد'
