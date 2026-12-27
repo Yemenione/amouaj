@@ -162,6 +162,20 @@ export default async function handler(req: Req, res: ServerResponse) {
       }),
     });
 
+    // Global trending boost announcement visible to all users
+    await fetch(`${base}/rest/v1/app_notifications`, {
+      method: 'POST',
+      headers: { ...adminHeaders, Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        id: `trd-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        target_uid: null,
+        sender_label: 'إدارة موج لايف',
+        title: `🔥 رفع ${user.display_name || 'عضو'} غرفة «${room.title || 'مجلس صوتي'}» ترند`,
+        body: `موجودة في الصدارة الآن لمدة ${durationMinutes} دقيقة — انضم الآن!`,
+        kind: 'trend',
+      }),
+    });
+
     return sendJson(res, 200, {
       boosted: true,
       trendingUntil,

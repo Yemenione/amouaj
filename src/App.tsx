@@ -116,9 +116,36 @@ function MawjLiveApp() {
   const [activeTab, setActiveTab] = useState<NavTab>('voice');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [roomSearch, setRoomSearch] = useState('');
+  const [appNotifs, setAppNotifs] = useState<
+    Array<{ id: string; target_uid: string | null; sender_label: string; title: string; body: string; kind: string }>
+  >([]);
   const [authReady, setAuthReady] = useState(false);
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadNotifs = async () => {
+      try {
+        const { data } = await supabase
+          .from('app_notifications')
+          .select('id,target_uid,sender_label,title,body,kind')
+          .order('created_at', { ascending: false })
+          .limit(15);
+        if (active && Array.isArray(data)) {
+          setAppNotifs(data as typeof appNotifs);
+        }
+      } catch {
+        // silent
+      }
+    };
+    void loadNotifs();
+    const timer = window.setInterval(() => void loadNotifs(), 45_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [userProfile?.uid]);
 
   const [persistedRooms, setPersistedRooms] = useState<LiveRoom[]>([]);
   const [persistedMoments, setPersistedMoments] = useState<MomentItem[]>([]);
@@ -2000,6 +2027,22 @@ function MawjLiveApp() {
           setActiveTab('friends');
         }}
         notifications={[
+          // Official Admin Notifications & Global Purchase / Trend Announcements
+          ...appNotifs.map((n) => ({
+            id: `appn-${n.id}`,
+            text: n.title,
+            subtitle: n.body || n.sender_label,
+            badge:
+              n.kind === 'purchase'
+                ? 'شراء جديد'
+                : n.kind === 'trend'
+                  ? 'ترند 🔥'
+                  : n.target_uid
+                    ? 'خاص من الإدارة'
+                    : n.sender_label,
+            isLive: n.kind === 'trend',
+            tab: (n.kind === 'purchase' ? 'wallet' : 'voice') as NavTab,
+          })),
           // Active Trending Boosted Rooms alert
           ...allRooms
             .filter((r) => getTrendingRemainingMinutes(r.trendingUntil) > 0)

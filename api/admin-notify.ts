@@ -1,0 +1,105 @@
+import type { IncomingMessage, ServerResponse } from 'http';
+
+interface Req extends IncomingMessage {
+  body?: Record<string, unknown>;
+}
+
+function sendJson(res: ServerResponse, status: number, payload: unknown) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.end(JSON.stringify(payload));
+}
+
+export default async function handler(req: Req, res: ServerResponse) {
+  if (req.method !== 'POST') {
+    return sendJson(res, 405, { error: 'Method not allowed' });
+  }
+
+  const supabaseUrl = process.env.VITE_SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !serviceRoleKey) {
+    return sendJson(res, 503, { error: 'إعدادات الخادم غير مكتملة.' });
+  }
+
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return sendJson(res, 401, { error: 'يلزم تسجيل الدخول.' });
+  }
+  const accessToken = authHeader.slice(7).trim();
+
+  const base = supabaseUrl.replace(/\/$/, '');
+  const adminHeaders = {
+    apikey: serviceRoleKey,
+    Authorization: `Bearer ${serviceRoleKey}`,
+    'Content-Type': 'application/json',
+  };
+
+  try {
+    const authRes = await fetch(`${base}/auth/v1/user`, {
+      headers: { apikey: serviceRoleKey, Authorization: `Bearer ${accessToken}` },
+    });
+    if (!authRes.ok) {
+      return sendJson(res, 401, { error: 'انتهت الجلسة.' });
+    }
+    const authUser = (await authRes.json()) as { id?: string };
+    if (!authUser.id) {
+      return sendJson(res, 401, { error: 'تعذر التحقق من الهوية.' });
+    }
+
+    const adminCheck = await fetch(
+      `${base}/rest/v1/app_admins?user_id=eq.${encodeURIComponent(authUser.id)}&select=user_id&limit=1`,
+      { headers: adminHeaders },
+    );
+    const adminRows = adminCheck.ok ? ((await adminCheck.json()) as Array<{ user_id: string }>) : [];
+    if (adminRows.length === 0) {
+      return sendJson(res, 403, { error: 'هذه الصلاحية لإدارة موج لايف فقط.' });
+    }
+
+    const title = String(req.body?.title || '').trim().slice(0, 120);
+    const body = String(req.body?.body || '').trim().slice(0, 320);
+    const scope = String(req.body?.scope || 'all');
+    const targetInput = String(req.body?.targetId || '').trim().replace(/^(id:|#)/i, '');
+
+    if (!title) {
+      return sendJson(res, 400, { error: 'اكتب عنوان الإشعار أولاً.' });
+    }
+
+    let targetUid: string | null = null;
+    if (scope === 'user') {
+      if (!targetInput) {
+        return sendJson(res, 400, { error: 'أدخل رقم ID العضو المستهدف.' });
+      }
+      const userRes = await fetch(
+        `${base}/rest/v1/users?or=(numeric_id.eq.${encodeURIComponent(targetInput)},id.eq.${encodeURIComponent(targetInput)})&select=id,display_name&limit=1`,
+        { headers: adminHeaders },
+      );
+      const rows = userRes.ok ? ((await userRes.json()) as Array<{ id: string; display_name?: string }>) : [];
+      if (!rows[0]) {
+        return sendJson(res, 404, { error: 'لم يتم العثور على عضو بهذا الرقم.' });
+      }
+      targetUid = rows[0].id;
+    }
+
+    const id = `adm-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const insertRes = await fetch(`${base}/rest/v1/app_notifications`, {
+      method: 'POST',
+      headers: { ...adminHeaders, Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        id,
+        target_uid: targetUid,
+        sender_label: 'إدارة موج لايف',
+        title,
+        body,
+        kind: 'admin',
+      }),
+    });
+
+    if (!insertRes.ok) {
+      return sendJson(res, 500, { error: 'تعذر إرسال الإشعار.' });
+    }
+
+    return sendJson(res, 200, { ok: true, id, targetUid });
+  } catch {
+    return sendJson(res, 500, { error: 'حدث خطأ أثناء إرسال الإشعار.' });
+  }
+}

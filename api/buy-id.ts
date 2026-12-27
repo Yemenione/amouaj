@@ -196,6 +196,20 @@ export default async function handler(req: Req, res: ServerResponse) {
       }),
     });
 
+    // Global purchase celebration alert visible to all users
+    await fetch(`${base}/rest/v1/app_notifications`, {
+      method: 'POST',
+      headers: { ...adminHeaders, Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        id: `buy-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        target_uid: null,
+        sender_label: 'إدارة موج لايف',
+        title: `🎉 اشترى ${user.display_name || 'عضو'} الرقم الذهبي ID: ${requestedId}`,
+        body: `تهانينا! أصبح الرقم المميز ${requestedId} مملوكاً الآن.`,
+        kind: 'purchase',
+      }),
+    });
+
     return sendJson(res, 200, {
       purchased: true,
       numericId: requestedId,

@@ -50,6 +50,7 @@ import {
 import { getNumericId, getTrendingRemainingMinutes } from '../lib/chatUtils';
 import { supabase } from '../lib/supabase';
 import { AdminGoldenIdsPanel } from './AdminGoldenIdsPanel';
+import { AdminNotifyCard } from './AdminNotifyCard';
 import { AdminTrendControl } from './AdminTrendControl';
 import { GiftIcon } from './GiftIcon';
 
@@ -967,7 +968,9 @@ export function AdminPortal({
 
           {/* SECTION 7: MODERATION & PLATFORM ANNOUNCEMENTS */}
           {section === 'moderation' && (
-            <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 items-start">
+            <div className="space-y-6">
+              <AdminNotifyCard />
+              <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 items-start">
               <div className="rounded-xl bg-[#0F1118] border border-white/[0.08] overflow-hidden">
                 <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
                   <h2 className="text-base font-bold font-display text-white">بلاغات المحتوى والغرف</h2>
@@ -1041,6 +1044,7 @@ export function AdminPortal({
                   حفظ ونشر الإعلان
                 </button>
               </form>
+              </div>
             </div>
           )}
         </main>
