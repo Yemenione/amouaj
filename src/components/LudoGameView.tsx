@@ -819,20 +819,34 @@ export function LudoGameView({
           })}
         </div>
 
-        {/* Gorgeous 15×15 Classic Ludo Board — dir="ltr" prevents RTL mirroring! */}
-        <div className="relative">
-        {captureFlash && (
-          <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center">
-            <span className="px-4 py-2 rounded-2xl bg-rose-600/95 border-2 border-amber-300 text-white text-sm font-extrabold shadow-2xl animate-bounce">
-              {captureFlash}
-            </span>
-          </div>
-        )}
-        <div
-          dir="ltr"
-          className="aspect-square w-full rounded-2xl overflow-hidden border-[3px] border-amber-400/60 bg-[#181B26] shadow-[0_14px_40px_rgba(0,0,0,0.65)] grid"
-          style={{ gridTemplateColumns: 'repeat(15, minmax(0, 1fr))', gridTemplateRows: 'repeat(15, minmax(0, 1fr))' }}
-        >
+        {/* Gorgeous HTML5 Luxury Ludo Board — dir="ltr" prevents RTL mirroring! */}
+        <div className="relative p-1.5 rounded-2xl bg-gradient-to-br from-[#3B2A1A] via-[#261B12] to-[#1A130D] border-2 border-amber-400/70 shadow-[0_14px_40px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,220,130,0.35)]">
+          {captureFlash && (
+            <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center">
+              <span className="px-4 py-2 rounded-2xl bg-rose-600/95 border-2 border-amber-300 text-white text-sm font-extrabold shadow-2xl animate-bounce">
+                {captureFlash}
+              </span>
+            </div>
+          )}
+
+          {/* Crisp SVG Center 4-Triangle Home Star Overlay */}
+          <svg
+            viewBox="0 0 100 100"
+            aria-hidden="true"
+            className="pointer-events-none absolute z-10 left-[40%] top-[40%] w-[20%] h-[20%]"
+          >
+            <polygon points="0,0 50,50 0,100" fill="#F43F5E" />
+            <polygon points="0,0 100,0 50,50" fill="#10B981" />
+            <polygon points="100,0 100,100 50,50" fill="#FBBF24" />
+            <polygon points="0,100 100,100 50,50" fill="#0EA5E9" />
+            <circle cx="50" cy="50" r="14" fill="#0F121B" stroke="#FDE047" strokeWidth="3" />
+          </svg>
+
+          <div
+            dir="ltr"
+            className="aspect-square w-full rounded-xl overflow-hidden bg-[#181B26] grid shadow-inner"
+            style={{ gridTemplateColumns: 'repeat(15, minmax(0, 1fr))', gridTemplateRows: 'repeat(15, minmax(0, 1fr))' }}
+          >
         {Array.from({ length: 15 * 15 }).map((_, cellIdx) => {
           const r = Math.floor(cellIdx / 15);
           const c = cellIdx % 15;
@@ -844,17 +858,35 @@ export function LudoGameView({
           const isBlueSlot = (r === 10 || r === 13) && (c === 1 || c === 4);
           const isYellowSlot = (r === 10 || r === 13) && (c === 10 || c === 13);
 
-          let bgClass = 'bg-[#F8F6F0] border-[0.5px] border-black/15';
+          let bgClass = 'bg-[#FCFBF7] border-[0.5px] border-slate-400/30';
+          const isInner = (rr: number, cc: number, r0: number, c0: number) =>
+            rr >= r0 + 1 && rr <= r0 + 4 && cc >= c0 + 1 && cc <= c0 + 4;
           if (r < 6 && c < 6) {
-            bgClass = isRedSlot ? 'bg-white/95 rounded-full m-[1px] shadow-inner' : 'bg-rose-500';
+            bgClass = isRedSlot
+              ? 'bg-rose-500/20 rounded-full m-[2px] border border-rose-400/50'
+              : isInner(r, c, 0, 0)
+                ? 'bg-[#FFFDF9]'
+                : 'bg-gradient-to-br from-rose-500 to-rose-700';
           } else if (r < 6 && c > 8) {
-            bgClass = isGreenSlot ? 'bg-white/95 rounded-full m-[1px] shadow-inner' : 'bg-emerald-600';
+            bgClass = isGreenSlot
+              ? 'bg-emerald-500/20 rounded-full m-[2px] border border-emerald-400/50'
+              : isInner(r, c, 0, 9)
+                ? 'bg-[#FFFDF9]'
+                : 'bg-gradient-to-br from-emerald-500 to-emerald-700';
           } else if (r > 8 && c < 6) {
-            bgClass = isBlueSlot ? 'bg-white/95 rounded-full m-[1px] shadow-inner' : 'bg-sky-500';
+            bgClass = isBlueSlot
+              ? 'bg-sky-500/20 rounded-full m-[2px] border border-sky-400/50'
+              : isInner(r, c, 9, 0)
+                ? 'bg-[#FFFDF9]'
+                : 'bg-gradient-to-br from-sky-500 to-sky-700';
           } else if (r > 8 && c > 8) {
-            bgClass = isYellowSlot ? 'bg-white/95 rounded-full m-[1px] shadow-inner' : 'bg-amber-400';
+            bgClass = isYellowSlot
+              ? 'bg-amber-400/25 rounded-full m-[2px] border border-amber-400/60'
+              : isInner(r, c, 9, 9)
+                ? 'bg-[#FFFDF9]'
+                : 'bg-gradient-to-br from-amber-400 to-amber-600';
           } else if (r >= 6 && r <= 8 && c >= 6 && c <= 8) {
-            bgClass = 'bg-gradient-to-br from-amber-400 via-rose-500 to-sky-500';
+            bgClass = 'bg-transparent';
           } else if (r === 7 && c >= 1 && c <= 5) {
             bgClass = COLOR_META.red.laneBg + ' border-[0.5px] border-white/25';
           } else if (c === 7 && r >= 1 && r <= 5) {
