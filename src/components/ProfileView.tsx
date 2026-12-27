@@ -43,6 +43,7 @@ import {
   UserProfile,
   VirtualGift,
 } from '../types';
+import { DailyCheckinCard } from './DailyCheckinCard';
 import { FramedAvatar } from './FramedAvatar';
 import { GiftIcon } from './GiftIcon';
 import { MediaImage } from './MediaImage';
@@ -474,6 +475,9 @@ export function ProfileView({
           </div>
         </div>
       </div>
+
+      {/* 7-Day Daily Check-in Reward Streak */}
+      <DailyCheckinCard uid={userProfile.uid} />
 
       {/* Sub-navigation Tabs (full-width clean grid on mobile) */}
       <div className="grid grid-cols-4 sm:inline-flex items-center gap-1 p-1 bg-[#11131B] rounded-2xl border border-white/[0.08] w-full sm:w-fit">
