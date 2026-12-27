@@ -2238,215 +2238,208 @@ export function VoiceRoomStage({
             }
           }}
         >
-          {/* Sleek Reference-Inspired Room Header */}
-          <header className="px-4 md:px-6 pt-[max(0.875rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-3 shrink-0">
-            <div className="flex items-center gap-3 min-w-0">
-              <div
-                className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 ${theme.micActiveClass}`}
-              >
-                <Mic className="w-5 h-5" />
-              </div>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setSelectedProfile({
-                    uid: liveRoom.hostId,
-                    displayName: liveRoom.hostName,
-                    photoURL: liveRoom.hostAvatar,
-                    isHost: true,
-                    isSeated: normalizedSeats.some((s) => s.occupiedByUid === liveRoom.hostId),
-                  })
-                }
-                className="min-w-0 text-right cursor-pointer"
-              >
-                <h1 className="text-sm sm:text-base font-bold font-display text-white truncate">
-                  {liveRoom.title}
-                </h1>
-                <div className="flex items-center gap-2 text-[11px] text-white/65">
-                  <span className="truncate">{liveRoom.hostName}</span>
-                  <span aria-hidden="true">·</span>
-                  <span
-                    role="button"
-                    tabIndex={0}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      const nid = getNumericId(liveRoom.hostId, isHost ? userProfile?.numericId : undefined);
-                      void copyToClipboard(nid);
-                      setRoomIdCopied(true);
-                      window.setTimeout(() => setRoomIdCopied(false), 1800);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        const nid = getNumericId(liveRoom.hostId, isHost ? userProfile?.numericId : undefined);
-                        void copyToClipboard(nid);
-                        setRoomIdCopied(true);
-                        window.setTimeout(() => setRoomIdCopied(false), 1800);
-                      }
-                    }}
-                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-mono shrink-0 transition-colors tabular-nums ${
-                      getNumericId(liveRoom.hostId, isHost ? userProfile?.numericId : undefined).length <= 5
-                        ? 'bg-gradient-to-l from-amber-500/30 to-rose-500/25 border border-amber-300/60 text-[#FDE047] font-bold'
-                        : 'bg-white/[0.08] hover:bg-white/[0.16] text-white/85'
-                    }`}
-                    title="انسخ رقم الغرفة"
-                  >
-                    <span>{roomIdCopied ? 'تم النسخ ✓' : `ID:${getNumericId(liveRoom.hostId, isHost ? userProfile?.numericId : undefined)}`}</span>
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span className="inline-flex items-center gap-1 tabular-nums text-white/80">
-                    <Diamond className="w-3 h-3" style={{ color: theme.accentHex }} />
-                    {formatCompactK(liveRoom.diamondsEarned)}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span
-                    role="button"
-                    tabIndex={0}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSupportersOpen(true);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setSupportersOpen(true);
-                      }
-                    }}
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-gradient-to-l from-orange-500/25 to-rose-500/25 border border-orange-400/40 text-[10px] font-extrabold text-orange-200 tabular-nums shrink-0"
-                    title="ترتيب الغرفة وشعلة التفاعل"
-                  >
-                    <Flame className="w-2.5 h-2.5 text-orange-400" />
-                    <span>{roomRank && roomRank > 0 ? `#${roomRank}` : '•'}</span>
-                    <span>{formatHeatScore(calcRoomHeat(liveRoom))}</span>
-                  </span>
+          {/* Sleek Zero-Overlap 2-Row Room Header */}
+          <header className="px-3.5 md:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 flex flex-col gap-2 shrink-0 border-b border-white/[0.06] bg-black/15 backdrop-blur-sm">
+            {/* Row 1: Room Identity + Essential Controls (Members · Minimize · Close) */}
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <div
+                  className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 ${theme.micActiveClass}`}
+                >
+                  <Mic className="w-4 h-4 sm:w-5 sm:h-5" />
                 </div>
-              </button>
 
-              {!isHost && userProfile && (
                 <button
                   type="button"
-                  onClick={() => onToggleFollow(liveRoom.hostId)}
-                  className={`px-3 py-1 rounded-full text-[11px] font-bold shrink-0 cursor-pointer transition-all ${
-                    followedUids.has(liveRoom.hostId)
-                      ? 'bg-white/[0.12] text-slate-200 border border-white/20'
-                      : 'bg-gradient-to-l from-[#7C3AED] to-[#A855F7] text-white shadow-md shadow-purple-500/30 hover:brightness-110'
-                  }`}
+                  onClick={() =>
+                    setSelectedProfile({
+                      uid: liveRoom.hostId,
+                      displayName: liveRoom.hostName,
+                      photoURL: liveRoom.hostAvatar,
+                      isHost: true,
+                      isSeated: normalizedSeats.some((s) => s.occupiedByUid === liveRoom.hostId),
+                    })
+                  }
+                  className="min-w-0 flex-1 text-right cursor-pointer"
                 >
-                  {followedUids.has(liveRoom.hostId) ? 'متابع' : 'متابعة'}
+                  <h1 className="text-sm sm:text-base font-bold font-display text-white truncate">
+                    {liveRoom.title}
+                  </h1>
+                  <p className="text-[11px] text-white/60 truncate">{liveRoom.hostName}</p>
                 </button>
-              )}
-            </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  if (canModerate && handRequests.length > 0) setMembersTab('hands');
-                  setMembersOpen(true);
-                }}
-                className="relative inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-full bg-white/[0.1] hover:bg-white/[0.16] text-xs font-medium text-white cursor-pointer tabular-nums transition-colors"
-              >
-                <Users className="w-3.5 h-3.5" />
-                <span>{Math.max(liveRoom.viewerCount, roster.length).toLocaleString('en-US')}</span>
-                {canModerate && handRequests.length > 0 && (
-                  <span className="absolute -top-1 -left-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#F43F5E] text-white text-[10px] font-bold flex items-center justify-center animate-pulse">
-                    {handRequests.length}
-                  </span>
+                {!isHost && userProfile && (
+                  <button
+                    type="button"
+                    onClick={() => onToggleFollow(liveRoom.hostId)}
+                    className={`px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 cursor-pointer transition-all ${
+                      followedUids.has(liveRoom.hostId)
+                        ? 'bg-white/[0.12] text-slate-200 border border-white/20'
+                        : 'bg-gradient-to-l from-[#7C3AED] to-[#A855F7] text-white shadow-md shadow-purple-500/30 hover:brightness-110'
+                    }`}
+                  >
+                    {followedUids.has(liveRoom.hostId) ? 'متابع' : 'متابعة'}
+                  </button>
                 )}
-              </button>
-              {isHost && (
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => {
-                    setTitleDraft(liveRoom.title);
-                    setAllowFreeMicDraft(liveRoom.allowFreeMic !== false);
-                    setThemeOpen(true);
+                    if (canModerate && handRequests.length > 0) setMembersTab('hands');
+                    setMembersOpen(true);
                   }}
-                  aria-label="إعدادات الغرفة ومعلوماتها"
-                  className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-white/90 cursor-pointer transition-colors"
+                  aria-label="المتواجدون في الغرفة"
+                  className="relative inline-flex items-center gap-1 px-2.5 h-8 rounded-full bg-white/[0.1] hover:bg-white/[0.16] text-xs font-semibold text-white cursor-pointer tabular-nums transition-colors"
                 >
-                  <Palette className="w-4 h-4" />
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setReportOpen(true)}
-                aria-label="إبلاغ عن الغرفة"
-                className="hidden sm:flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-white/80 cursor-pointer transition-colors"
-              >
-                <Flag className="w-4 h-4" />
-              </button>
-              {onOpenMessages && (
-                <button
-                  type="button"
-                  onClick={onOpenMessages}
-                  aria-label="الرسائل الخاصة"
-                  title="الرسائل الخاصة"
-                  className="relative min-h-[36px] min-w-[36px] flex items-center justify-center rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-white/90 cursor-pointer transition-colors"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  {messagesBadgeCount > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#F43F5E] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
-                      {messagesBadgeCount > 9 ? '9+' : messagesBadgeCount}
+                  <Users className="w-3.5 h-3.5" />
+                  <span>{Math.max(liveRoom.viewerCount, roster.length).toLocaleString('en-US')}</span>
+                  {canModerate && handRequests.length > 0 && (
+                    <span className="absolute -top-1 -left-1 min-w-[16px] h-4 px-1 rounded-full bg-[#F43F5E] text-white text-[9px] font-bold flex items-center justify-center animate-pulse">
+                      {handRequests.length}
                     </span>
                   )}
                 </button>
-              )}
-              {isHost && !room.isDemo && (
+                {onMinimize && (
+                  <button
+                    type="button"
+                    onClick={onMinimize}
+                    aria-label="تصغير الغرفة مع البقاء متصلاً"
+                    title="تصغير الغرفة مع البقاء متصلاً"
+                    className="w-8 h-8 flex items-center justify-center rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-white/90 cursor-pointer transition-colors"
+                  >
+                    <Minimize2 className="w-4 h-4" />
+                  </button>
+                )}
                 <button
                   type="button"
-                  disabled={boostingTrend || loadingTrendCfg}
-                  onClick={async () => {
-                    setLoadingTrendCfg(true);
-                    try {
-                      const res = await fetch('/api/boost-room');
-                      const json = (await res.json()) as { priceCoins?: number; durationMinutes?: number };
-                      setTrendConfirm({
-                        priceCoins: Math.max(50, Number(json.priceCoins || 500)),
-                        durationMinutes: Math.max(5, Number(json.durationMinutes || 30)),
-                      });
-                    } catch {
-                      setTrendConfirm({ priceCoins: 500, durationMinutes: 30 });
-                    } finally {
-                      setLoadingTrendCfg(false);
+                  onClick={() => {
+                    if (isHost) {
+                      setExitPromptOpen(true);
+                    } else {
+                      void handleLeaveRoom();
                     }
                   }}
-                  aria-label="رفع الغرفة ترند"
-                  title="رفع الغرفة ترند"
-                  className="min-h-[34px] px-2.5 inline-flex items-center gap-1 rounded-full bg-gradient-to-l from-orange-500 to-amber-500 hover:brightness-110 disabled:opacity-60 text-slate-950 text-[10px] font-extrabold cursor-pointer transition-all shrink-0 shadow-md shadow-orange-500/30"
+                  aria-label="مغادرة الغرفة"
+                  className="w-8 h-8 flex items-center justify-center rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-white/85 hover:text-white cursor-pointer transition-colors"
                 >
-                  <Flame className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">{boostingTrend || loadingTrendCfg ? '...' : 'ترند'}</span>
+                  <X className="w-4 h-4" />
                 </button>
-              )}
-              {onMinimize && (
+              </div>
+            </div>
+
+            {/* Row 2: Room Stats Pills (ID · Diamonds · Rank/Heat) + Clean Action Tools (Trend · Theme · DM · Report) */}
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <div className="flex items-center gap-1.5 min-w-0 overflow-x-auto no-scrollbar">
                 <button
                   type="button"
-                  onClick={onMinimize}
-                  aria-label="تصغير الغرفة مع البقاء متصلاً"
-                  title="تصغير الغرفة مع البقاء متصلاً"
-                  className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-white/90 cursor-pointer transition-colors"
+                  onClick={() => {
+                    const nid = getNumericId(liveRoom.hostId, isHost ? userProfile?.numericId : undefined);
+                    void copyToClipboard(nid);
+                    setRoomIdCopied(true);
+                    window.setTimeout(() => setRoomIdCopied(false), 1800);
+                  }}
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono shrink-0 cursor-pointer transition-colors tabular-nums ${
+                    getNumericId(liveRoom.hostId, isHost ? userProfile?.numericId : undefined).length <= 5
+                      ? 'bg-gradient-to-l from-amber-500/30 to-rose-500/25 border border-amber-300/60 text-[#FDE047] font-bold'
+                      : 'bg-white/[0.08] hover:bg-white/[0.16] text-white/85'
+                  }`}
+                  title="انسخ رقم الغرفة"
                 >
-                  <Minimize2 className="w-4 h-4" />
+                  <span>{roomIdCopied ? 'نُسخ ✓' : `ID:${getNumericId(liveRoom.hostId, isHost ? userProfile?.numericId : undefined)}`}</span>
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  if (isHost) {
-                    setExitPromptOpen(true);
-                  } else {
-                    void handleLeaveRoom();
-                  }
-                }}
-                aria-label="مغادرة الغرفة"
-                className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-full text-white/85 hover:text-white hover:bg-white/10 cursor-pointer transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
+
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.07] text-[10px] font-semibold tabular-nums text-white/90 shrink-0">
+                  <Diamond className="w-2.5 h-2.5" style={{ color: theme.accentHex }} />
+                  {formatCompactK(liveRoom.diamondsEarned)}
+                </span>
+
+                <button
+                  type="button"
+                  onClick={() => setSupportersOpen(true)}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gradient-to-l from-orange-500/25 to-rose-500/25 border border-orange-400/40 text-[10px] font-extrabold text-orange-200 tabular-nums shrink-0 cursor-pointer"
+                  title="ترتيب الغرفة وشعلة التفاعل"
+                >
+                  <Flame className="w-2.5 h-2.5 text-orange-400" />
+                  <span>{roomRank && roomRank > 0 ? `#${roomRank}` : '•'}</span>
+                  <span>{formatHeatScore(calcRoomHeat(liveRoom))}</span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                {isHost && !room.isDemo && (
+                  <button
+                    type="button"
+                    disabled={boostingTrend || loadingTrendCfg}
+                    onClick={async () => {
+                      setLoadingTrendCfg(true);
+                      try {
+                        const res = await fetch('/api/boost-room');
+                        const json = (await res.json()) as { priceCoins?: number; durationMinutes?: number };
+                        setTrendConfirm({
+                          priceCoins: Math.max(50, Number(json.priceCoins || 500)),
+                          durationMinutes: Math.max(5, Number(json.durationMinutes || 30)),
+                        });
+                      } catch {
+                        setTrendConfirm({ priceCoins: 500, durationMinutes: 30 });
+                      } finally {
+                        setLoadingTrendCfg(false);
+                      }
+                    }}
+                    aria-label="رفع الغرفة ترند"
+                    title="رفع الغرفة ترند"
+                    className="h-7 px-2.5 inline-flex items-center gap-1 rounded-full bg-gradient-to-l from-orange-500 to-amber-400 hover:brightness-110 disabled:opacity-60 text-slate-950 text-[10px] font-extrabold cursor-pointer transition-all shrink-0 shadow-md shadow-orange-500/25"
+                  >
+                    <Flame className="w-3 h-3" />
+                    <span>{boostingTrend || loadingTrendCfg ? '...' : 'ترند'}</span>
+                  </button>
+                )}
+
+                {isHost && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTitleDraft(liveRoom.title);
+                      setAllowFreeMicDraft(liveRoom.allowFreeMic !== false);
+                      setThemeOpen(true);
+                    }}
+                    aria-label="إعدادات الغرفة والثيم"
+                    title="إعدادات الغرفة والثيم"
+                    className="h-7 px-2 inline-flex items-center gap-1 rounded-full bg-white/[0.08] hover:bg-white/[0.16] text-white/90 text-[10px] font-bold cursor-pointer transition-colors shrink-0"
+                  >
+                    <Palette className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">الثيم</span>
+                  </button>
+                )}
+
+                {onOpenMessages && (
+                  <button
+                    type="button"
+                    onClick={onOpenMessages}
+                    aria-label="الرسائل الخاصة"
+                    title="الرسائل الخاصة"
+                    className="relative w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.08] hover:bg-white/[0.16] text-white/90 cursor-pointer transition-colors shrink-0"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    {messagesBadgeCount > 0 && (
+                      <span className="absolute -top-1 -right-1 min-w-[14px] h-3.5 px-0.5 rounded-full bg-[#F43F5E] text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
+                        {messagesBadgeCount > 9 ? '9+' : messagesBadgeCount}
+                      </span>
+                    )}
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setReportOpen(true)}
+                  aria-label="إبلاغ عن الغرفة"
+                  title="إبلاغ عن الغرفة"
+                  className="w-7 h-7 flex items-center justify-center rounded-full bg-white/[0.08] hover:bg-white/[0.16] text-white/75 cursor-pointer transition-colors shrink-0"
+                >
+                  <Flag className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           </header>
 
