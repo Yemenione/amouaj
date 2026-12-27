@@ -110,6 +110,7 @@ function MawjLiveApp() {
   const [activeTab, setActiveTab] = useState<NavTab>('voice');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [roomSearch, setRoomSearch] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
@@ -2033,34 +2034,126 @@ function MawjLiveApp() {
               </div>
             </div>
 
-            {/* Category filter pills + quick room search */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-1.5 p-1 bg-[#11131B] rounded-xl border border-white/[0.06] overflow-x-auto">
-                {(['all', 'voice', 'pk', 'music', 'gaming', 'talk'] as const).map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setCategoryFilter(cat)}
-                    className={`px-3.5 py-2 min-h-[38px] rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                      categoryFilter === cat
-                        ? 'bg-[#F43F5E] text-white'
-                        : 'text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    {CATEGORY_LABELS[cat]}
-                  </button>
-                ))}
+            {/* Online Now / Live Hosts Stories Strip */}
+            {(voiceRooms.length > 0 || onlineUsers.length > 0) && (
+              <div className="flex items-center gap-3 overflow-x-auto pb-1 scrollbar-none">
+                {voiceRooms.slice(0, 8).map((room) => {
+                  const hostProfile = allProfiles.find((p) => p.uid === room.hostId);
+                  return (
+                    <button
+                      key={`story-room-${room.id}`}
+                      type="button"
+                      onClick={() => handleEnterRoom(room)}
+                      className="flex flex-col items-center gap-1 shrink-0 w-[62px] cursor-pointer group"
+                    >
+                      <div className="relative p-[2px] rounded-full bg-gradient-to-tr from-[#F59E0B] via-[#F43F5E] to-[#E11D48] shadow-md shadow-[#F43F5E]/25 group-active:scale-95 transition-transform">
+                        <div className="p-[2px] rounded-full bg-[#07090F]">
+                          <img
+                            src={hostProfile?.photoURL || room.hostAvatar || '/logo-sm.jpg'}
+                            alt={room.hostName}
+                            className="w-11 h-11 rounded-full object-cover"
+                          />
+                        </div>
+                        <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded-full bg-[#F43F5E] text-white text-[8px] font-extrabold leading-tight border border-[#07090F]">
+                          LIVE
+                        </span>
+                      </div>
+                      <span className="text-[10px] font-semibold text-slate-200 truncate w-full text-center">
+                        {room.hostName}
+                      </span>
+                    </button>
+                  );
+                })}
+                {onlineUsers
+                  .filter((u) => !voiceRooms.some((r) => r.hostId === u.uid))
+                  .slice(0, 10)
+                  .map((u) => (
+                    <button
+                      key={`story-user-${u.uid}`}
+                      type="button"
+                      onClick={() => {
+                        setFriendsSubTab('chats');
+                        setActiveTab('friends');
+                      }}
+                      className="flex flex-col items-center gap-1 shrink-0 w-[58px] cursor-pointer group"
+                    >
+                      <div className="relative p-[2px] rounded-full bg-white/15 group-hover:bg-emerald-400/60 transition-colors">
+                        <div className="p-[2px] rounded-full bg-[#07090F]">
+                          <img
+                            src={u.photoURL || '/logo-sm.jpg'}
+                            alt={u.displayName}
+                            className="w-11 h-11 rounded-full object-cover"
+                          />
+                        </div>
+                        <span className="absolute bottom-0.5 right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#07090F]" />
+                      </div>
+                      <span className="text-[10px] font-medium text-slate-400 truncate w-full text-center">
+                        {u.displayName}
+                      </span>
+                    </button>
+                  ))}
               </div>
-              <div className="relative w-full sm:w-64">
-                <Search className="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  value={roomSearch}
-                  onChange={(e) => setRoomSearch(e.target.value)}
-                  placeholder="ابحث باسم الغرفة أو المضيف..."
-                  className="w-full pr-9 pl-3 py-2.5 min-h-[42px] rounded-xl bg-[#11131B] border border-white/[0.08] text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-[#F59E0B]/60"
-                />
+            )}
+
+            {/* Category filter pills + collapsible mobile search */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex-1 min-w-0 flex items-center gap-1.5 p-1 bg-[#11131B] rounded-xl border border-white/[0.06] overflow-x-auto">
+                  {(['all', 'voice', 'pk', 'music', 'gaming', 'talk'] as const).map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setCategoryFilter(cat)}
+                      className={`px-3 py-1.5 min-h-[34px] rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                        categoryFilter === cat
+                          ? 'bg-[#F43F5E] text-white'
+                          : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      {CATEGORY_LABELS[cat]}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Mobile compact search icon toggle */}
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen((v) => !v)}
+                  aria-label="بحث عن غرفة"
+                  className={`sm:hidden w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
+                    searchOpen || roomSearch
+                      ? 'bg-[#F43F5E]/20 border-[#F43F5E]/50 text-[#FDA4AF]'
+                      : 'bg-[#11131B] border-white/[0.08] text-slate-300'
+                  }`}
+                >
+                  <Search className="w-4 h-4" />
+                </button>
+
+                {/* Desktop inline search */}
+                <div className="hidden sm:block relative w-64 shrink-0">
+                  <Search className="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={roomSearch}
+                    onChange={(e) => setRoomSearch(e.target.value)}
+                    placeholder="ابحث باسم الغرفة أو المضيف..."
+                    className="w-full pr-9 pl-3 py-2 min-h-[40px] rounded-xl bg-[#11131B] border border-white/[0.08] text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-[#F59E0B]/60"
+                  />
+                </div>
               </div>
+
+              {(searchOpen || roomSearch) && (
+                <div className="sm:hidden relative w-full">
+                  <Search className="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={roomSearch}
+                    onChange={(e) => setRoomSearch(e.target.value)}
+                    placeholder="ابحث باسم الغرفة أو المضيف..."
+                    className="w-full pr-9 pl-3 py-2.5 min-h-[40px] rounded-xl bg-[#11131B] border border-white/[0.08] text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-[#F59E0B]/60"
+                  />
+                </div>
+              )}
             </div>
 
             {voiceRooms.length === 0 ? (
@@ -2159,9 +2252,13 @@ function MawjLiveApp() {
                               )}
                             </span>
                           </div>
-                          <span className="inline-flex items-center gap-1 bg-black/60 backdrop-blur-sm px-1.5 py-0.5 rounded-md tabular-nums shrink-0">
-                            <Users className="w-3 h-3" />
-                            {room.viewerCount.toLocaleString('en-US')}
+                          <span className="inline-flex items-center gap-1.5 bg-black/65 backdrop-blur-sm px-2 py-0.5 rounded-md tabular-nums shrink-0">
+                            <span className="inline-flex items-end gap-[2px] h-2.5" aria-hidden="true">
+                              <span className="w-[2px] h-full bg-[#F43F5E] rounded-full animate-pulse" />
+                              <span className="w-[2px] h-2/3 bg-[#F59E0B] rounded-full animate-pulse" style={{ animationDelay: '0.15s' }} />
+                              <span className="w-[2px] h-full bg-[#F43F5E] rounded-full animate-pulse" style={{ animationDelay: '0.3s' }} />
+                            </span>
+                            <span>{room.viewerCount.toLocaleString('en-US')}</span>
                           </span>
                         </div>
                         <div className="absolute bottom-2.5 inset-x-2.5 sm:bottom-3 sm:inset-x-3 flex items-end gap-2">
