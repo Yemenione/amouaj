@@ -72,6 +72,10 @@ export function WalletVipView({
   const [transferNote, setTransferNote] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [stripeNotice, setStripeNotice] = useState('');
+  const [txFilter, setTxFilter] = useState<'all' | 'topup' | 'gift' | 'vip'>('all');
+
+  const filteredTransactions =
+    txFilter === 'all' ? transactions : transactions.filter((t) => t.type === txFilter);
 
   const handleTopUp = async (pack: CoinPackage) => {
     if (!userProfile) {
@@ -261,39 +265,56 @@ export function WalletVipView({
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {COIN_PACKAGES.map((pack) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+          {COIN_PACKAGES.map((pack) => {
+            const total = pack.coins + pack.bonusCoins;
+            const anchorText =
+              total >= 10000
+                ? `≈ ${Math.floor(total / 5000)} قلاع ذهبية أو ${Math.floor(total / 2500)} طائرات`
+                : total >= 5000
+                  ? `≈ ${Math.floor(total / 2500)} طائرات خاصة أو قلعة ذهبية`
+                  : total >= 2000
+                    ? `≈ ${Math.floor(total / 500)} سيارات فاخرة أو تاجين`
+                    : `≈ ${Math.floor(total / 20)} وردة أو سيارة فاخرة`;
+            return (
             <div
               key={pack.id}
-              className={`p-5 rounded-2xl flex flex-col justify-between gap-5 border ${
+              className={`relative p-5 rounded-2xl flex flex-col justify-between gap-4 border transition-all hover:-translate-y-0.5 ${
                 pack.featured
-                  ? 'bg-[#171A24] border-[#F59E0B]/50'
-                  : 'bg-[#11131B] border-white/[0.08]'
+                  ? 'bg-gradient-to-b from-amber-500/12 via-[#151824] to-[#0F121B] border-[#F59E0B]/55 shadow-lg shadow-[#F59E0B]/10'
+                  : 'bg-[#0F121B] border-white/[0.07] hover:border-white/15'
               }`}
             >
-              <div className="space-y-2">
+              {pack.featured && (
+                <span className="absolute -top-2.5 left-4 px-2.5 py-0.5 rounded-full bg-gradient-to-l from-[#F59E0B] to-[#F43F5E] text-white text-[10px] font-extrabold shadow">
+                  الأكثر طلباً
+                </span>
+              )}
+              <div className="space-y-1.5">
                 <p className="text-xs text-slate-400">{pack.label}</p>
-                <p className="text-2xl font-bold font-display text-white tabular-nums">
+                <p className="text-2xl font-extrabold font-display text-white tabular-nums">
                   {pack.coins.toLocaleString('en-US')} عملة
                 </p>
-                <p className="text-xs text-[#F59E0B] tabular-nums">
+                <p className="text-xs font-semibold text-[#F59E0B] tabular-nums">
                   + {pack.bonusCoins.toLocaleString('en-US')} عملة إضافية مجاناً
                 </p>
+                <p className="text-[11px] text-slate-400 pt-1">{anchorText}</p>
               </div>
               <button
                 type="button"
                 disabled={busyId === pack.id}
                 onClick={() => handleTopUp(pack)}
-                className={`w-full py-2.5 min-h-[42px] rounded-lg text-sm font-semibold transition-colors cursor-pointer tabular-nums ${
+                className={`w-full py-2.5 min-h-[42px] rounded-xl text-sm font-bold transition-all cursor-pointer tabular-nums ${
                   pack.featured
-                    ? 'bg-[#F59E0B] hover:bg-[#D97706] text-slate-950'
-                    : 'bg-white/[0.08] hover:bg-white/[0.14] text-white'
+                    ? 'bg-gradient-to-l from-[#F59E0B] to-[#D97706] hover:brightness-110 text-slate-950'
+                    : 'bg-white/[0.07] hover:bg-white/[0.14] text-white'
                 }`}
               >
                 {busyId === pack.id ? 'جاري الشحن...' : `شحن الآن · $${pack.priceUsd.toFixed(2)}`}
               </button>
             </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
@@ -557,16 +578,39 @@ export function WalletVipView({
         </form>
       )}
 
-      {/* Full-width Transaction History (money payouts intentionally removed) */}
-      <div className="rounded-3xl bg-[#11131B] border border-white/[0.08] overflow-hidden">
-          <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
-            <h2 className="text-lg font-bold font-display text-white">سجل العمليات المالية</h2>
-            <span className="text-xs text-slate-400 tabular-nums">{transactions.length} حركة</span>
+      {/* Full-width Transaction History with Filter Pills */}
+      <div className="rounded-3xl bg-[#0F121B] border border-white/[0.07] overflow-hidden">
+          <div className="px-5 py-4 border-b border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <h2 className="text-base sm:text-lg font-bold font-display text-white">سجل العمليات</h2>
+              <span className="text-xs text-slate-400 tabular-nums">({filteredTransactions.length})</span>
+            </div>
+            <div className="flex items-center gap-1 p-1 rounded-xl bg-black/30 border border-white/[0.06] self-start sm:self-auto">
+              {(
+                [
+                  { id: 'all', label: 'الكل' },
+                  { id: 'topup', label: 'شحن' },
+                  { id: 'gift', label: 'هدايا' },
+                  { id: 'vip', label: 'VIP' },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setTxFilter(f.id)}
+                  className={`px-3 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
+                    txFilter === f.id ? 'bg-[#F59E0B] text-slate-950' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
           </div>
-          {transactions.length === 0 ? (
+          {filteredTransactions.length === 0 ? (
             <div className="p-10 text-center space-y-2">
               <ArrowDownLeft className="w-6 h-6 text-slate-500 mx-auto" />
-              <p className="text-sm text-slate-300">لا توجد عمليات مسجلة بعد</p>
+              <p className="text-sm text-slate-300">لا توجد عمليات مسجلة في هذا التصنيف</p>
               <p className="text-xs text-slate-500">
                 ستظهر هنا جميع عمليات الشحن والهدايا وترقيات VIP الخاصة بحسابك.
               </p>
@@ -574,7 +618,7 @@ export function WalletVipView({
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-right">
-                <thead className="bg-[#090A0F]/60 text-xs text-slate-400 border-b border-white/[0.06]">
+                <thead className="bg-[#07090F]/60 text-xs text-slate-400 border-b border-white/[0.06]">
                   <tr>
                     <th className="px-5 py-3 font-medium">العملية</th>
                     <th className="px-5 py-3 font-medium">النوع</th>
@@ -583,7 +627,7 @@ export function WalletVipView({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.05]">
-                  {transactions.map((tx) => (
+                  {filteredTransactions.map((tx) => (
                     <tr key={tx.id} className="hover:bg-white/[0.02]">
                       <td className="px-5 py-3.5 text-slate-100">{tx.description}</td>
                       <td className="px-5 py-3.5 text-xs text-slate-400">

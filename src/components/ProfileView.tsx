@@ -99,6 +99,14 @@ export function ProfileView({
     if (typeof window === 'undefined' || !userProfile?.uid) return '';
     return window.localStorage.getItem(`mawj_equipped_vehicle:${userProfile.uid}`) || '';
   });
+  const [equippedBubbleId, setEquippedBubbleId] = useState<string>(() => {
+    if (typeof window === 'undefined' || !userProfile?.uid) return '';
+    return window.localStorage.getItem(`mawj_equipped_bubble:${userProfile.uid}`) || '';
+  });
+  const [equippedBadgeId, setEquippedBadgeId] = useState<string>(() => {
+    if (typeof window === 'undefined' || !userProfile?.uid) return '';
+    return window.localStorage.getItem(`mawj_equipped_badge:${userProfile.uid}`) || '';
+  });
 
   const handleEquipVehicle = (vehicleId: string) => {
     if (!userProfile?.uid || typeof window === 'undefined') return;
@@ -106,6 +114,21 @@ export function ProfileView({
     setEquippedVehicleId(next);
     if (next) window.localStorage.setItem(`mawj_equipped_vehicle:${userProfile.uid}`, next);
     else window.localStorage.removeItem(`mawj_equipped_vehicle:${userProfile.uid}`);
+  };
+
+  const handleEquipExtra = (kind: 'bubble' | 'badge', id: string) => {
+    if (!userProfile?.uid || typeof window === 'undefined') return;
+    if (kind === 'bubble') {
+      const next = equippedBubbleId === id ? '' : id;
+      setEquippedBubbleId(next);
+      if (next) window.localStorage.setItem(`mawj_equipped_bubble:${userProfile.uid}`, next);
+      else window.localStorage.removeItem(`mawj_equipped_bubble:${userProfile.uid}`);
+    } else {
+      const next = equippedBadgeId === id ? '' : id;
+      setEquippedBadgeId(next);
+      if (next) window.localStorage.setItem(`mawj_equipped_badge:${userProfile.uid}`, next);
+      else window.localStorage.removeItem(`mawj_equipped_badge:${userProfile.uid}`);
+    }
   };
   const [editOpen, setEditOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -561,21 +584,32 @@ export function ProfileView({
             </div>
           </div>
 
-          {/* Owned Chat Bubbles & Prestige Badges */}
+          {/* Owned Chat Bubbles & Prestige Badges — 1-Tap Active Selector */}
           {STORE_EXTRAS.some((e) => ownedInventoryKeys.has(`badge:${e.id}`)) && (
-            <div className="rounded-3xl bg-[#11131B] border border-white/[0.08] p-5 md:p-6 space-y-3">
-              <h2 className="text-base sm:text-lg font-bold font-display text-white">
-                فقاعات الدردشة والشارات المفعّلة
-              </h2>
+            <div className="rounded-3xl bg-[#0F121B] border border-white/[0.07] p-5 md:p-6 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-base sm:text-lg font-bold font-display text-white">
+                  فقاعات الدردشة والشارات (اضغط للتجهيز)
+                </h2>
+              </div>
               <div className="flex flex-wrap gap-2">
-                {STORE_EXTRAS.filter((e) => ownedInventoryKeys.has(`badge:${e.id}`)).map((e) => (
-                  <span
-                    key={e.id}
-                    className={`px-3.5 py-1.5 rounded-full border bg-gradient-to-l text-xs font-bold ${e.gradientClass}`}
-                  >
-                    {e.name} ✓
-                  </span>
-                ))}
+                {STORE_EXTRAS.filter((e) => ownedInventoryKeys.has(`badge:${e.id}`)).map((e) => {
+                  const isActive =
+                    e.kind === 'bubble' ? equippedBubbleId === e.id : equippedBadgeId === e.id;
+                  return (
+                    <button
+                      key={e.id}
+                      type="button"
+                      onClick={() => handleEquipExtra(e.kind, e.id)}
+                      className={`px-3.5 py-2 rounded-full border bg-gradient-to-l text-xs font-bold cursor-pointer transition-all inline-flex items-center gap-1.5 ${e.gradientClass} ${
+                        isActive ? 'ring-2 ring-white/80 scale-[1.03]' : 'opacity-80 hover:opacity-100'
+                      }`}
+                    >
+                      {isActive && <Check className="w-3.5 h-3.5" />}
+                      <span>{e.name}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}

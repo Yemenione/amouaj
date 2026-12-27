@@ -502,18 +502,32 @@ export function VoiceRoomStage({
   const handRequests = liveRoom.handRequests || [];
   const hasRaisedHand = Boolean(userProfile && handRequests.some((h) => h.uid === userProfile.uid));
 
-  const myBubbleId = ownedInventoryKeys.has('badge:bubble_crimson')
-    ? 'bubble_crimson'
-    : ownedInventoryKeys.has('badge:bubble_neon')
-      ? 'bubble_neon'
-      : ownedInventoryKeys.has('badge:bubble_gold')
-        ? 'bubble_gold'
-        : undefined;
-  const myBadgeId = ownedInventoryKeys.has('badge:badge_top')
-    ? 'badge_top'
-    : ownedInventoryKeys.has('badge:badge_legend')
-      ? 'badge_legend'
-      : undefined;
+  const savedBubble =
+    typeof window !== 'undefined' && userProfile?.uid
+      ? window.localStorage.getItem(`mawj_equipped_bubble:${userProfile.uid}`) || ''
+      : '';
+  const savedBadge =
+    typeof window !== 'undefined' && userProfile?.uid
+      ? window.localStorage.getItem(`mawj_equipped_badge:${userProfile.uid}`) || ''
+      : '';
+  const myBubbleId =
+    savedBubble && ownedInventoryKeys.has(`badge:${savedBubble}`)
+      ? savedBubble
+      : ownedInventoryKeys.has('badge:bubble_crimson')
+        ? 'bubble_crimson'
+        : ownedInventoryKeys.has('badge:bubble_neon')
+          ? 'bubble_neon'
+          : ownedInventoryKeys.has('badge:bubble_gold')
+            ? 'bubble_gold'
+            : undefined;
+  const myBadgeId =
+    savedBadge && ownedInventoryKeys.has(`badge:${savedBadge}`)
+      ? savedBadge
+      : ownedInventoryKeys.has('badge:badge_top')
+        ? 'badge_top'
+        : ownedInventoryKeys.has('badge:badge_legend')
+          ? 'badge_legend'
+          : undefined;
 
   const handlePinMessage = async (msg: RoomMessage) => {
     if (!canModerate || room.isDemo) return;
