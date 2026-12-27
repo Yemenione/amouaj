@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Award, BadgeCheck, Crown, Diamond, Flame, Swords, Trophy } from 'lucide-react';
 import { VIP_LABELS } from '../data/catalog';
 import { calcCharmLevel, calcWealthLevel } from '../lib/audioEngine';
+import { getNumericId } from '../lib/chatUtils';
 import { LeaderboardEntry, LiveRoom, PublicProfile, UserProfile } from '../types';
 import { MediaImage } from './MediaImage';
 
@@ -40,7 +41,7 @@ export function RankingsView({
           isVerified: Boolean(p.isVerified),
           score: p.diamonds || 0,
           level: calcCharmLevel(p.diamonds || 0).level,
-          subtitle: p.username ? `@${p.username}` : 'مضيف صوتي',
+          subtitle: `ID:${getNumericId(p.uid, p.numericId)}`,
         }));
     }
 

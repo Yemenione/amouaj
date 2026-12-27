@@ -364,9 +364,6 @@ export function ProfileView({
                     <Crown className="w-3 h-3" />
                     {VIP_LABELS[userProfile.vipTier]}
                   </span>
-                  <span dir="ltr" className="font-mono text-sky-300">
-                    {formatHandle(userProfile.username, userProfile.displayName, userProfile.uid)}
-                  </span>
                   <button
                     type="button"
                     dir="ltr"
@@ -1023,24 +1020,6 @@ export function ProfileView({
                   onChange={(e) => setDraftName(e.target.value)}
                   className="w-full px-3 py-2.5 rounded-xl bg-[#08090E] border border-white/10 text-sm text-white focus:outline-none focus:border-[#F59E0B]"
                 />
-              </div>
-              <div className="space-y-1">
-                <label htmlFor="edit-username" className="text-xs text-slate-300 block">
-                  اسم المستخدم (@username) للمنشن
-                </label>
-                <div className="flex items-center rounded-xl bg-[#08090E] border border-white/10 focus-within:border-[#F59E0B] px-3">
-                  <span className="text-sky-400 font-mono text-sm select-none">@</span>
-                  <input
-                    id="edit-username"
-                    type="text"
-                    dir="ltr"
-                    maxLength={24}
-                    value={draftUsername}
-                    onChange={(e) => setDraftUsername(e.target.value.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase())}
-                    placeholder="mawj_star"
-                    className="flex-1 py-2.5 px-1 bg-transparent text-sm font-mono text-white placeholder:text-slate-500 focus:outline-none"
-                  />
-                </div>
               </div>
             </div>
 

@@ -37,7 +37,7 @@ import {
   updateDoc,
 } from '../lib/db';
 import { VIP_LABELS } from '../data/catalog';
-import { copyToClipboard, formatHandle, pairThreadId } from '../lib/chatUtils';
+import { copyToClipboard, formatHandle, getNumericId, pairThreadId } from '../lib/chatUtils';
 import { compressImageFile } from '../lib/imageUpload';
 import {
   DmMessage,
@@ -988,8 +988,8 @@ export function FriendsChatView({
                       </div>
                       <div className="min-w-0">
                         <p className="text-sm font-bold text-white truncate">{friend.displayName}</p>
-                        <p dir="ltr" className="text-[11px] font-mono text-sky-300 truncate">
-                          {formatHandle(friend.username, friend.displayName, friend.uid)}
+                        <p dir="ltr" className="text-[11px] font-mono text-[#FDE68A] truncate tabular-nums text-right">
+                          ID:{getNumericId(friend.uid, friend.numericId)}
                         </p>
                       </div>
                     </div>
@@ -1036,7 +1036,7 @@ export function FriendsChatView({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="ابحث بالاسم أو @username..."
+              placeholder="ابحث بالاسم أو رقم الـ ID..."
               className="w-full pr-10 pl-4 py-2.5 rounded-xl bg-[#11131B] border border-white/15 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#F59E0B]"
             />
           </div>
@@ -1068,8 +1068,8 @@ export function FriendsChatView({
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-bold text-white truncate">{p.displayName}</p>
-                        <p dir="ltr" className="text-[11px] font-mono text-sky-300 truncate text-right">
-                          {formatHandle(p.username, p.displayName, p.uid)}
+                        <p dir="ltr" className="text-[11px] font-mono text-[#FDE68A] truncate tabular-nums text-right">
+                          ID:{getNumericId(p.uid, p.numericId)}
                         </p>
                         <p className="text-[11px] text-slate-400 truncate">
                           {p.vipTier !== 'none' ? VIP_LABELS[p.vipTier] : 'عضو'} ·{' '}
