@@ -745,6 +745,7 @@ export function VoiceRoomStage({
       onPeerLevels: (levels: Record<string, number>) => setPeerLevels(levels),
       onPeerStates: (states: Record<string, RTCPeerConnectionState>) => setPeerStates(states),
       onAutoplayBlocked: () => setAutoplayBlocked(true),
+      onError: (msg: string) => setMicError(msg),
     };
     const mesh = agoraAppId
       ? new AgoraVoiceEngine({ appId: agoraAppId, roomId: room.id, myUid, myName, callbacks })

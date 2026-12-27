@@ -6,21 +6,21 @@ import AgoraRTC, {
   type IMicrophoneAudioTrack,
 } from 'agora-rtc-sdk-ng';
 
-// Silence verbose SDK console spam in production
-AgoraRTC.setLogLevel(3);
+// Show warnings and errors so issues surface cleanly
+AgoraRTC.setLogLevel(2);
 
 export interface AgoraVoiceCallbacks {
   onPeerLevels: (levels: Record<string, number>) => void;
   onPeerStates: (states: Record<string, RTCPeerConnectionState>) => void;
   onAutoplayBlocked?: () => void;
+  onError?: (message: string) => void;
 }
 
 /**
- * Agora Voice Engine (SFU over SD-RTN):
- * - Drop-in replacement for RoomVoiceMesh matching its exact API
- * - Ultra-low bandwidth mono speech optimized for weak 3G/Yemen networks
- * - Guests & listeners join as 'audience' instantly (no mic permission needed!)
- * - Seated speakers switch to 'host' and publish ONE single upstream track
+ * Agora Voice Engine (SFU over SD-RTN, mode: 'rtc'):
+ * - Instant join for BOTH signed-in members and unauthenticated guests (zero role-switch bugs!)
+ * - Listeners receive audio with zero mic permission prompt
+ * - Speakers publish ONE single low-bandwidth mono track (speech_low_quality = 24 kbps)
  */
 export class AgoraVoiceEngine {
   private appId: string;
@@ -35,7 +35,6 @@ export class AgoraVoiceEngine {
   private mutedPeers = new Set<string>();
   private speakerVolume = 85;
   private localMuted = false;
-  private role: 'audience' | 'host' = 'audience';
   private joined = false;
   private disposed = false;
   private peerLevels: Record<string, number> = {};
@@ -49,7 +48,6 @@ export class AgoraVoiceEngine {
     callbacks: AgoraVoiceCallbacks;
   }) {
     this.appId = params.appId;
-    // Agora channel names allow [a-zA-Z0-9_-] up to 64 chars
     this.channel = params.roomId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
     this.myUid = params.myUid.slice(0, 64);
     this.callbacks = params.callbacks;
@@ -58,7 +56,7 @@ export class AgoraVoiceEngine {
   start(): void {
     if (this.client || this.disposed) return;
 
-    const client = AgoraRTC.createClient({ mode: 'live', codec: 'vp8' });
+    const client = AgoraRTC.createClient({ mode: 'rtc', codec: 'vp8' });
     this.client = client;
 
     AgoraRTC.onAutoplayFailed = () => {
@@ -78,8 +76,8 @@ export class AgoraVoiceEngine {
           track.setVolume(this.mutedPeers.has(uidStr) ? 0 : this.speakerVolume);
           track.play();
         }
-      } catch {
-        // transient subscribe error — Agora retries on next publish
+      } catch (err) {
+        this.callbacks.onError?.(`تعذر تشغيل صوت عضو: ${err instanceof Error ? err.message : String(err)}`);
       }
     });
 
@@ -123,19 +121,23 @@ export class AgoraVoiceEngine {
 
   private async joinChannel(client: IAgoraRTCClient): Promise<void> {
     try {
-      await client.setClientRole('audience');
-      this.role = 'audience';
       await client.join(this.appId, this.channel, null, this.myUid);
       this.joined = true;
       client.enableAudioVolumeIndicator();
-    } catch {
-      // handled gracefully; room chat still works
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (/dynamic use static key|token/i.test(msg)) {
+        this.callbacks.onError?.(
+          'مشروع Agora يتطلب Token (App Certificate مفعّل). عطّل Certificate في لوحة Agora أو أضف Token.',
+        );
+      } else {
+        this.callbacks.onError?.(`تعذر الاتصال بخادم الصوت Agora: ${msg}`);
+      }
     }
   }
 
-  // Agora manages peer subscriptions automatically over SD-RTN
   syncPeers(_activePeerUids: string[]): void {
-    // no-op for SFU architecture
+    // SFU manages subscriptions automatically
   }
 
   async attachLocalStream(stream: MediaStream | null, muted = false): Promise<void> {
@@ -151,41 +153,36 @@ export class AgoraVoiceEngine {
     const rawTrack = stream.getAudioTracks()[0];
     if (!rawTrack) return;
 
-    // Wait briefly if join is still completing
+    // Wait briefly if join is still finishing
     if (!this.joined) {
-      for (let i = 0; i < 20 && !this.joined && !this.disposed; i++) {
+      for (let i = 0; i < 30 && !this.joined && !this.disposed; i++) {
         await new Promise((r) => window.setTimeout(r, 150));
       }
       if (!this.joined || this.disposed) return;
     }
 
     if (this.currentRawTrackId === rawTrack.id && this.localTrack) {
-      await this.localTrack.setEnabled(!muted).catch(() => {});
+      await this.localTrack.setMuted(muted).catch(() => {});
       return;
     }
 
     await this.unpublishLocal();
 
     try {
-      if (this.role !== 'host') {
-        await client.setClientRole('host');
-        this.role = 'host';
-      }
+      rawTrack.enabled = true;
       const customTrack = AgoraRTC.createCustomAudioTrack({
         mediaStreamTrack: rawTrack,
         encoderConfig: 'speech_low_quality',
       });
       this.localTrack = customTrack;
       this.currentRawTrackId = rawTrack.id;
-      await customTrack.setEnabled(!muted);
-      if (!muted) {
-        await client.publish([customTrack]);
-      } else {
-        // Still publish track muted so unmuting is instant with zero renegotiation delay
-        await client.publish([customTrack]);
+      await client.publish([customTrack]);
+      if (muted) {
+        await customTrack.setMuted(true).catch(() => {});
       }
-    } catch {
-      // ignore transient publish race
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.callbacks.onError?.(`تعذر بث صوت الميكروفون عبر Agora: ${msg}`);
     }
   }
 
@@ -207,20 +204,12 @@ export class AgoraVoiceEngine {
         // ignore
       }
     }
-    if (client && this.role === 'host' && this.joined && !this.disposed) {
-      try {
-        await client.setClientRole('audience');
-        this.role = 'audience';
-      } catch {
-        // ignore
-      }
-    }
   }
 
   setLocalMuted(muted: boolean): void {
     this.localMuted = muted;
     if (this.localTrack) {
-      void this.localTrack.setEnabled(!muted).catch(() => {});
+      void this.localTrack.setMuted(muted).catch(() => {});
     }
   }
 
