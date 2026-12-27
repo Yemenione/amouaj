@@ -232,6 +232,7 @@ export function LudoGameView({
   const [selectedStake, setSelectedStake] = useState<0 | 100 | 500 | 1000>(0);
   const [playerMode, setPlayerMode] = useState<2 | 4>(2);
   const [turnSeconds, setTurnSeconds] = useState(15);
+  const [captureFlash, setCaptureFlash] = useState('');
   const lastLocalWriteRef = useRef(0);
 
   const loadRooms = useCallback(async () => {
@@ -436,6 +437,10 @@ export function LudoGameView({
       }
 
       playLudoClick(captured ? 880 : newPos === 57 ? 990 : 540, 0.12);
+      if (captured) {
+        setCaptureFlash(`💥 ${actor.name} أكل قطعة!`);
+        window.setTimeout(() => setCaptureFlash(''), 1600);
+      }
 
       const won = actor.pieces.every((pos) => pos === 57);
       const keepTurn = !won && (dice === 6 || captured || newPos === 57);
@@ -854,11 +859,20 @@ export function LudoGameView({
         </div>
       )}
 
-      {/* Gorgeous 15×15 Classic Ludo Board with Visible Home Base Tokens */}
-      <div
-        className="aspect-square w-full rounded-2xl overflow-hidden border-[3px] border-amber-400/60 bg-[#181B26] shadow-[0_14px_40px_rgba(0,0,0,0.65)] grid"
-        style={{ gridTemplateColumns: 'repeat(15, minmax(0, 1fr))', gridTemplateRows: 'repeat(15, minmax(0, 1fr))' }}
-      >
+      {/* Gorgeous 15×15 Classic Ludo Board — dir="ltr" prevents RTL mirroring! */}
+      <div className="relative">
+        {captureFlash && (
+          <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center">
+            <span className="px-4 py-2 rounded-2xl bg-rose-600/95 border-2 border-amber-300 text-white text-sm font-extrabold shadow-2xl animate-bounce">
+              {captureFlash}
+            </span>
+          </div>
+        )}
+        <div
+          dir="ltr"
+          className="aspect-square w-full rounded-2xl overflow-hidden border-[3px] border-amber-400/60 bg-[#181B26] shadow-[0_14px_40px_rgba(0,0,0,0.65)] grid"
+          style={{ gridTemplateColumns: 'repeat(15, minmax(0, 1fr))', gridTemplateRows: 'repeat(15, minmax(0, 1fr))' }}
+        >
         {Array.from({ length: 15 * 15 }).map((_, cellIdx) => {
           const r = Math.floor(cellIdx / 15);
           const c = cellIdx % 15;
@@ -924,6 +938,7 @@ export function LudoGameView({
             </div>
           );
         })}
+        </div>
       </div>
 
       {/* Compact Single-Screen Centered Dice + 15s Timer Dock */}
