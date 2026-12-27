@@ -24,6 +24,7 @@ interface LudoPlayer {
   name: string;
   color: ColorKey;
   isBot?: boolean;
+  left?: boolean;
   pieces: number[]; // -1 = base, 0..50 = shared track offset, 51..56 = home lane, 57 = finished
 }
 
@@ -744,7 +745,23 @@ export function LudoGameView({
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
-          onClick={() => setActiveRoom(null)}
+          onClick={() => {
+            if (activeRoom && !isLocalMode && activeRoom.status === 'playing') {
+              const nextPlayers = activeRoom.players.map((p) =>
+                p.uid === myUid ? { ...p, left: true } : p,
+              );
+              const myName = activeRoom.players.find((p) => p.uid === myUid)?.name || 'لاعب';
+              void persistRoom({
+                ...activeRoom,
+                players: nextPlayers,
+                state: {
+                  ...activeRoom.state,
+                  lastLog: `🚪 غادر ${myName} الطاولة`,
+                },
+              });
+            }
+            setActiveRoom(null);
+          }}
           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.08] text-[11px] font-bold text-white cursor-pointer shrink-0"
         >
           <ArrowRight className="w-3 h-3" />
@@ -801,7 +818,9 @@ export function LudoGameView({
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className={`w-3.5 h-3.5 rounded-full border border-white shrink-0 ${COLOR_META[cKey].token}`} />
                       <div className="min-w-0 leading-tight">
-                        <p className="text-[10px] font-bold text-white truncate">{p.name}</p>
+                        <p className="text-[10px] font-bold text-white truncate">
+                          {p.name} {p.left ? '(غادر)' : ''}
+                        </p>
                         <p className="text-[8px] text-slate-300 tabular-nums">{p.pieces.filter((x) => x === 57).length}/4</p>
                       </div>
                     </div>
@@ -823,7 +842,9 @@ export function LudoGameView({
         <div className="relative p-1.5 rounded-2xl bg-gradient-to-br from-[#3B2A1A] via-[#261B12] to-[#1A130D] border-2 border-amber-400/70 shadow-[0_14px_40px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,220,130,0.35)]">
           {captureFlash && (
             <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center">
-              <span className="px-4 py-2 rounded-2xl bg-rose-600/95 border-2 border-amber-300 text-white text-sm font-extrabold shadow-2xl animate-bounce">
+              <div className="absolute w-32 h-32 rounded-full border-4 border-amber-300/80 animate-ping" />
+              <div className="absolute w-24 h-24 rounded-full bg-rose-500/35 blur-2xl animate-pulse" />
+              <span className="relative px-5 py-2.5 rounded-2xl bg-gradient-to-l from-rose-600 via-orange-500 to-amber-500 border-2 border-yellow-200 text-white text-sm sm:text-base font-extrabold shadow-[0_12px_36px_rgba(244,63,94,0.7)] animate-bounce">
                 {captureFlash}
               </span>
             </div>
@@ -862,29 +883,21 @@ export function LudoGameView({
           const isInner = (rr: number, cc: number, r0: number, c0: number) =>
             rr >= r0 + 1 && rr <= r0 + 4 && cc >= c0 + 1 && cc <= c0 + 4;
           if (r < 6 && c < 6) {
-            bgClass = isRedSlot
-              ? 'bg-rose-500/20 rounded-full m-[2px] border border-rose-400/50'
-              : isInner(r, c, 0, 0)
-                ? 'bg-[#FFFDF9]'
-                : 'bg-gradient-to-br from-rose-500 to-rose-700';
+            bgClass = isInner(r, c, 0, 0)
+              ? 'bg-[#FFFDF9]'
+              : 'bg-gradient-to-br from-rose-500 to-rose-700';
           } else if (r < 6 && c > 8) {
-            bgClass = isGreenSlot
-              ? 'bg-emerald-500/20 rounded-full m-[2px] border border-emerald-400/50'
-              : isInner(r, c, 0, 9)
-                ? 'bg-[#FFFDF9]'
-                : 'bg-gradient-to-br from-emerald-500 to-emerald-700';
+            bgClass = isInner(r, c, 0, 9)
+              ? 'bg-[#FFFDF9]'
+              : 'bg-gradient-to-br from-emerald-500 to-emerald-700';
           } else if (r > 8 && c < 6) {
-            bgClass = isBlueSlot
-              ? 'bg-sky-500/20 rounded-full m-[2px] border border-sky-400/50'
-              : isInner(r, c, 9, 0)
-                ? 'bg-[#FFFDF9]'
-                : 'bg-gradient-to-br from-sky-500 to-sky-700';
+            bgClass = isInner(r, c, 9, 0)
+              ? 'bg-[#FFFDF9]'
+              : 'bg-gradient-to-br from-sky-500 to-sky-700';
           } else if (r > 8 && c > 8) {
-            bgClass = isYellowSlot
-              ? 'bg-amber-400/25 rounded-full m-[2px] border border-amber-400/60'
-              : isInner(r, c, 9, 9)
-                ? 'bg-[#FFFDF9]'
-                : 'bg-gradient-to-br from-amber-400 to-amber-600';
+            bgClass = isInner(r, c, 9, 9)
+              ? 'bg-[#FFFDF9]'
+              : 'bg-gradient-to-br from-amber-400 to-amber-600';
           } else if (r >= 6 && r <= 8 && c >= 6 && c <= 8) {
             bgClass = 'bg-transparent';
           } else if (r === 7 && c >= 1 && c <= 5) {
@@ -906,6 +919,21 @@ export function LudoGameView({
 
           return (
             <div key={key} className={`relative flex items-center justify-center ${bgClass}`}>
+              {/* Clean circular socket ring inside white courtyard — zero black corners! */}
+              {(isRedSlot || isGreenSlot || isBlueSlot || isYellowSlot) && occupants.length === 0 && (
+                <span
+                  aria-hidden="true"
+                  className={`w-[78%] h-[78%] rounded-full border-2 ${
+                    isRedSlot
+                      ? 'bg-rose-500/15 border-rose-400/60'
+                      : isGreenSlot
+                        ? 'bg-emerald-500/15 border-emerald-400/60'
+                        : isBlueSlot
+                          ? 'bg-sky-500/15 border-sky-400/60'
+                          : 'bg-amber-400/20 border-amber-400/70'
+                  }`}
+                />
+              )}
               {isSafe && occupants.length === 0 && <Star className="w-2.5 h-2.5 text-slate-600/70" />}
               {r === 7 && c === 7 && <Crown className="w-4 h-4 text-white drop-shadow-md" />}
               {occupants.map((occ, oi) => {
