@@ -58,7 +58,11 @@ export default async function handler(req: Req, res: ServerResponse) {
     const title = String(req.body?.title || '').trim().slice(0, 120);
     const body = String(req.body?.body || '').trim().slice(0, 320);
     const scope = String(req.body?.scope || 'all');
-    const targetInput = String(req.body?.targetId || '').trim().replace(/^(id:|#)/i, '');
+    const targetInput = String(req.body?.targetId || '')
+      .trim()
+      .replace(/^(id:|#)/i, '')
+      .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+      .trim();
 
     if (!title) {
       return sendJson(res, 400, { error: 'اكتب عنوان الإشعار أولاً.' });
@@ -69,13 +73,21 @@ export default async function handler(req: Req, res: ServerResponse) {
       if (!targetInput) {
         return sendJson(res, 400, { error: 'أدخل رقم ID العضو المستهدف.' });
       }
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(targetInput);
+      const isNumeric = /^\d+$/.test(targetInput);
+      if (!isUuid && !isNumeric) {
+        return sendJson(res, 400, { error: 'أدخل رقم ID صحيح (مثال: 710233).' });
+      }
+      const filter = isUuid
+        ? `id=eq.${encodeURIComponent(targetInput)}`
+        : `numeric_id=eq.${encodeURIComponent(targetInput)}`;
       const userRes = await fetch(
-        `${base}/rest/v1/users?or=(numeric_id.eq.${encodeURIComponent(targetInput)},id.eq.${encodeURIComponent(targetInput)})&select=id,display_name&limit=1`,
+        `${base}/rest/v1/users?${filter}&select=id,display_name&limit=1`,
         { headers: adminHeaders },
       );
       const rows = userRes.ok ? ((await userRes.json()) as Array<{ id: string; display_name?: string }>) : [];
       if (!rows[0]) {
-        return sendJson(res, 404, { error: 'لم يتم العثور على عضو بهذا الرقم.' });
+        return sendJson(res, 404, { error: `لم يتم العثور على عضو برقم ID: ${targetInput}` });
       }
       targetUid = rows[0].id;
     }
