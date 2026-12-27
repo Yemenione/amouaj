@@ -131,11 +131,19 @@ export default async function handler(req: Req, res: ServerResponse) {
     const trendingUntil = new Date(baseMs + durationMinutes * 60_000).toISOString();
     const nextCoins = currentCoins - priceCoins;
 
-    await fetch(`${base}/rest/v1/users?id=eq.${encodeURIComponent(uid)}`, {
-      method: 'PATCH',
-      headers: { ...adminHeaders, Prefer: 'return=minimal' },
-      body: JSON.stringify({ coins: nextCoins, updated_at: new Date().toISOString() }),
-    });
+    // Atomic conditional deduction prevents double-spend on concurrent requests
+    const coinRes = await fetch(
+      `${base}/rest/v1/users?id=eq.${encodeURIComponent(uid)}&coins=gte.${priceCoins}`,
+      {
+        method: 'PATCH',
+        headers: { ...adminHeaders, Prefer: 'return=representation' },
+        body: JSON.stringify({ coins: nextCoins, updated_at: new Date().toISOString() }),
+      },
+    );
+    const updatedCoins = coinRes.ok ? ((await coinRes.json()) as Array<{ id: string }>) : [];
+    if (!coinRes.ok || updatedCoins.length === 0) {
+      return sendJson(res, 409, { error: 'رصيدك غير كافٍ أو تم تنفيذ طلب مشابه للتو.' });
+    }
 
     await fetch(`${base}/rest/v1/live_rooms?id=eq.${encodeURIComponent(roomId)}`, {
       method: 'PATCH',

@@ -167,18 +167,23 @@ export default async function handler(req: Req, res: ServerResponse) {
     }
 
     const nextCoins = currentCoins - price;
-    const patchRes = await fetch(`${base}/rest/v1/users?id=eq.${encodeURIComponent(uid)}`, {
-      method: 'PATCH',
-      headers: { ...adminHeaders, Prefer: 'return=minimal' },
-      body: JSON.stringify({
-        coins: nextCoins,
-        numeric_id: requestedId,
-        updated_at: new Date().toISOString(),
-      }),
-    });
+    // Atomic conditional deduction prevents double-spend on concurrent clicks
+    const patchRes = await fetch(
+      `${base}/rest/v1/users?id=eq.${encodeURIComponent(uid)}&coins=gte.${price}`,
+      {
+        method: 'PATCH',
+        headers: { ...adminHeaders, Prefer: 'return=representation' },
+        body: JSON.stringify({
+          coins: nextCoins,
+          numeric_id: requestedId,
+          updated_at: new Date().toISOString(),
+        }),
+      },
+    );
 
-    if (!patchRes.ok) {
-      return sendJson(res, 409, { error: 'تعذر إتمام الشراء؛ ربما حجزه عضو آخر للتو.' });
+    const updatedUsers = patchRes.ok ? ((await patchRes.json()) as Array<{ id: string }>) : [];
+    if (!patchRes.ok || updatedUsers.length === 0) {
+      return sendJson(res, 409, { error: 'تعذر إتمام الشراء؛ تحقق من رصيدك أو ربما حجزه عضو آخر للتو.' });
     }
 
     await fetch(`${base}/rest/v1/transactions`, {

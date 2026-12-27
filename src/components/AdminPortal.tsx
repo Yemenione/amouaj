@@ -32,7 +32,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  ADMIN_EMAIL,
   ADMIN_REVENUE_SERIES,
   CATEGORY_LABELS,
   VIP_LABELS,
@@ -56,6 +55,7 @@ import { GiftIcon } from './GiftIcon';
 
 interface AdminPortalProps {
   userProfile: UserProfile | null;
+  isVerifiedAdmin?: boolean;
   rooms: LiveRoom[];
   usersList: UserProfile[];
   giftCatalog: VirtualGift[];
@@ -91,6 +91,7 @@ const SIDEBAR_ITEMS: { id: AdminSection; label: string; icon: typeof LayoutDashb
 
 export function AdminPortal({
   userProfile,
+  isVerifiedAdmin = false,
   rooms,
   usersList,
   giftCatalog,
@@ -131,7 +132,7 @@ export function AdminPortal({
   const [annMessage, setAnnMessage] = useState(announcement?.message || '');
   const [annActive, setAnnActive] = useState(announcement?.active ?? false);
 
-  const isAdmin = userProfile?.email === ADMIN_EMAIL;
+  const isAdmin = isVerifiedAdmin;
 
   const stats = useMemo(() => {
     const activeRooms = rooms.filter((r) => r.isLive).length;

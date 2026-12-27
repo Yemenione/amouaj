@@ -24,7 +24,7 @@ import {
   testConnection,
   updateDoc,
 } from './lib/db';
-import { ADMIN_EMAIL, GIFT_CATALOG } from './data/catalog';
+import { GIFT_CATALOG } from './data/catalog';
 import {
   AnnouncementBanner,
   LiveRoom,
@@ -105,7 +105,31 @@ function StandaloneAdminShell() {
     return unsub;
   }, []);
 
-  const isVerifiedAdmin = Boolean(authUser?.email === ADMIN_EMAIL && authUser?.emailVerified);
+  const [isVerifiedAdmin, setIsVerifiedAdmin] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const checkAdmin = async () => {
+      if (!authUser?.uid) {
+        if (active) setIsVerifiedAdmin(false);
+        return;
+      }
+      try {
+        const { data } = await supabase
+          .from('app_admins')
+          .select('user_id')
+          .eq('user_id', authUser.uid)
+          .maybeSingle();
+        if (active) setIsVerifiedAdmin(Boolean(data?.user_id));
+      } catch {
+        if (active) setIsVerifiedAdmin(false);
+      }
+    };
+    void checkAdmin();
+    return () => {
+      active = false;
+    };
+  }, [authUser?.uid]);
 
   const loadData = useCallback(async () => {
     if (!isVerifiedAdmin) {
@@ -449,6 +473,7 @@ function StandaloneAdminShell() {
       />
       <AdminPortal
         userProfile={userProfile}
+        isVerifiedAdmin={isVerifiedAdmin}
         rooms={persistedRooms}
         usersList={usersList}
         giftCatalog={giftCatalog}

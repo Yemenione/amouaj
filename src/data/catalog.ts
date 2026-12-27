@@ -10,7 +10,6 @@ import {
   VirtualGift,
 } from '../types';
 
-export const ADMIN_EMAIL = 'shihabhajbe@gmail.com';
 export const GIFT_EARNING_RATE = 0.2; // Recipient earns 20% of sent gift coins in diamonds
 
 export const IMAGES = {
