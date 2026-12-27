@@ -2120,6 +2120,8 @@ function MawjLiveApp() {
                           src={room.coverUrl}
                           alt={room.title}
                           fallbackTitle={room.hostName}
+                          fetchPriority={roomIdx === 0 ? 'high' : 'auto'}
+                          loading={roomIdx < 2 ? 'eager' : 'lazy'}
                           className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-[#07090F] via-[#07090F]/35 to-black/15" />

@@ -6,9 +6,18 @@ interface MediaImageProps {
   alt: string;
   className?: string;
   fallbackTitle?: string;
+  fetchPriority?: 'high' | 'low' | 'auto';
+  loading?: 'eager' | 'lazy';
 }
 
-export function MediaImage({ src, alt, className = '', fallbackTitle }: MediaImageProps) {
+export function MediaImage({
+  src,
+  alt,
+  className = '',
+  fallbackTitle,
+  fetchPriority = 'auto',
+  loading = 'eager',
+}: MediaImageProps) {
   const [failed, setFailed] = useState(false);
 
   if (!src || failed) {
@@ -33,6 +42,9 @@ export function MediaImage({ src, alt, className = '', fallbackTitle }: MediaIma
       src={src}
       alt={alt}
       referrerPolicy="no-referrer"
+      fetchPriority={fetchPriority}
+      loading={loading}
+      decoding="async"
       onError={() => setFailed(true)}
       className={className}
     />

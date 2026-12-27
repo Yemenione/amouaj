@@ -101,8 +101,11 @@ export function TopNav({
             className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer group"
           >
             <img
-              src="/logo.jpg"
+              src="/logo-sm.jpg"
               alt="شعار موج لايف"
+              width={40}
+              height={40}
+              decoding="async"
               className="w-9 h-9 md:w-10 md:h-10 rounded-xl object-cover border border-[#F59E0B]/40 shadow-[0_0_16px_rgba(245,158,11,0.3)] group-hover:scale-105 transition-transform"
             />
             <span className="font-display text-lg md:text-xl font-extrabold tracking-tight bg-gradient-to-l from-[#FDE047] via-[#F59E0B] to-white bg-clip-text text-transparent">
