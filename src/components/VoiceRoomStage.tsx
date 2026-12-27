@@ -3963,16 +3963,32 @@ export function VoiceRoomStage({
                         </div>
                       </button>
 
-                      {canModerate && !m.isHost && m.uid !== userProfile?.uid && (
-                        <button
-                          type="button"
-                          onClick={() => void handleKickBan(m.uid, m.displayName)}
-                          aria-label={`طرد ${m.displayName}`}
-                          className="p-2 rounded-full bg-[#361624] text-[#FDA4AF] hover:bg-[#4B1B2E] cursor-pointer"
-                        >
-                          <UserX className="w-4 h-4" />
-                        </button>
-                      )}
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {isHost && !m.isHost && m.uid !== userProfile?.uid && (
+                          <button
+                            type="button"
+                            onClick={() => void handleToggleModerator(m.uid, !m.isModerator)}
+                            className={`px-2.5 py-1.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer border transition-colors ${
+                              m.isModerator
+                                ? 'bg-sky-500/20 border-sky-400/50 text-sky-200 hover:bg-sky-500/30'
+                                : 'bg-white/[0.06] border-white/15 text-slate-200 hover:bg-amber-500/20 hover:border-amber-400/40 hover:text-amber-200'
+                            }`}
+                          >
+                            <Shield className="w-3 h-3" />
+                            <span>{m.isModerator ? 'إزالة مشرف' : 'تعيين مشرف'}</span>
+                          </button>
+                        )}
+                        {canModerateTarget(m.uid) && m.uid !== userProfile?.uid && (
+                          <button
+                            type="button"
+                            onClick={() => void handleKickBan(m.uid, m.displayName)}
+                            aria-label={`طرد ${m.displayName}`}
+                            className="p-2 rounded-full bg-[#361624] text-[#FDA4AF] hover:bg-[#4B1B2E] cursor-pointer"
+                          >
+                            <UserX className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   ))
                 )
