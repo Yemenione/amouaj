@@ -2243,11 +2243,32 @@ export function VoiceRoomStage({
             {/* Row 1: Room Identity + Essential Controls (Members · Minimize · Close) */}
             <div className="flex items-center justify-between gap-2 min-w-0">
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                <div
-                  className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 ${theme.micActiveClass}`}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectedProfile({
+                      uid: liveRoom.hostId,
+                      displayName: liveRoom.hostName,
+                      photoURL: liveRoom.hostAvatar,
+                      isHost: true,
+                      isSeated: normalizedSeats.some((s) => s.occupiedByUid === liveRoom.hostId),
+                    })
+                  }
+                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden border border-white/25 bg-gradient-to-br from-[#231B36] to-[#111524] flex items-center justify-center shrink-0 cursor-pointer shadow-md"
+                  aria-label="ملف المضيف"
                 >
-                  <Mic className="w-4 h-4 sm:w-5 sm:h-5" />
-                </div>
+                  {liveRoom.hostAvatar || (isHost && userProfile?.photoURL) ? (
+                    <MediaImage
+                      src={liveRoom.hostAvatar || (isHost ? userProfile?.photoURL || '' : '')}
+                      alt={liveRoom.hostName}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-sm font-extrabold text-white">
+                      {(liveRoom.hostName || 'م').trim().charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                </button>
 
                 <button
                   type="button"
@@ -2393,23 +2414,6 @@ export function VoiceRoomStage({
                   >
                     <Flame className="w-3 h-3" />
                     <span>{boostingTrend || loadingTrendCfg ? '...' : 'ترند'}</span>
-                  </button>
-                )}
-
-                {isHost && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTitleDraft(liveRoom.title);
-                      setAllowFreeMicDraft(liveRoom.allowFreeMic !== false);
-                      setThemeOpen(true);
-                    }}
-                    aria-label="إعدادات الغرفة والثيم"
-                    title="إعدادات الغرفة والثيم"
-                    className="h-7 px-2 inline-flex items-center gap-1 rounded-full bg-white/[0.08] hover:bg-white/[0.16] text-white/90 text-[10px] font-bold cursor-pointer transition-colors shrink-0"
-                  >
-                    <Palette className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">الثيم</span>
                   </button>
                 )}
 
