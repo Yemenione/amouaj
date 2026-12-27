@@ -413,107 +413,86 @@ export function FriendsChatView({
   }
 
   return (
-    <section className="space-y-6">
-      {/* Header + DM Privacy Switch */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/[0.08] pb-5">
-        <div className="space-y-1">
-          <h1 className="text-2xl md:text-3xl font-bold font-display text-white">
-            الأصدقاء والدردشة والمكالمات
-          </h1>
-          <p className="text-sm text-slate-400">
-            ابحث عن الأشخاص، أضف أصدقاء، وتحدث برسائل خاصة وصور محمية بإعدادات الخصوصية.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0 flex-wrap">
-          <span className="text-xs text-slate-400 inline-flex items-center gap-1">
-            <Shield className="w-3.5 h-3.5 text-[#F59E0B]" />
-            خصوصية رسائلي:
-          </span>
-          <div className="inline-flex p-1 rounded-xl bg-[#11131B] border border-white/10">
-            <button
-              type="button"
-              onClick={() => void onUpdateDmPrivacy('friends')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-                myDmPrivacy === 'friends'
-                  ? 'bg-[#F59E0B] text-slate-950'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              الأصدقاء فقط
-            </button>
-            <button
-              type="button"
-              onClick={() => void onUpdateDmPrivacy('everyone')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-                myDmPrivacy === 'everyone'
-                  ? 'bg-[#F59E0B] text-slate-950'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              الجميع
-            </button>
-          </div>
-        </div>
+    <section className="space-y-3">
+      {/* Compact Single-Row Header + 1-Tap Privacy Toggle */}
+      <div className="flex items-center justify-between gap-2 pb-1">
+        <h1 className="text-lg sm:text-xl font-extrabold font-display text-white">الدردشة</h1>
+        <button
+          type="button"
+          onClick={() => void onUpdateDmPrivacy(myDmPrivacy === 'friends' ? 'everyone' : 'friends')}
+          title="تغيير خصوصية استقبال الرسائل الخاصة"
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${
+            myDmPrivacy === 'friends'
+              ? 'bg-amber-500/15 border-amber-400/35 text-[#FDE68A]'
+              : 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
+          }`}
+        >
+          <Shield className="w-3 h-3" />
+          <span>{myDmPrivacy === 'friends' ? 'الرسائل: للأصدقاء' : 'الرسائل: للجميع'}</span>
+        </button>
       </div>
 
-      {/* Sub-navigation tabs (mobile-friendly full-width grid) */}
-      <div className="grid grid-cols-4 sm:inline-flex items-center gap-1 p-1 bg-[#11131B] rounded-2xl border border-white/[0.08] w-full sm:w-fit">
-        <button
-          type="button"
-          onClick={() => setSubTab('chats')}
-          className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-4 py-2.5 min-h-[42px] rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer transition-all ${
-            subTab === 'chats'
-              ? 'bg-gradient-to-l from-[#F43F5E] to-[#E11D48] text-white shadow-md shadow-[#F43F5E]/20'
-              : 'text-slate-400 hover:text-white'
-          }`}
-        >
-          <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-          <span>الدردشة</span>
-          {dmThreads.length > 0 && (
-            <span className="hidden sm:inline tabular-nums opacity-85">({dmThreads.length})</span>
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={() => setSubTab('friends')}
-          className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-4 py-2.5 min-h-[42px] rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer transition-all ${
-            subTab === 'friends'
-              ? 'bg-gradient-to-l from-[#F43F5E] to-[#E11D48] text-white shadow-md shadow-[#F43F5E]/20'
-              : 'text-slate-400 hover:text-white'
-          }`}
-        >
-          <Users className="w-3.5 h-3.5 shrink-0" />
-          <span>الأصدقاء</span>
-          {incomingRequests.length > 0 && (
-            <span className="px-1.5 py-0.5 rounded-full bg-[#F59E0B] text-slate-950 text-[10px] font-bold tabular-nums leading-none">
-              {incomingRequests.length}
-            </span>
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={() => setSubTab('search')}
-          className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-4 py-2.5 min-h-[42px] rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer transition-all ${
-            subTab === 'search'
-              ? 'bg-gradient-to-l from-[#F43F5E] to-[#E11D48] text-white shadow-md shadow-[#F43F5E]/20'
-              : 'text-slate-400 hover:text-white'
-          }`}
-        >
-          <Search className="w-3.5 h-3.5 shrink-0" />
-          <span>بحث</span>
-        </button>
+      {/* Clean 3-Tab Bar (Chat · Friends · Search) + Quick Calls Icon */}
+      <div className="flex items-center gap-1.5 w-full sm:w-fit">
+        <div className="flex-1 grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 bg-[#11131B] rounded-2xl border border-white/[0.08]">
+          <button
+            type="button"
+            onClick={() => setSubTab('chats')}
+            className={`inline-flex items-center justify-center gap-1.5 px-3 sm:px-5 py-2 min-h-[40px] rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer transition-all ${
+              subTab === 'chats'
+                ? 'bg-gradient-to-l from-[#F43F5E] to-[#E11D48] text-white shadow-md shadow-[#F43F5E]/20'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+            <span>المحادثات</span>
+            {dmThreads.length > 0 && (
+              <span className="tabular-nums opacity-85 text-[10px]">({dmThreads.length})</span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('friends')}
+            className={`inline-flex items-center justify-center gap-1.5 px-3 sm:px-5 py-2 min-h-[40px] rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer transition-all ${
+              subTab === 'friends'
+                ? 'bg-gradient-to-l from-[#F43F5E] to-[#E11D48] text-white shadow-md shadow-[#F43F5E]/20'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Users className="w-3.5 h-3.5 shrink-0" />
+            <span>الأصدقاء</span>
+            {incomingRequests.length > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full bg-[#F59E0B] text-slate-950 text-[10px] font-bold tabular-nums leading-none">
+                {incomingRequests.length}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('search')}
+            className={`inline-flex items-center justify-center gap-1.5 px-3 sm:px-5 py-2 min-h-[40px] rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer transition-all ${
+              subTab === 'search'
+                ? 'bg-gradient-to-l from-[#F43F5E] to-[#E11D48] text-white shadow-md shadow-[#F43F5E]/20'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Search className="w-3.5 h-3.5 shrink-0" />
+            <span>بحث</span>
+          </button>
+        </div>
+
         <button
           type="button"
           onClick={() => setSubTab('calls')}
-          className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-4 py-2.5 min-h-[42px] rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer transition-all ${
+          aria-label="سجل المكالمات"
+          title="سجل المكالمات"
+          className={`w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 cursor-pointer transition-all ${
             subTab === 'calls'
-              ? 'bg-gradient-to-l from-[#F43F5E] to-[#E11D48] text-white shadow-md shadow-[#F43F5E]/20'
-              : 'text-slate-400 hover:text-white'
+              ? 'bg-gradient-to-l from-[#F43F5E] to-[#E11D48] border-transparent text-white shadow-md'
+              : 'bg-[#11131B] border-white/[0.08] text-slate-300 hover:text-white'
           }`}
         >
-          <Phone className="w-3.5 h-3.5 shrink-0" />
-          <span>المكالمات</span>
+          <Phone className="w-4 h-4" />
         </button>
       </div>
 
