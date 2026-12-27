@@ -1251,8 +1251,15 @@ export function VoiceRoomStage({
     void logSystemEvent(`تم إنزال ${targetSeat.occupiedByName} من المقعد ${targetSeat.seatIndex + 1}`);
   };
 
+  const MAX_MODERATORS = 6;
+
   const handleToggleModerator = async (targetUid: string, nextIsMod: boolean) => {
     if (!isHost) return;
+    if (nextIsMod && !moderators.includes(targetUid) && moderators.length >= MAX_MODERATORS) {
+      setMicHint(`الحد الأقصى هو ${MAX_MODERATORS} مشرفين لكل غرفة. أزل مشرفاً أولاً.`);
+      window.setTimeout(() => setMicHint(''), 3500);
+      return;
+    }
     const nextMods = nextIsMod
       ? Array.from(new Set([...moderators, targetUid]))
       : moderators.filter((id) => id !== targetUid);
@@ -3924,6 +3931,17 @@ export function VoiceRoomStage({
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+              {membersTab === 'active' && isHost && (
+                <div className="px-3 py-1.5 rounded-xl bg-sky-500/10 border border-sky-400/25 flex items-center justify-between text-[11px]">
+                  <span className="inline-flex items-center gap-1.5 text-sky-200 font-semibold">
+                    <Shield className="w-3.5 h-3.5" />
+                    عدد المشرفين
+                  </span>
+                  <span className="font-mono font-bold text-white tabular-nums">
+                    {moderators.length} / {MAX_MODERATORS}
+                  </span>
+                </div>
+              )}
               {membersTab === 'active' ? (
                 roster.length === 0 ? (
                   <p className="text-center text-xs text-slate-400 py-8">
