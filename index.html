@@ -17,8 +17,8 @@
     <link rel="canonical" href="https://www.maoouj.space/" />
     <link rel="alternate" hreflang="ar" href="https://www.maoouj.space/" />
     <link rel="alternate" hreflang="x-default" href="https://www.maoouj.space/" />
-    <link rel="icon" type="image/jpeg" href="/logo.jpg" />
-    <link rel="apple-touch-icon" href="/logo.jpg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.json" />
 
     <title>موج لايف (Mawj Live) — غرف دردشة صوتية عربية، مجالس تفاعلية، وهدايا VIP</title>
@@ -113,5 +113,12 @@
     </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('/sw.js').catch(function () {});
+        });
+      }
+    </script>
   </body>
 </html>
