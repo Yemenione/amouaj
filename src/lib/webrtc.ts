@@ -29,37 +29,52 @@ import {
  * Uses public Google STUN servers for zero-key peer-to-peer NAT traversal.
  * To support symmetric NATs in production, add TURN credentials here.
  */
+function buildTurnIceServers(): RTCIceServer[] {
+  const rawUrl = String(import.meta.env.VITE_TURN_URL || '').trim();
+  const username = String(import.meta.env.VITE_TURN_USERNAME || '').trim() || undefined;
+  const credential = String(import.meta.env.VITE_TURN_CREDENTIAL || '').trim() || undefined;
+
+  if (rawUrl) {
+    // Expand Metered.ca relay host into ALL 4 reliable ports (UDP 80, TCP 80, UDP 443, TLS 443)
+    const hostMatch = rawUrl.match(/^(?:turns?:)?([^:/?]+)/i);
+    const host = hostMatch ? hostMatch[1] : '';
+    if (host.includes('metered.ca')) {
+      return [
+        { urls: 'stun:stun.relay.metered.ca:80' },
+        { urls: `turn:${host}:80`, username, credential },
+        { urls: `turn:${host}:80?transport=tcp`, username, credential },
+        { urls: `turn:${host}:443`, username, credential },
+        { urls: `turns:${host}:443?transport=tcp`, username, credential },
+      ];
+    }
+    return [{ urls: rawUrl, username, credential }];
+  }
+
+  return [
+    {
+      urls: 'turn:openrelay.metered.ca:80',
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    },
+    {
+      urls: 'turn:openrelay.metered.ca:443',
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    },
+    {
+      urls: 'turns:openrelay.metered.ca:443?transport=tcp',
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    },
+  ];
+}
+
 export const ICE_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun.l.google.com:19302' },
   { urls: 'stun:stun1.l.google.com:19302' },
   { urls: 'stun:stun.cloudflare.com:3478' },
   { urls: 'stun:global.stun.twilio.com:3478' },
-  ...(import.meta.env.VITE_TURN_URL
-    ? [
-        {
-          urls: import.meta.env.VITE_TURN_URL,
-          username: import.meta.env.VITE_TURN_USERNAME || undefined,
-          credential: import.meta.env.VITE_TURN_CREDENTIAL || undefined,
-        },
-      ]
-    : [
-        // Public TURN relay fallback for symmetric NATs / strict mobile carriers (e.g., Yemen)
-        {
-          urls: 'turn:openrelay.metered.ca:80',
-          username: 'openrelayproject',
-          credential: 'openrelayproject',
-        },
-        {
-          urls: 'turn:openrelay.metered.ca:443',
-          username: 'openrelayproject',
-          credential: 'openrelayproject',
-        },
-        {
-          urls: 'turns:openrelay.metered.ca:443?transport=tcp',
-          username: 'openrelayproject',
-          credential: 'openrelayproject',
-        },
-      ]),
+  ...buildTurnIceServers(),
 ];
 
 export const RTC_CONFIG: RTCConfiguration = {
