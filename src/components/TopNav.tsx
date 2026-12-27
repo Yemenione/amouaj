@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, Image as ImageIcon, Mic, Phone, Plus, Radio, Trash2, User, Users, Wallet, X } from 'lucide-react';
+import { Bell, Image as ImageIcon, Mic, Phone, Plus, Radio, Trash2, User, Users, X } from 'lucide-react';
 import { PROFILE_COVER_PRESETS } from '../lib/royalThemes';
 import { NavTab, UserProfile } from '../types';
 import { MediaImage } from './MediaImage';
@@ -372,34 +372,82 @@ export function TopNav({
         </div>
       </header>
 
-      {/* Mobile bottom tab bar */}
+      {/* Mobile Bottom Dock — Symmetrical 5-slot TikTok / Bigo / Yalla style */}
       <nav
         aria-label="تنقل الجوال"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 min-h-[64px] pb-[env(safe-area-inset-bottom)] bg-[#0B0D14]/95 backdrop-blur-md border-t border-white/[0.08] grid grid-cols-5 items-center"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 pb-[env(safe-area-inset-bottom)] bg-[#090B12]/95 backdrop-blur-2xl border-t border-white/[0.08] shadow-[0_-10px_30px_rgba(0,0,0,0.45)]"
       >
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const isActive =
-            activeTab === item.id || (item.id === 'friends' && activeTab === 'calls');
-          return (
+        <div className="h-[64px] px-2 grid grid-cols-5 items-center max-w-md mx-auto">
+          {NAV_ITEMS.slice(0, 2).map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onSelectTab(item.id)}
+                className={`relative min-h-[48px] flex flex-col items-center justify-center gap-1 transition-all active:scale-95 cursor-pointer ${
+                  isActive ? 'text-white' : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <span
+                  className={`w-10 h-6 rounded-full flex items-center justify-center transition-colors ${
+                    isActive ? 'bg-[#F43F5E]/20 text-[#FB7185]' : ''
+                  }`}
+                >
+                  <Icon className="w-[19px] h-[19px]" strokeWidth={isActive ? 2.4 : 1.9} />
+                </span>
+                <span className={`text-[10px] leading-none whitespace-nowrap ${isActive ? 'font-bold text-white' : 'font-medium'}`}>
+                  {item.shortLabel}
+                </span>
+              </button>
+            );
+          })}
+
+          {/* Center Floating Action Button (+) — Create Voice Room */}
+          <div className="flex items-center justify-center">
             <button
-              key={item.id}
               type="button"
-              onClick={() => onSelectTab(item.id)}
-              className={`relative min-h-[44px] flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
-                isActive ? 'text-[#F43F5E]' : 'text-slate-400'
-              }`}
+              onClick={() => (onQuickCreateVoice || onPrimaryAction)()}
+              aria-label="فتح غرفة صوتية"
+              className="w-12 h-10 -mt-3 rounded-2xl bg-gradient-to-tr from-[#F59E0B] via-[#F43F5E] to-[#E11D48] text-white shadow-[0_6px_22px_rgba(244,63,94,0.45)] border border-white/25 flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
             >
-              <Icon className="w-5 h-5" />
-              {item.id === 'friends' && pendingFriendCount > 0 && (
-                <span className="absolute top-1.5 right-4 w-2 h-2 rounded-full bg-[#F59E0B]" />
-              )}
-              <span className="text-[11px] font-medium whitespace-nowrap truncate max-w-[68px]">
-                {item.shortLabel}
-              </span>
+              <Plus className="w-6 h-6" strokeWidth={2.6} />
             </button>
-          );
-        })}
+          </div>
+
+          {NAV_ITEMS.slice(2).map((item) => {
+            const Icon = item.icon;
+            const isActive =
+              activeTab === item.id || (item.id === 'friends' && activeTab === 'calls');
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onSelectTab(item.id)}
+                className={`relative min-h-[48px] flex flex-col items-center justify-center gap-1 transition-all active:scale-95 cursor-pointer ${
+                  isActive ? 'text-white' : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <span
+                  className={`relative w-10 h-6 rounded-full flex items-center justify-center transition-colors ${
+                    isActive ? 'bg-[#F43F5E]/20 text-[#FB7185]' : ''
+                  }`}
+                >
+                  <Icon className="w-[19px] h-[19px]" strokeWidth={isActive ? 2.4 : 1.9} />
+                  {item.id === 'friends' && pendingFriendCount > 0 && (
+                    <span className="absolute -top-0.5 right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-[#F59E0B] text-slate-950 text-[9px] font-extrabold flex items-center justify-center tabular-nums">
+                      {pendingFriendCount > 9 ? '9+' : pendingFriendCount}
+                    </span>
+                  )}
+                </span>
+                <span className={`text-[10px] leading-none whitespace-nowrap ${isActive ? 'font-bold text-white' : 'font-medium'}`}>
+                  {item.shortLabel}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </nav>
     </>
   );

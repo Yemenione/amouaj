@@ -1993,23 +1993,22 @@ function MawjLiveApp() {
       <main className="flex-1 max-w-[1360px] w-full mx-auto px-3 sm:px-5 md:px-6 pt-3 md:pt-6 pb-24 md:pb-12 space-y-6 md:space-y-8">
         {(activeTab === 'voice' || activeTab === 'live') && (
           <section className="space-y-4 md:space-y-6">
-            {/* Compact luxury voice hero banner */}
-            <div className="relative overflow-hidden rounded-2xl md:rounded-3xl bg-gradient-to-l from-[#171219] via-[#0F121B] to-[#0B0E17] border border-white/[0.07] px-4 py-4 md:p-6">
+            {/* Compact luxury voice hero banner (single-row on mobile so rooms appear above the fold) */}
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-l from-[#171219] via-[#0F121B] to-[#0B0E17] border border-white/[0.07] px-3.5 py-3 md:px-6 md:py-4">
               <div className="pointer-events-none absolute -top-20 -right-16 w-48 h-48 rounded-full bg-[#F59E0B]/12 blur-3xl" />
               <div className="pointer-events-none absolute -bottom-20 -left-16 w-52 h-52 rounded-full bg-[#F43F5E]/10 blur-3xl" />
-              <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="space-y-1">
+              <div className="relative flex items-center justify-between gap-3">
+                <div className="min-w-0 space-y-0.5">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-[10px] font-bold text-emerald-300">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                       مباشر
                     </span>
-                    <span className="text-[11px] text-slate-400 tabular-nums">
+                    <span className="text-[11px] text-slate-400 tabular-nums truncate">
                       {allRooms.length} غرفة · {allRooms.reduce((s, r) => s + (r.viewerCount || 0), 0).toLocaleString('en-US')} مستمع
-                      {onlineUsers.length > 0 ? ` · ${onlineUsers.length} متصل` : ''}
                     </span>
                   </div>
-                  <h1 className="text-lg sm:text-xl md:text-2xl font-extrabold font-display text-white tracking-tight">
+                  <h1 className="text-base sm:text-xl md:text-2xl font-extrabold font-display text-white tracking-tight truncate">
                     مجالس موج الصوتية
                   </h1>
                 </div>
@@ -2017,7 +2016,7 @@ function MawjLiveApp() {
                   <button
                     type="button"
                     onClick={() => setActiveTab('rankings')}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-xs font-semibold text-[#FCD34D] cursor-pointer whitespace-nowrap transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[36px] rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-xs font-semibold text-[#FCD34D] cursor-pointer whitespace-nowrap transition-colors"
                   >
                     <Trophy className="w-3.5 h-3.5" />
                     <span>المتصدرون</span>
@@ -2025,7 +2024,7 @@ function MawjLiveApp() {
                   <button
                     type="button"
                     onClick={handlePrimaryAction}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] rounded-xl bg-gradient-to-l from-[#F59E0B] to-[#F43F5E] hover:brightness-110 text-white text-xs font-bold cursor-pointer whitespace-nowrap shadow-md shadow-[#F43F5E]/20 transition-all"
+                    className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 min-h-[36px] rounded-xl bg-gradient-to-l from-[#F59E0B] to-[#F43F5E] hover:brightness-110 text-white text-xs font-bold cursor-pointer whitespace-nowrap shadow-md shadow-[#F43F5E]/20 transition-all"
                   >
                     <Mic className="w-3.5 h-3.5" />
                     <span>افتح غرفة</span>
