@@ -1151,6 +1151,47 @@ function MawjLiveApp() {
     allowFreeMic?: boolean;
   }) => {
     if (!userProfile) return;
+
+    // Enforce strictly ONE live room per host:
+    // - If an existing room still has other users inside -> enter it instead of opening a second room.
+    // - If an existing room is empty -> close it automatically before creating the new room.
+    try {
+      const existingHosted = persistedRooms.filter(
+        (r) => r.hostId === userProfile.uid && r.isLive && !r.isDemo,
+      );
+      for (const oldRoom of existingHosted) {
+        const hasOtherSeated = (oldRoom.seats || []).some(
+          (s) => s.occupiedByUid && s.occupiedByUid !== userProfile.uid,
+        );
+        const hasOtherMembers =
+          (oldRoom.activeMembers || []).some((m) => m.uid && m.uid !== userProfile.uid) ||
+          Number(oldRoom.viewerCount || 0) > 1;
+        if (hasOtherSeated || hasOtherMembers) {
+          setActiveRoomId(oldRoom.id);
+          setRoomMinimized(false);
+          showToast('لديك غرفة نشطة بالفعل وبها متواجدون — تم نقلك إليها!');
+          return;
+        }
+        // Empty leftover room -> close it automatically
+        await updateDoc(doc(db, 'liveRooms', oldRoom.id), {
+          isLive: false,
+          viewerCount: 0,
+          updatedAt: serverTimestamp(),
+        });
+      }
+      if (existingHosted.length > 0) {
+        setPersistedRooms((prev) =>
+          prev.map((r) =>
+            r.hostId === userProfile.uid && r.isLive && !r.isDemo
+              ? { ...r, isLive: false, viewerCount: 0 }
+              : r,
+          ),
+        );
+      }
+    } catch {
+      // non-fatal cleanup; continue to create the room
+    }
+
     const roomId = safeId(payload.roomType === 'voice' ? 'voice' : 'live');
     const initialSeats: VoiceSeat[] =
       payload.roomType === 'voice'

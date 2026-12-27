@@ -1063,7 +1063,7 @@ export function VoiceRoomStage({
       const refreshed = await listAudioInputDevices();
       setDevices(refreshed);
     } catch {
-      setMicError('لم يتم منح صلاحية الميكروفون أو لا يوجد جهاز صوت متصل. يمكنك المتابعة كمستمع.');
+      setMicError('اضغط زر «السماح بالمايك» بالأسفل لتشغيل الصوت (أو فعّله من أيقونة القفل 🔒 بجانب الرابط).');
       setMicEnabled(false);
     }
   };
@@ -2721,8 +2721,31 @@ export function VoiceRoomStage({
               )}
 
               {micError && (
-                <div className="rounded-xl bg-[#2A1016]/85 border border-[#F43F5E]/35 px-4 py-2 text-xs text-[#FDA4AF] text-center">
-                  {micError}
+                <div className="rounded-2xl bg-[#2A1016]/90 border border-[#F43F5E]/40 px-3.5 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-right">
+                  <span className="text-[11px] font-semibold text-[#FDA4AF] leading-relaxed">
+                    {micError}
+                  </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMicError('');
+                        void activateMic(selectedDeviceId || undefined, false);
+                      }}
+                      className="px-3 py-1.5 rounded-full bg-gradient-to-l from-emerald-500 to-teal-500 hover:brightness-110 text-slate-950 text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer shadow-md"
+                    >
+                      <Mic className="w-3.5 h-3.5" />
+                      <span>السماح بالمايك</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMicError('')}
+                      aria-label="إغلاق"
+                      className="w-7 h-7 rounded-full bg-white/[0.08] text-white/70 hover:text-white flex items-center justify-center cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
