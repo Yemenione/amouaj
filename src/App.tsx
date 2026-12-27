@@ -2034,67 +2034,6 @@ function MawjLiveApp() {
               </div>
             </div>
 
-            {/* Online Now / Live Hosts Stories Strip */}
-            {(voiceRooms.length > 0 || onlineUsers.length > 0) && (
-              <div className="flex items-center gap-3 overflow-x-auto pb-1 scrollbar-none">
-                {voiceRooms.slice(0, 8).map((room) => {
-                  const hostProfile = allProfiles.find((p) => p.uid === room.hostId);
-                  return (
-                    <button
-                      key={`story-room-${room.id}`}
-                      type="button"
-                      onClick={() => handleEnterRoom(room)}
-                      className="flex flex-col items-center gap-1 shrink-0 w-[62px] cursor-pointer group"
-                    >
-                      <div className="relative p-[2px] rounded-full bg-gradient-to-tr from-[#F59E0B] via-[#F43F5E] to-[#E11D48] shadow-md shadow-[#F43F5E]/25 group-active:scale-95 transition-transform">
-                        <div className="p-[2px] rounded-full bg-[#07090F]">
-                          <img
-                            src={hostProfile?.photoURL || room.hostAvatar || '/logo-sm.jpg'}
-                            alt={room.hostName}
-                            className="w-11 h-11 rounded-full object-cover"
-                          />
-                        </div>
-                        <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded-full bg-[#F43F5E] text-white text-[8px] font-extrabold leading-tight border border-[#07090F]">
-                          LIVE
-                        </span>
-                      </div>
-                      <span className="text-[10px] font-semibold text-slate-200 truncate w-full text-center">
-                        {room.hostName}
-                      </span>
-                    </button>
-                  );
-                })}
-                {onlineUsers
-                  .filter((u) => !voiceRooms.some((r) => r.hostId === u.uid))
-                  .slice(0, 10)
-                  .map((u) => (
-                    <button
-                      key={`story-user-${u.uid}`}
-                      type="button"
-                      onClick={() => {
-                        setFriendsSubTab('chats');
-                        setActiveTab('friends');
-                      }}
-                      className="flex flex-col items-center gap-1 shrink-0 w-[58px] cursor-pointer group"
-                    >
-                      <div className="relative p-[2px] rounded-full bg-white/15 group-hover:bg-emerald-400/60 transition-colors">
-                        <div className="p-[2px] rounded-full bg-[#07090F]">
-                          <img
-                            src={u.photoURL || '/logo-sm.jpg'}
-                            alt={u.displayName}
-                            className="w-11 h-11 rounded-full object-cover"
-                          />
-                        </div>
-                        <span className="absolute bottom-0.5 right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#07090F]" />
-                      </div>
-                      <span className="text-[10px] font-medium text-slate-400 truncate w-full text-center">
-                        {u.displayName}
-                      </span>
-                    </button>
-                  ))}
-              </div>
-            )}
-
             {/* Category filter pills + collapsible mobile search */}
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
@@ -2218,7 +2157,7 @@ function MawjLiveApp() {
                           : 'bg-[#0F121B] border-white/[0.07] hover:border-[#F59E0B]/35'
                       }`}
                     >
-                      <div className="relative aspect-[4/5] sm:aspect-[16/10] w-full overflow-hidden bg-black">
+                      <div className="relative h-28 sm:h-36 w-full overflow-hidden bg-black">
                         <MediaImage
                           src={room.coverUrl}
                           alt={room.title}
@@ -2227,41 +2166,42 @@ function MawjLiveApp() {
                           loading={roomIdx < 2 ? 'eager' : 'lazy'}
                           className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#07090F] via-[#07090F]/35 to-black/15" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#07090F] via-[#07090F]/40 to-black/15" />
                         <div className="absolute top-2 right-2 left-2 flex items-center justify-between gap-1 text-[10px] text-white">
-                          <div className="flex items-center gap-1 min-w-0">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            {/* Gorgeous glowing room icon badge */}
+                            <span
+                              className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 shadow-md border border-white/25 ${
+                                room.isPk
+                                  ? 'bg-gradient-to-tr from-rose-600 to-amber-500 text-white shadow-rose-500/40'
+                                  : 'bg-gradient-to-tr from-[#F59E0B] via-[#F43F5E] to-[#E11D48] text-white shadow-amber-500/35'
+                              }`}
+                            >
+                              {room.isPk ? (
+                                <Swords className="w-3.5 h-3.5" />
+                              ) : (
+                                <Mic className="w-3.5 h-3.5" />
+                              )}
+                            </span>
                             {rank <= 3 && (
                               <span
-                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-extrabold tabular-nums shrink-0 ${rankBadgeClass}`}
+                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[9px] font-extrabold tabular-nums shrink-0 ${rankBadgeClass}`}
                               >
                                 <Trophy className="w-2.5 h-2.5" />
                                 #{rank}
                               </span>
                             )}
-                            <span className="inline-flex items-center gap-1 bg-black/60 backdrop-blur-sm px-2 py-0.5 rounded-md truncate">
-                              {room.isPk ? (
-                                <>
-                                  <Swords className="w-3 h-3 text-[#F43F5E] shrink-0" />
-                                  <span className="truncate">PK</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Mic className="w-3 h-3 text-[#F59E0B] shrink-0" />
-                                  <span className="truncate">{CATEGORY_LABELS[room.category] || 'صوتي'}</span>
-                                </>
-                              )}
-                            </span>
                           </div>
-                          <span className="inline-flex items-center gap-1.5 bg-black/65 backdrop-blur-sm px-2 py-0.5 rounded-md tabular-nums shrink-0">
-                            <span className="inline-flex items-end gap-[2px] h-2.5" aria-hidden="true">
+                          <span className="inline-flex items-center gap-1 bg-black/65 backdrop-blur-sm px-1.5 py-0.5 rounded-md tabular-nums shrink-0">
+                            <span className="inline-flex items-end gap-[2px] h-2" aria-hidden="true">
                               <span className="w-[2px] h-full bg-[#F43F5E] rounded-full animate-pulse" />
                               <span className="w-[2px] h-2/3 bg-[#F59E0B] rounded-full animate-pulse" style={{ animationDelay: '0.15s' }} />
                               <span className="w-[2px] h-full bg-[#F43F5E] rounded-full animate-pulse" style={{ animationDelay: '0.3s' }} />
                             </span>
-                            <span>{room.viewerCount.toLocaleString('en-US')}</span>
+                            <span className="text-[10px] font-bold">{room.viewerCount.toLocaleString('en-US')}</span>
                           </span>
                         </div>
-                        <div className="absolute bottom-2.5 inset-x-2.5 sm:bottom-3 sm:inset-x-3 flex items-end gap-2">
+                        <div className="absolute bottom-2 inset-x-2 sm:bottom-2.5 sm:inset-x-2.5 flex items-end gap-2">
                           <FramedAvatar
                             src={hostAvatar}
                             name={room.hostName}
