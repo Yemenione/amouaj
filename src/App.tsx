@@ -32,6 +32,7 @@ import {
   Coins,
   Crown,
   Diamond,
+  Flame,
   Lock,
   LogOut,
   Maximize2,
@@ -58,6 +59,7 @@ import {
   calcGiftEarning,
   deriveUsername,
   getNumericId,
+  getTrendingRemainingMinutes,
   meetsVipTier,
   normalizeUsername,
   pairThreadId,
@@ -955,10 +957,15 @@ function MawjLiveApp() {
         );
       })
       .sort((a, b) => {
-        if ((b.diamondsEarned || 0) !== (a.diamondsEarned || 0)) {
-          return (b.diamondsEarned || 0) - (a.diamondsEarned || 0);
+        const aTrend = getTrendingRemainingMinutes(a.trendingUntil);
+        const bTrend = getTrendingRemainingMinutes(b.trendingUntil);
+        if ((bTrend > 0 ? 1 : 0) !== (aTrend > 0 ? 1 : 0)) {
+          return (bTrend > 0 ? 1 : 0) - (aTrend > 0 ? 1 : 0);
         }
-        return (b.viewerCount || 0) - (a.viewerCount || 0);
+        if ((b.viewerCount || 0) !== (a.viewerCount || 0)) {
+          return (b.viewerCount || 0) - (a.viewerCount || 0);
+        }
+        return (b.diamondsEarned || 0) - (a.diamondsEarned || 0);
       });
   }, [allRooms, allProfiles, categoryFilter, roomSearch]);
 
@@ -1967,6 +1974,23 @@ function MawjLiveApp() {
           setActiveTab('friends');
         }}
         notifications={[
+          // Active Trending Boosted Rooms alert
+          ...allRooms
+            .filter((r) => getTrendingRemainingMinutes(r.trendingUntil) > 0)
+            .slice(0, 3)
+            .map((r) => {
+              const mins = getTrendingRemainingMinutes(r.trendingUntil);
+              return {
+                id: `trend-room-${r.id}`,
+                text: `🔥 ترند الآن: ${r.title}`,
+                subtitle: `${r.hostName} · متبقي ${mins} دقيقة`,
+                badge: `${r.viewerCount.toLocaleString('en-US')} مستمع`,
+                coverUrl: r.coverUrl || r.hostAvatar || '',
+                isLive: true,
+                tab: 'voice' as NavTab,
+                onAction: () => handleEnterRoom(r),
+              };
+            }),
           // Live rooms opened by friends or followed hosts (with owner background + listener count)
           ...persistedRooms
             .filter((r) => {
@@ -2274,14 +2298,19 @@ function MawjLiveApp() {
                                 <Mic className="w-3.5 h-3.5" />
                               )}
                             </span>
-                            {rank <= 3 && (
+                            {getTrendingRemainingMinutes(room.trendingUntil) > 0 ? (
+                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-gradient-to-l from-orange-500 to-rose-500 text-white text-[9px] font-extrabold tabular-nums shrink-0 shadow-md shadow-orange-500/40">
+                                <Flame className="w-2.5 h-2.5" />
+                                ترند {getTrendingRemainingMinutes(room.trendingUntil)}د
+                              </span>
+                            ) : rank <= 3 ? (
                               <span
                                 className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[9px] font-extrabold tabular-nums shrink-0 ${rankBadgeClass}`}
                               >
                                 <Trophy className="w-2.5 h-2.5" />
                                 #{rank}
                               </span>
-                            )}
+                            ) : null}
                           </div>
                           <span className="inline-flex items-center gap-1 bg-black/65 backdrop-blur-sm px-1.5 py-0.5 rounded-md tabular-nums shrink-0">
                             <span className="inline-flex items-end gap-[2px] h-2" aria-hidden="true">

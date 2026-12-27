@@ -19,6 +19,24 @@ export function getNumericId(uid?: string, overrideNumericId?: string | null): s
   return String(num);
 }
 
+/**
+ * Returns remaining active trending minutes for a room (0 if not trending / expired).
+ */
+export function getTrendingRemainingMinutes(trendingUntil: unknown): number {
+  if (!trendingUntil) return 0;
+  let ms = 0;
+  if (typeof trendingUntil === 'string') {
+    ms = Date.parse(trendingUntil);
+  } else if (typeof trendingUntil === 'number') {
+    ms = trendingUntil;
+  } else if (typeof trendingUntil === 'object' && trendingUntil !== null && 'toMillis' in trendingUntil) {
+    const fn = (trendingUntil as { toMillis?: () => number }).toMillis;
+    if (typeof fn === 'function') ms = fn();
+  }
+  if (!Number.isFinite(ms) || ms <= Date.now()) return 0;
+  return Math.max(1, Math.ceil((ms - Date.now()) / 60_000));
+}
+
 export function normalizeUsername(raw: string): string {
   return raw
     .trim()

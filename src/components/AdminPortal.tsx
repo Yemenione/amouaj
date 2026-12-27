@@ -15,6 +15,7 @@ import {
   BadgeCheck,
   Coins,
   Flag,
+  Flame,
   Gift,
   Hash,
   LayoutDashboard,
@@ -46,8 +47,10 @@ import {
   VipTier,
   VirtualGift,
 } from '../types';
-import { getNumericId } from '../lib/chatUtils';
+import { getNumericId, getTrendingRemainingMinutes } from '../lib/chatUtils';
+import { supabase } from '../lib/supabase';
 import { AdminGoldenIdsPanel } from './AdminGoldenIdsPanel';
+import { AdminTrendControl } from './AdminTrendControl';
 import { GiftIcon } from './GiftIcon';
 
 interface AdminPortalProps {
@@ -453,78 +456,122 @@ export function AdminPortal({
 
           {/* SECTION 2: ROOMS MODERATION */}
           {section === 'rooms' && (
-            <div className="rounded-xl bg-[#0F1118] border border-white/[0.08] overflow-hidden">
-              <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
-                <h2 className="text-base font-bold font-display text-white">إدارة البثوث والغرف الصوتية</h2>
-                <span className="text-xs text-slate-400 tabular-nums">{rooms.length} غرفة</span>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm text-right">
-                  <thead className="bg-[#07080C]/70 text-xs text-slate-400 border-b border-white/[0.06]">
-                    <tr>
-                      <th className="px-5 py-3 font-medium">العنوان</th>
-                      <th className="px-5 py-3 font-medium">المضيف</th>
-                      <th className="px-5 py-3 font-medium">النوع</th>
-                      <th className="px-5 py-3 font-medium">المشاهدون</th>
-                      <th className="px-5 py-3 font-medium">الماسات</th>
-                      <th className="px-5 py-3 font-medium">الحالة</th>
-                      <th className="px-5 py-3 font-medium">إجراءات</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/[0.05]">
-                    {rooms.map((room) => (
-                      <tr key={room.id} className="hover:bg-white/[0.02]">
-                        <td className="px-5 py-3 text-white max-w-[240px] truncate">{room.title}</td>
-                        <td className="px-5 py-3 text-slate-300 text-xs">{room.hostName}</td>
-                        <td className="px-5 py-3 text-slate-400 text-xs">
-                          {room.roomType === 'voice' ? 'غرفة صوتية' : CATEGORY_LABELS[room.category]}
-                        </td>
-                        <td className="px-5 py-3 font-mono text-xs tabular-nums">
-                          {room.viewerCount.toLocaleString('en-US')}
-                        </td>
-                        <td className="px-5 py-3 font-mono text-xs text-[#F59E0B] tabular-nums">
-                          {room.diamondsEarned.toLocaleString('en-US')}
-                        </td>
-                        <td className="px-5 py-3 text-xs">
-                          <span className={room.isLive ? 'text-emerald-400' : 'text-slate-500'}>
-                            {room.isLive ? 'مباشر' : 'متوقف'}
-                          </span>
-                        </td>
-                        <td className="px-5 py-3">
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => onToggleRoomFeatured(room)}
-                              aria-label="تثبيت في الصدارة"
-                              className={`p-1.5 rounded-md border cursor-pointer ${
-                                room.isFeatured
-                                  ? 'border-[#F59E0B]/60 text-[#F59E0B] bg-[#F59E0B]/10'
-                                  : 'border-white/10 text-slate-400 hover:text-white'
-                              }`}
-                            >
-                              <Star className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onToggleRoomLive(room)}
-                              className="px-2.5 py-1 rounded-md border border-white/10 hover:bg-white/5 text-xs text-slate-200 cursor-pointer whitespace-nowrap"
-                            >
-                              {room.isLive ? 'إيقاف' : 'تفعيل'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onDeleteRoom(room)}
-                              aria-label="حذف الغرفة"
-                              className="p-1.5 rounded-md border border-white/10 text-slate-400 hover:text-[#FB7185] cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </td>
+            <div className="space-y-4">
+              <AdminTrendControl />
+
+              <div className="rounded-xl bg-[#0F1118] border border-white/[0.08] overflow-hidden">
+                <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
+                  <h2 className="text-base font-bold font-display text-white">إدارة البثوث والغرف الصوتية والترند</h2>
+                  <span className="text-xs text-slate-400 tabular-nums">{rooms.length} غرفة</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm text-right">
+                    <thead className="bg-[#07080C]/70 text-xs text-slate-400 border-b border-white/[0.06]">
+                      <tr>
+                        <th className="px-5 py-3 font-medium">العنوان</th>
+                        <th className="px-5 py-3 font-medium">المضيف</th>
+                        <th className="px-5 py-3 font-medium">الترند</th>
+                        <th className="px-5 py-3 font-medium">المستخدمون</th>
+                        <th className="px-5 py-3 font-medium">الماسات</th>
+                        <th className="px-5 py-3 font-medium">الحالة</th>
+                        <th className="px-5 py-3 font-medium">إجراءات</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-white/[0.05]">
+                      {rooms.map((room) => {
+                        const trendMins = getTrendingRemainingMinutes(room.trendingUntil);
+                        const handleAdminBoost = async (minutes: number) => {
+                          const { data } = await supabase.auth.getSession();
+                          const token = data.session?.access_token;
+                          if (!token) return;
+                          await fetch('/api/boost-room', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                            body: JSON.stringify({ mode: 'admin-boost', roomId: room.id, minutes }),
+                          });
+                        };
+                        return (
+                        <tr key={room.id} className="hover:bg-white/[0.02]">
+                          <td className="px-5 py-3 text-white max-w-[220px] truncate">{room.title}</td>
+                          <td className="px-5 py-3 text-slate-300 text-xs">{room.hostName}</td>
+                          <td className="px-5 py-3 text-xs">
+                            <div className="flex items-center gap-1 flex-wrap">
+                              {trendMins > 0 && (
+                                <span className="px-2 py-0.5 rounded-full bg-orange-500/20 border border-orange-400/40 text-orange-200 text-[10px] font-bold inline-flex items-center gap-0.5 tabular-nums">
+                                  <Flame className="w-3 h-3" />
+                                  {trendMins}د
+                                </span>
+                              )}
+                              {[30, 60, 1440].map((m) => (
+                                <button
+                                  key={m}
+                                  type="button"
+                                  onClick={() => void handleAdminBoost(m)}
+                                  className="px-1.5 py-0.5 rounded bg-white/[0.06] hover:bg-orange-500/25 text-[10px] font-bold text-slate-200 hover:text-orange-200 cursor-pointer"
+                                  title={`رفع ترند ${m === 1440 ? '24 ساعة' : `${m} دقيقة`}`}
+                                >
+                                  +{m === 1440 ? '24س' : m === 60 ? '1س' : '30د'}
+                                </button>
+                              ))}
+                              {trendMins > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => void handleAdminBoost(0)}
+                                  className="px-1.5 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/30 text-[10px] font-bold text-rose-300 cursor-pointer"
+                                >
+                                  إيقاف
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-5 py-3 font-mono text-xs tabular-nums">
+                            {room.viewerCount.toLocaleString('en-US')}
+                          </td>
+                          <td className="px-5 py-3 font-mono text-xs text-[#F59E0B] tabular-nums">
+                            {room.diamondsEarned.toLocaleString('en-US')}
+                          </td>
+                          <td className="px-5 py-3 text-xs">
+                            <span className={room.isLive ? 'text-emerald-400' : 'text-slate-500'}>
+                              {room.isLive ? 'مباشر' : 'متوقف'}
+                            </span>
+                          </td>
+                          <td className="px-5 py-3">
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => onToggleRoomFeatured(room)}
+                                aria-label="تثبيت في الصدارة"
+                                className={`p-1.5 rounded-md border cursor-pointer ${
+                                  room.isFeatured
+                                    ? 'border-[#F59E0B]/60 text-[#F59E0B] bg-[#F59E0B]/10'
+                                    : 'border-white/10 text-slate-400 hover:text-white'
+                                }`}
+                              >
+                                <Star className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onToggleRoomLive(room)}
+                                className="px-2.5 py-1 rounded-md border border-white/10 hover:bg-white/5 text-xs text-slate-200 cursor-pointer whitespace-nowrap"
+                              >
+                                {room.isLive ? 'إيقاف' : 'تفعيل'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onDeleteRoom(room)}
+                                aria-label="حذف الغرفة"
+                                className="p-1.5 rounded-md border border-white/10 text-slate-400 hover:text-[#FB7185] cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           )}

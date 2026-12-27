@@ -10,6 +10,7 @@ import {
   Crown,
   Diamond,
   Flag,
+  Flame,
   Gift,
   Hand,
   ImagePlus,
@@ -75,6 +76,7 @@ import {
   splitTextByMentions,
 } from '../lib/chatUtils';
 import { compressImageFile } from '../lib/imageUpload';
+import { supabase } from '../lib/supabase';
 import {
   getRoomTheme,
   PROFILE_COVER_PRESETS,
@@ -297,6 +299,7 @@ export function VoiceRoomStage({
   const [supportersOpen, setSupportersOpen] = useState(false);
   const [chatFilter, setChatFilter] = useState<'all' | 'chat' | 'gift' | 'system'>('all');
   const [roomIdCopied, setRoomIdCopied] = useState(false);
+  const [boostingTrend, setBoostingTrend] = useState(false);
   const [giftCategoryTab, setGiftCategoryTab] = useState<'all' | 'luxury' | 'flags' | 'classic'>('all');
   const [showQuickChips, setShowQuickChips] = useState(true);
   const [pkSecondsLeft, setPkSecondsLeft] = useState(0);
@@ -2362,6 +2365,41 @@ export function VoiceRoomStage({
                       {messagesBadgeCount > 9 ? '9+' : messagesBadgeCount}
                     </span>
                   )}
+                </button>
+              )}
+              {isHost && !room.isDemo && (
+                <button
+                  type="button"
+                  disabled={boostingTrend}
+                  onClick={async () => {
+                    setBoostingTrend(true);
+                    try {
+                      const { data } = await supabase.auth.getSession();
+                      const token = data.session?.access_token;
+                      if (!token) return;
+                      const res = await fetch('/api/boost-room', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                        body: JSON.stringify({ mode: 'buy', roomId: room.id }),
+                      });
+                      const json = (await res.json()) as { boosted?: boolean; durationMinutes?: number; error?: string };
+                      if (!res.ok || !json.boosted) {
+                        setMicHint(json.error || 'تعذر رفع الغرفة ترند.');
+                      } else {
+                        setMicHint(`🔥 تم رفع غرفتك ترند لمدة ${json.durationMinutes || 30} دقيقة!`);
+                      }
+                    } catch {
+                      setMicHint('تعذر الاتصال بالخادم.');
+                    } finally {
+                      setBoostingTrend(false);
+                    }
+                  }}
+                  aria-label="رفع الغرفة ترند"
+                  title="رفع الغرفة ترند"
+                  className="min-h-[34px] px-2.5 inline-flex items-center gap-1 rounded-full bg-gradient-to-l from-orange-500 to-amber-500 hover:brightness-110 disabled:opacity-60 text-slate-950 text-[10px] font-extrabold cursor-pointer transition-all shrink-0 shadow-md shadow-orange-500/30"
+                >
+                  <Flame className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">{boostingTrend ? '...' : 'ترند'}</span>
                 </button>
               )}
               {onMinimize && (

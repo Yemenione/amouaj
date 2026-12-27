@@ -198,6 +198,7 @@ export interface LiveRoom {
   isLive: boolean;
   isPk: boolean;
   isFeatured?: boolean;
+  trendingUntil?: unknown;
   isLocked?: boolean;
   roomPin?: string;
   minVipTier?: VipTier;
