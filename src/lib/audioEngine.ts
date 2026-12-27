@@ -743,24 +743,79 @@ export async function startMicLevelMonitor(
   };
 }
 
-export function calcWealthLevel(spentCoins = 0): { level: number; progressPct: number; nextAt: number } {
-  const step = 1200;
-  const level = Math.max(1, Math.floor(spentCoins / step) + 1);
-  const intoLevel = spentCoins % step;
-  return {
-    level,
-    progressPct: Math.min(100, Math.round((intoLevel / step) * 100)),
-    nextAt: level * step,
-  };
+const MAX_LEVEL = 99;
+
+function computeProgressiveLevel(
+  xp: number,
+  baseFactor: number,
+  exponent: number,
+): { level: number; progressPct: number; nextAt: number } {
+  const safeXp = Math.max(0, Math.floor(xp || 0));
+  const thresholdFor = (lvl: number) =>
+    lvl <= 1 ? 0 : Math.round(baseFactor * Math.pow(lvl, exponent));
+
+  let level = 1;
+  while (level < MAX_LEVEL && safeXp >= thresholdFor(level + 1)) {
+    level += 1;
+  }
+
+  if (level >= MAX_LEVEL) {
+    return { level: MAX_LEVEL, progressPct: 100, nextAt: thresholdFor(MAX_LEVEL) };
+  }
+
+  const curStart = thresholdFor(level);
+  const nextAt = thresholdFor(level + 1);
+  const span = Math.max(1, nextAt - curStart);
+  const progressPct = Math.min(100, Math.max(0, Math.round(((safeXp - curStart) / span) * 100)));
+
+  return { level, progressPct, nextAt };
 }
 
+/**
+ * Progressive exponential Wealth Level curve (Lv.1 -> Lv.99),
+ * modeled after Yalla / Bigo Live / SoulChill / TikTok Live:
+ * Lv.2 ≈ 1.3K · Lv.5 ≈ 11K · Lv.10 ≈ 56K · Lv.20 ≈ 285K · Lv.50 ≈ 2.45M coins
+ */
+export function calcWealthLevel(spentCoins = 0): { level: number; progressPct: number; nextAt: number } {
+  return computeProgressiveLevel(spentCoins, 250, 2.35);
+}
+
+/**
+ * Progressive exponential Charm / Host Level curve (Lv.1 -> Lv.99),
+ * harder than wealth so high host levels carry real prestige:
+ * Lv.2 ≈ 2K · Lv.5 ≈ 17.5K · Lv.10 ≈ 89K · Lv.20 ≈ 455K · Lv.50 ≈ 3.9M diamonds
+ */
 export function calcCharmLevel(diamonds = 0): { level: number; progressPct: number; nextAt: number } {
-  const step = 2000;
-  const level = Math.max(1, Math.floor(diamonds / step) + 1);
-  const intoLevel = diamonds % step;
+  return computeProgressiveLevel(diamonds, 400, 2.35);
+}
+
+export function getLevelTierMeta(level: number): { label: string; colorClass: string } {
+  if (level >= 50) {
+    return {
+      label: 'إمبراطوري',
+      colorClass: 'bg-gradient-to-l from-rose-600/30 to-amber-500/30 border-amber-300/60 text-amber-100',
+    };
+  }
+  if (level >= 35) {
+    return {
+      label: 'ألماسي',
+      colorClass: 'bg-sky-500/20 border-sky-400/50 text-sky-200',
+    };
+  }
+  if (level >= 20) {
+    return {
+      label: 'ذهبي',
+      colorClass: 'bg-amber-500/20 border-amber-400/50 text-[#FDE68A]',
+    };
+  }
+  if (level >= 10) {
+    return {
+      label: 'فضي',
+      colorClass: 'bg-slate-400/20 border-slate-300/45 text-slate-200',
+    };
+  }
   return {
-    level,
-    progressPct: Math.min(100, Math.round((intoLevel / step) * 100)),
-    nextAt: level * step,
+    label: 'برونزي',
+    colorClass: 'bg-amber-800/25 border-amber-600/45 text-amber-200',
   };
 }
