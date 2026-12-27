@@ -277,7 +277,7 @@ export default async function handler(req: Req, res: ServerResponse) {
       return sendJson(res, 500, { error: 'تعذر تحديث حالة الحظر.' });
     }
 
-    const threadId = `official_mawj__${targetUid}`;
+    const threadId = ['official_mawj', targetUid].sort().join('__');
     const dmText =
       hours === 0
         ? '✅ تم فك الحظر عن حسابك من قِبل إدارة موج لايف. يمكنك الآن دخول الغرف الصوتية بحرية.'

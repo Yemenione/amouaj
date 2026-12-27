@@ -192,7 +192,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     });
 
     if (newlyVerified) {
-      const threadId = `official_mawj__${uid}`;
+      const threadId = ['official_mawj', uid].sort().join('__');
       const dmText = `✅ تهانينا ${user.display_name || ''}! تم توثيق حسابك تلقائياً بعلامة التوثيق الرسمية بعد أول عملية شحن في موج لايف. شكراً لدعمك!`;
       await fetch(`${base}/rest/v1/dm_threads`, {
         method: 'POST',

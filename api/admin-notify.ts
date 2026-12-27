@@ -112,7 +112,7 @@ export default async function handler(req: Req, res: ServerResponse) {
 
     // Also deliver directly as a Private DM Message from "إدارة موج لايف" into the user's Inbox
     if (targetUid) {
-      const threadId = `official_mawj__${targetUid}`;
+      const threadId = ['official_mawj', targetUid].sort().join('__');
       const dmText = body ? `${title}\n${body}` : title;
       const nowIso = new Date().toISOString();
 
