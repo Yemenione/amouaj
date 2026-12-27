@@ -1009,6 +1009,7 @@ function MawjLiveApp() {
     isLocked: boolean;
     roomPin?: string;
     minVipTier: VipTier;
+    allowFreeMic?: boolean;
   }) => {
     if (!userProfile) return;
     const roomId = safeId(payload.roomType === 'voice' ? 'voice' : 'live');
@@ -1068,6 +1069,7 @@ function MawjLiveApp() {
       isLocked: payload.isLocked,
       roomPin: payload.isLocked ? payload.roomPin || '' : '',
       minVipTier: payload.minVipTier || 'none',
+      allowFreeMic: payload.allowFreeMic !== false,
     };
 
     try {
@@ -2525,6 +2527,7 @@ function MawjLiveApp() {
 
       <GoLiveModal
         open={goLiveOpen}
+        isVip={Boolean(userProfile && userProfile.vipTier !== 'none')}
         onClose={() => setGoLiveOpen(false)}
         onSubmit={handleCreateRoom}
       />

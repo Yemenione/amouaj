@@ -4008,25 +4008,41 @@ export function VoiceRoomStage({
               />
             </div>
 
-            {/* Free Mic vs Raise Hand Setting */}
-            <label className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-black/30 border border-white/10 cursor-pointer">
-              <div className="space-y-0.5">
-                <span className="text-xs font-bold text-white block">
-                  السماح بالصعود للمايك مباشرة بدون رفع يد
-                </span>
-                <span className="text-[11px] text-slate-400 block">
-                  {allowFreeMicDraft
-                    ? 'مفعّل: أي مستمع يصعد مباشرة لأي مقعد مفتوح (موصى به).'
-                    : 'مقفول: يجب على المستمع رفع يده وانتظار موافقتك.'}
-                </span>
+            {/* Free Mic vs Raise Hand — Clear 2-Button Selector */}
+            <div className="p-3 rounded-2xl bg-black/30 border border-white/10 space-y-2">
+              <span className="text-xs font-bold text-white block">نظام الصعود إلى المايك</span>
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#07090F] border border-white/[0.07]">
+                <button
+                  type="button"
+                  onClick={() => setAllowFreeMicDraft(true)}
+                  className={`py-2 rounded-lg text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 transition-colors ${
+                    allowFreeMicDraft
+                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/45'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Mic className="w-3.5 h-3.5" />
+                  <span>صعود مباشر</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAllowFreeMicDraft(false)}
+                  className={`py-2 rounded-lg text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 transition-colors ${
+                    !allowFreeMicDraft
+                      ? 'bg-amber-500/20 text-amber-200 border border-amber-400/45'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Hand className="w-3.5 h-3.5" />
+                  <span>برفع اليد</span>
+                </button>
               </div>
-              <input
-                type="checkbox"
-                checked={allowFreeMicDraft}
-                onChange={(e) => setAllowFreeMicDraft(e.target.checked)}
-                className="w-5 h-5 accent-[#F59E0B] cursor-pointer shrink-0"
-              />
-            </label>
+              <p className="text-[11px] text-slate-400">
+                {allowFreeMicDraft
+                  ? 'أي مستمع يصعد مباشرة لأي مقعد مفتوح بدون انتظار.'
+                  : 'يجب على المستمع رفع يده، وستظهر لك أيقونة يد ذهبية على جانب الشاشة للموافقة.'}
+              </p>
+            </div>
 
             {/* Wallpaper Image Controls (Host & Room Admins) */}
             <div className="space-y-2.5 p-3.5 rounded-2xl bg-black/30 border border-white/10">
