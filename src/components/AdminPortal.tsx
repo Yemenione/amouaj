@@ -16,6 +16,7 @@ import {
   Coins,
   Flag,
   Gift,
+  Hash,
   LayoutDashboard,
   Lock,
   Menu,
@@ -45,6 +46,8 @@ import {
   VipTier,
   VirtualGift,
 } from '../types';
+import { getNumericId } from '../lib/chatUtils';
+import { AdminGoldenIdsPanel } from './AdminGoldenIdsPanel';
 import { GiftIcon } from './GiftIcon';
 
 interface AdminPortalProps {
@@ -76,6 +79,7 @@ const SIDEBAR_ITEMS: { id: AdminSection; label: string; icon: typeof LayoutDashb
   { id: 'overview', label: 'نظرة عامة', icon: LayoutDashboard },
   { id: 'rooms', label: 'البثوث والغرف', icon: Radio },
   { id: 'users', label: 'المستخدمون', icon: Users },
+  { id: 'ids', label: 'الأيديهات والأسعار', icon: Hash },
   { id: 'gifts', label: 'الهدايا والتسعير', icon: Gift },
   { id: 'payouts', label: 'طلبات السحب', icon: Wallet },
   { id: 'moderation', label: 'البلاغات والإعلانات', icon: Flag },
@@ -146,6 +150,7 @@ export function AdminPortal({
     return usersList.map((u) => ({
       uid: u.uid,
       displayName: u.displayName,
+      numericId: u.numericId,
       email: u.email,
       vipTier: u.vipTier,
       isVerified: Boolean(u.isVerified),
@@ -552,6 +557,12 @@ export function AdminPortal({
                             {u.isVerified && (
                               <BadgeCheck className="w-4 h-4 text-sky-400 shrink-0" aria-label="حساب موثق" />
                             )}
+                            <span
+                              dir="ltr"
+                              className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-400/30 text-[10px] font-mono text-[#FDE68A] tabular-nums"
+                            >
+                              {getNumericId(u.uid, u.numericId)}
+                            </span>
                           </span>
                         </td>
                         <td className="px-5 py-3.5 text-xs text-slate-400 font-mono">{u.email}</td>
@@ -610,6 +621,8 @@ export function AdminPortal({
           )}
 
           {/* SECTION 5: GIFT CATALOG & PRICING */}
+          {section === 'ids' && <AdminGoldenIdsPanel />}
+
           {section === 'gifts' && (
             <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 items-start">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

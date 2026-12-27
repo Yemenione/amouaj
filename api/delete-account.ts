@@ -57,10 +57,10 @@ export default async function handler(req: Req, res: ServerResponse) {
 
     // 2. Protect app_admins from accidental self-deletion
     const adminCheckRes = await fetch(
-      `${base}/rest/v1/app_admins?uid=eq.${encodeURIComponent(uid)}&select=uid&limit=1`,
+      `${base}/rest/v1/app_admins?user_id=eq.${encodeURIComponent(uid)}&select=user_id&limit=1`,
       { headers: adminHeaders },
     );
-    const adminRows = adminCheckRes.ok ? ((await adminCheckRes.json()) as Array<{ uid: string }>) : [];
+    const adminRows = adminCheckRes.ok ? ((await adminCheckRes.json()) as Array<{ user_id: string }>) : [];
     if (adminRows.length > 0) {
       return sendJson(res, 403, { error: 'لا يمكن حذف حساب المدير الرئيسي من الواجهة.' });
     }

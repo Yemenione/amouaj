@@ -6,6 +6,7 @@ export type AdminSection =
   | 'overview'
   | 'rooms'
   | 'users'
+  | 'ids'
   | 'gifts'
   | 'payouts'
   | 'moderation';

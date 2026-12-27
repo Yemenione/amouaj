@@ -4,21 +4,13 @@ interface Req extends IncomingMessage {
   body?: Record<string, unknown>;
 }
 
-const GOLDEN_ID_PRICES: Record<string, number> = {
-  '7777': 12000,
-  '9999': 10000,
-  '8888': 9500,
-  '1111': 9000,
-  '5555': 7500,
-  '2222': 6500,
-  '1000': 5500,
-  '99999': 4200,
-  '77777': 3900,
-  '12345': 3200,
-  '50505': 2400,
-  '80808': 2200,
-  '10000': 1800,
-};
+interface GoldenIdRow {
+  id: string;
+  price_coins: number;
+  tier: 'royal' | 'golden';
+  label: string;
+  active: boolean;
+}
 
 function sendJson(res: ServerResponse, status: number, payload: unknown) {
   res.statusCode = status;
@@ -27,7 +19,6 @@ function sendJson(res: ServerResponse, status: number, payload: unknown) {
 }
 
 function generateShortVipId(): string {
-  // Random 5-digit VIP ID between 20000 and 89999 (distinct from curated golden catalog)
   return String(Math.floor(20000 + Math.random() * 69999));
 }
 
@@ -50,22 +41,39 @@ export default async function handler(req: Req, res: ServerResponse) {
   };
 
   try {
-    // Public GET: return list of already-taken golden IDs
+    // Load live Golden IDs catalog controlled from Admin Portal
+    const catalogRes = await fetch(
+      `${base}/rest/v1/golden_ids?select=id,price_coins,tier,label,active&order=price_coins.desc`,
+      { headers: adminHeaders },
+    );
+    const catalogRows = catalogRes.ok ? ((await catalogRes.json()) as GoldenIdRow[]) : [];
+
+    // Public GET: return live catalog + taken owners
     if (req.method === 'GET') {
-      const catalogIds = Object.keys(GOLDEN_ID_PRICES).join(',');
-      const takenRes = await fetch(
-        `${base}/rest/v1/users?numeric_id=in.(${catalogIds})&select=numeric_id,display_name`,
-        { headers: adminHeaders },
-      );
-      const rows = takenRes.ok
-        ? ((await takenRes.json()) as Array<{ numeric_id: string; display_name?: string }>)
-        : [];
+      const idsList = catalogRows.map((r) => r.id).filter((id) => /^\d{2,6}$/.test(id));
+      let takenRows: Array<{ numeric_id: string; display_name?: string }> = [];
+      if (idsList.length > 0) {
+        const takenRes = await fetch(
+          `${base}/rest/v1/users?numeric_id=in.(${idsList.join(',')})&select=numeric_id,display_name`,
+          { headers: adminHeaders },
+        );
+        takenRows = takenRes.ok
+          ? ((await takenRes.json()) as Array<{ numeric_id: string; display_name?: string }>)
+          : [];
+      }
       return sendJson(res, 200, {
-        taken: rows.map((r) => ({ id: r.numeric_id, ownerName: r.display_name || 'عضو' })),
+        items: catalogRows.map((r) => ({
+          id: r.id,
+          priceCoins: Number(r.price_coins),
+          tier: r.tier,
+          label: r.label,
+          active: r.active,
+        })),
+        taken: takenRows.map((r) => ({ id: r.numeric_id, ownerName: r.display_name || 'عضو' })),
       });
     }
 
-    // Authenticated POST: buy golden ID or auto-assign short 5-digit VIP ID
+    // Authenticated POST
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return sendJson(res, 401, { error: 'يلزم تسجيل الدخول.' });
@@ -132,12 +140,13 @@ export default async function handler(req: Req, res: ServerResponse) {
       return sendJson(res, 500, { error: 'تعذر تخصيص رقم قصير الآن. حاول مجدداً.' });
     }
 
-    // Mode 2: Purchase a Golden / Royal ID from the catalog
+    // Mode 2: Purchase a Golden / Royal ID using live Admin price
     const requestedId = String(req.body?.numericId || '').trim();
-    const price = GOLDEN_ID_PRICES[requestedId];
-    if (!price) {
-      return sendJson(res, 400, { error: 'هذا الرقم غير متاح في متجر الأيديهات الذهبية.' });
+    const item = catalogRows.find((r) => r.id === requestedId && r.active);
+    if (!item) {
+      return sendJson(res, 400, { error: 'هذا الرقم غير متاح حالياً في متجر الأيديهات الذهبية.' });
     }
+    const price = Number(item.price_coins);
 
     if (user.numeric_id === requestedId) {
       return sendJson(res, 400, { error: 'أنت تمتلك هذا الرقم بالفعل!' });

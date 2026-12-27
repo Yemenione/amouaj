@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, Coins, Crown, Hash, Sparkles } from 'lucide-react';
-import { GOLDEN_IDS_CATALOG, isShortOrGoldenId } from '../data/goldenIds';
+import { GOLDEN_IDS_CATALOG, GoldenIdItem, isShortOrGoldenId } from '../data/goldenIds';
 import { getNumericId } from '../lib/chatUtils';
 import { supabase } from '../lib/supabase';
 import { UserProfile } from '../types';
@@ -11,6 +11,7 @@ interface GoldenIdsSectionProps {
 }
 
 export function GoldenIdsSection({ userProfile, onRequireAuth }: GoldenIdsSectionProps) {
+  const [items, setItems] = useState<GoldenIdItem[]>(GOLDEN_IDS_CATALOG);
   const [takenMap, setTakenMap] = useState<Map<string, string>>(new Map());
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState('');
@@ -23,12 +24,18 @@ export function GoldenIdsSection({ userProfile, onRequireAuth }: GoldenIdsSectio
     try {
       const res = await fetch('/api/buy-id');
       if (!res.ok) return;
-      const json = (await res.json()) as { taken?: Array<{ id: string; ownerName: string }> };
+      const json = (await res.json()) as {
+        items?: Array<GoldenIdItem & { active?: boolean }>;
+        taken?: Array<{ id: string; ownerName: string }>;
+      };
+      if (Array.isArray(json.items) && json.items.length > 0) {
+        setItems(json.items.filter((x) => x.active !== false));
+      }
       const map = new Map<string, string>();
       (json.taken || []).forEach((t) => map.set(t.id, t.ownerName));
       setTakenMap(map);
     } catch {
-      // silent
+      // silent fallback
     }
   };
 
@@ -159,7 +166,7 @@ export function GoldenIdsSection({ userProfile, onRequireAuth }: GoldenIdsSectio
 
       {/* Golden & Royal IDs Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-        {GOLDEN_IDS_CATALOG.map((item) => {
+        {items.map((item) => {
           const isMine = myCurrentId === item.id;
           const isTaken = takenMap.has(item.id) && !isMine;
           const isRoyal = item.tier === 'royal';
